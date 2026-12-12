@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>GOO 슬라임 로그라이크 프로토타입</title>
+<title>ProtoSlime · 프로토슬라임</title>
 <meta name="claude:search" content="A playable pastel pixel-art slime roguelike: roam an endless sand-and-grass open world, dash into bugs and beetles that leave colored puddles, and unlock up to three skill buttons (dash, slime shot, devour, split, acid) as you defeat enemies. Drag skills into slots, long-press for details, upgrade with stones. Pixel-art interface, three chiptune music tracks, works in landscape and portrait.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <style>
@@ -95,10 +95,18 @@ button.px.lilac:active{border-image-source:var(--frp-lilac)}button.px.sky:active
 .skins button{aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:4px;font-size:12px}
 .skins img{width:56px;height:56px}
 .skins button[aria-pressed=true]{border-image-source:var(--fr-butter)}
-.diffs{display:grid;gap:8px}
-.diffs button{min-height:68px;display:grid;gap:2px;text-align:left;padding:0 6px;font-size:17px}
-.diffs button small{font-size:12px;color:#7a64a8}
-.diffs button.normal{border-image-source:var(--fr-butter)}
+/* 난이도 선택: 창 없이 화면에 큰 버튼 3개 (PC 가로 · 모바일 세로) */
+.diffscr{background:#7a64a8dd}
+.diffwrap{width:min(980px,100%);max-height:100%;display:grid;gap:18px;justify-items:center;animation:pin .4s cubic-bezier(.2,1.7,.4,1)}
+.diffwrap h2{margin:0;font-weight:400;font-size:clamp(26px,5vw,44px);color:#fff7ec;text-shadow:3px 3px 0 var(--ink)}
+.diffs{display:flex;gap:18px;width:100%}
+.diffs button{flex:1;min-height:clamp(160px,34dvh,280px);display:grid;place-content:center;gap:12px;text-align:center;padding:8px}
+.diffs button b{font-weight:400;font-size:clamp(30px,4.4vw,46px)}
+.diffs button small{font-size:14px;color:#7a64a8;max-width:16ch;justify-self:center}
+.diffwrap .back{min-width:150px;height:56px;font-size:16px}
+@media (pointer:coarse){.diffs{flex-direction:column;gap:12px}.diffs button{min-height:0;height:clamp(76px,19dvh,150px);gap:4px}.diffs button b{font-size:clamp(24px,7vw,34px)}.diffs button small{max-width:none;font-size:13px}}
+#kor{color:#ffd97a;font-size:24px;text-shadow:2px 2px 0 var(--ink)}
+#kor[hidden]{display:none}
 #ov .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 
 /* 삼위일체 스킬 버튼 3개 (위 1 · 아래 2) — 해상도 무관 고정 px */
@@ -275,14 +283,16 @@ button.px.lilac:active{border-image-source:var(--frp-lilac)}button.px.sky:active
     <h2><span class="grow">옷장 나무</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <div class="skins" id="skins"></div>
   </div></div>
-  <div class="dim" id="diffDim" hidden><div class="panel px" role="dialog" aria-label="워프 게이트">
-    <h2><span class="grow">워프 게이트 · 난이도</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim diffscr" id="diffDim" hidden><div class="diffwrap" role="dialog" aria-label="워프 게이트 난이도 선택">
+    <h2>난이도 선택</h2>
     <div class="diffs" id="diffs"></div>
+    <button class="jelly px lilac back" data-close>돌아가기</button>
   </div></div>
   <div class="dim" id="detailDim" hidden><div class="panel px detail" role="dialog" aria-label="스킬 설명" id="detail"></div></div>
 
   <div id="ov">
-    <h1>GOO</h1>
+    <h1>ProtoSlime</h1>
+    <div id="kor">프로토슬라임</div>
     <p>적을 쓰러뜨려 스킬 칸을 열고, 내 조합으로 끝없는 들판을 헤쳐 나가자.</p>
     <div class="btns"><button id="go" class="jelly px mint">시작</button><button id="lobbyBtn" class="jelly px lilac" hidden>로비로</button></div>
   </div>
