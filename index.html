@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GOO 슬라임 로그라이크 프로토타입</title>
+<meta name="claude:search" content="A playable pastel pixel-art slime roguelike: roam an endless sand-and-grass open world, dash into bugs and beetles that leave colored puddles, and unlock up to three skill buttons (dash, slime shot, devour, split, acid) as you defeat enemies. Drag skills into slots, long-press for details, upgrade with stones. Pixel-art interface, three chiptune music tracks, works in landscape and portrait.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<style>
+:root{color-scheme:light;--ink:#3b2d4f;--hp:27px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#e8d8f5;color:var(--ink);overflow:hidden;
+  font:400 14px/1.4 "Galmuri11","Galmuri9","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  -webkit-font-smoothing:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:fixed;inset:0;touch-action:none;overflow:hidden}
+/* 인게임(로비·전투)에서는 마우스 커서 숨김 · 설정/강화 창이 열리면 다시 보임 */
+body.nocursor,body.nocursor *{cursor:none!important}
+/* 장면별 UI: 타이틀 = 없음 · 로비 = 설정만 · 전투 = 전부 */
+body.scene-title #hud,body.scene-title #side,body.scene-title #trio,body.scene-title #combo{display:none}
+body.scene-lobby #hud,body.scene-lobby #slimeBtn,body.scene-lobby #trio,body.scene-lobby #combo{display:none}
+body:not(.scene-lobby) #actBtn,body:not(.scene-lobby) #prompt{display:none}
+#cv{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+img{image-rendering:pixelated;-webkit-user-drag:none;user-drag:none}
+button img,button span{pointer-events:none}
+
+/* ── 픽셀 UI 공통: 9-슬라이스 테두리(픽셀 이미지) ── */
+.px{border:12px solid transparent;border-image:var(--fr-cream) 12 fill / 12px;background:none;image-rendering:pixelated}
+.px.mint{border-image-source:var(--fr-mint)}.px.pink{border-image-source:var(--fr-pink)}.px.butter{border-image-source:var(--fr-butter)}
+.px.lilac{border-image-source:var(--fr-lilac)}.px.sky{border-image-source:var(--fr-sky)}.px.dim{border-image-source:var(--fr-dim)}
+button.px:active{border-image-source:var(--frp-cream)}button.px.mint:active{border-image-source:var(--frp-mint)}
+button.px.pink:active{border-image-source:var(--frp-pink)}button.px.butter:active{border-image-source:var(--frp-butter)}
+button.px.lilac:active{border-image-source:var(--frp-lilac)}button.px.sky:active{border-image-source:var(--frp-sky)}
+.round{border:0;background:var(--ci-cream) center/100% 100% no-repeat;image-rendering:pixelated;border-radius:50%}
+.round.mint{background-image:var(--ci-mint)}.round.pink{background-image:var(--ci-pink)}.round.butter{background-image:var(--ci-butter)}.round.lilac{background-image:var(--ci-lilac)}.round.dim{background-image:var(--ci-dim)}
+.jelly{cursor:pointer;font:inherit;color:var(--ink);padding:0;touch-action:none;transform-origin:50% 100%;will-change:transform}
+.jelly:focus-visible{outline:3px dashed #ff6b8b;outline-offset:2px}
+.ico{width:24px;height:24px;display:block}
+
+/* 데미지·텍스트 (고정 px) */
+.pop{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:13px;color:#fff7ec;
+  text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink),2px 2px 0 var(--ink);animation:up .8s cubic-bezier(.2,1.6,.4,1) forwards}
+.pop.dmg{font-size:14px;animation-duration:.6s}.pop.big{font-size:20px}.pop.small{font-size:11px}
+@keyframes up{0%{transform:translate(-50%,-40%) scale(.3,1.7)}20%{transform:translate(-50%,-130%) scale(1.35,.75)}
+  34%{transform:translate(-50%,-150%) scale(.92,1.08)}70%{opacity:1}to{transform:translate(-50%,-230%) scale(1);opacity:0}}
+
+/* HUD */
+#hud{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:grid;gap:4px;justify-items:start;pointer-events:none}
+#hearts{display:flex;gap:3px}
+.h{position:relative;width:var(--hp);height:calc(var(--hp)*8/9)}
+.h b{position:absolute;inset:0;background:var(--heart) 0 0/100% 100%;image-rendering:pixelated}
+.h b:first-child{clip-path:inset(0 50% 0 0)}.h b:last-child{clip-path:inset(0 0 0 50%)}
+.h.empty b{background-image:var(--heartE)}
+.h.break b:first-child{animation:brL .6s cubic-bezier(.3,.6,.6,1) forwards}.h.break b:last-child{animation:brR .6s cubic-bezier(.3,.6,.6,1) forwards}
+.h.break::after{content:"";position:absolute;inset:0;background:var(--heartE) 0 0/100% 100%;image-rendering:pixelated;z-index:-1}
+@keyframes brL{15%{transform:translate(-2px,-3px) rotate(-8deg)}to{transform:translate(-9px,18px) rotate(-40deg);opacity:0}}
+@keyframes brR{15%{transform:translate(2px,-3px) rotate(8deg)}to{transform:translate(9px,20px) rotate(45deg);opacity:0}}
+.h.heal{animation:hj .45s cubic-bezier(.2,1.8,.4,1)}
+@keyframes hj{0%{transform:scale(.2,1.6)}40%{transform:scale(1.3,.8)}to{transform:none}}
+#hearts.shake{animation:hs .3s}@keyframes hs{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+#res{display:flex;gap:6px;align-items:center;padding:2px 8px 2px 4px;font-size:13px}
+#res img{width:18px;height:18px}
+#atk{color:#8a3f6b;margin-left:6px}
+#devBtn[aria-pressed=true]{border-image-source:var(--fr-pink)}
+.bump{animation:hj .35s cubic-bezier(.2,1.8,.4,1)}
+
+#side{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:grid;gap:8px;justify-items:end}
+.ibtn{width:52px;height:52px;display:grid;place-items:center}
+.ibtn img{width:28px;height:28px}
+.ibtn{position:relative}
+.hk{position:absolute;right:-8px;bottom:-10px;font:inherit;font-size:11px;line-height:1;padding:2px 3px;min-width:22px;text-align:center;border:7px solid transparent;border-image:var(--fr-cream) 12 fill / 7px;pointer-events:none}
+@media (pointer:coarse){.hk{display:none}}
+/* 콤보 카운터 */
+#combo{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);font-size:22px;color:#ffd97a;pointer-events:none;
+  text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink),3px 3px 0 var(--ink);white-space:nowrap}
+#combo small{font-size:12px;margin-left:4px;color:#fff7ec}
+#combo.hit{animation:hj .3s cubic-bezier(.2,1.8,.4,1)}
+#combo[hidden]{display:none}
+/* 로비 상호작용 */
+#prompt{position:absolute;transform:translate(-50%,-100%);display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);pointer-events:none;white-space:nowrap;padding:2px 6px;
+  border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;animation:hj .35s cubic-bezier(.2,1.8,.4,1)}
+#prompt[hidden]{display:none}
+#prompt .kc{min-width:28px;height:28px;font-size:13px;border-image-source:var(--fr-butter)}
+@media (pointer:coarse){#prompt .kc{display:none}}
+#actBtn{display:none;position:absolute;right:max(36px,calc(env(safe-area-inset-right) + 24px));bottom:max(48px,calc(env(safe-area-inset-bottom) + 36px));width:96px;height:96px;font-size:14px;transform-origin:50% 50%}
+@media (pointer:coarse){#actBtn.on{display:block}}
+/* 원형 화면 전환(아이리스): 원이 줄었다가 커짐 */
+#iris{position:fixed;inset:0;z-index:30;background:var(--ink);pointer-events:none;display:none;
+  -webkit-mask:radial-gradient(circle at var(--ix,50%) var(--iy,50%),transparent var(--ir,0px),#000 calc(var(--ir,0px) + 1px));
+  mask:radial-gradient(circle at var(--ix,50%) var(--iy,50%),transparent var(--ir,0px),#000 calc(var(--ir,0px) + 1px))}
+/* 옷장·난이도 */
+.skins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.skins button{aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:4px;font-size:12px}
+.skins img{width:56px;height:56px}
+.skins button[aria-pressed=true]{border-image-source:var(--fr-butter)}
+.diffs{display:grid;gap:8px}
+.diffs button{min-height:68px;display:grid;gap:2px;text-align:left;padding:0 6px;font-size:17px}
+.diffs button small{font-size:12px;color:#7a64a8}
+.diffs button.normal{border-image-source:var(--fr-butter)}
+#ov .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* 삼위일체 스킬 버튼 3개 (위 1 · 아래 2) — 해상도 무관 고정 px */
+#trio{position:absolute;right:max(44px,calc(env(safe-area-inset-right) + 28px));bottom:max(48px,calc(env(safe-area-inset-bottom) + 32px));width:196px;height:178px}
+@media (pointer:coarse){#trio{right:max(28px,calc(env(safe-area-inset-right) + 20px));bottom:max(36px,calc(env(safe-area-inset-bottom) + 28px))}}
+.sk{position:absolute;width:88px;height:88px;transform-origin:50% 50%}
+.sk:nth-child(1){left:54px;top:0}.sk:nth-child(2){left:0;top:88px}.sk:nth-child(3){left:108px;top:88px}
+.sk img{width:44px;height:44px;display:block;margin:auto;position:relative;z-index:1}
+.sk::after{content:"";position:absolute;inset:6px;border-radius:50%;background:conic-gradient(#3b2d4f99 calc(var(--cd,0)*360deg),transparent 0);pointer-events:none;z-index:2}
+.sk kbd{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);font:inherit;font-size:12px;line-height:1;padding:2px 4px;min-width:30px;text-align:center;border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;z-index:3;white-space:nowrap}
+.sk.empty img,.sk.locked img{display:none}
+.sk.empty::before{content:"";position:absolute;inset:22px;background:var(--px-empty) center/100% 100%;image-rendering:pixelated}
+.sk.locked::before{content:"";position:absolute;left:28px;top:20px;width:32px;height:32px;background:var(--px-lock) center/100% 100%;image-rendering:pixelated}
+@media (pointer:coarse){.sk kbd{display:none}}
+#joy{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;background:var(--ci-joy) center/100% 100%;image-rendering:pixelated;pointer-events:none;display:none;opacity:.85}
+#joy i{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;background:var(--ci-knob) center/100% 100%;image-rendering:pixelated}
+
+/* 팝업 */
+.dim{position:absolute;inset:0;background:#7a64a8b3;display:grid;place-items:center;padding:14px;z-index:5}
+.dim[hidden]{display:none}
+.panel{width:min(420px,100%);max-height:calc(100dvh - 28px);overflow:auto;display:grid;gap:12px;animation:pin .4s cubic-bezier(.2,1.7,.4,1);overscroll-behavior:contain;padding:4px}
+@keyframes pin{from{transform:scale(.5,1.3);opacity:0}}
+.panel h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px;font-weight:400}
+.panel h2 .grow{flex:1}
+.x{width:44px;height:44px;display:grid;place-items:center}.x img{width:20px;height:20px}
+.row{display:grid;grid-template-columns:64px 1fr 48px;gap:8px;align-items:center}
+.gauge{position:relative;height:36px;border-image-source:var(--fr-lilac);cursor:pointer;touch-action:none}
+.gauge i{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(90deg,#55d27a 0 6px,#2fa79a 6px 9px)}
+.gauge.off i{background:#c2a8e0}
+.gauge b{position:absolute;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;background:var(--ci-knobS) center/100% 100%;image-rendering:pixelated;pointer-events:none}
+.mute{width:48px;height:48px;display:grid;place-items:center}.mute img{width:24px;height:24px}
+.tracks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tracks button{min-height:52px;font-size:12px;line-height:1.2}
+.tracks button[aria-pressed=true]{border-image-source:var(--fr-butter)}
+.wide{min-height:52px;font-size:15px}
+
+/* 조작 가이드: PC / 모바일 완전 분리 */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tabs button{min-height:52px;display:flex;gap:8px;align-items:center;justify-content:center;font-size:15px}
+.tabs button img{width:24px;height:24px}
+.tabs button[aria-selected=true]{border-image-source:var(--fr-butter)}
+.pane{display:grid;gap:10px}
+.pane[hidden]{display:none}
+.pane h3{margin:0;font-size:15px;font-weight:400;display:flex;gap:6px;align-items:center}
+.kb{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,40px);gap:4px;justify-content:start}
+.kb span,.kc{display:grid;place-items:center;font-size:13px;min-width:40px;height:40px;padding:0 6px;border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;line-height:1}
+.kb span:first-child{grid-column:2}
+.krow{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;font-size:13px}
+.krow .keys{display:flex;gap:4px;flex-wrap:wrap}
+.note{font-size:12px;color:#7a64a8;margin:0}
+.mock{position:relative;height:150px;background:#ffd97a;border:8px solid transparent;border-image:var(--fr-lilac) 12 fill / 8px}
+.mock .mj{position:absolute;left:14px;bottom:12px;width:64px;height:64px;background:var(--ci-joy) center/100% 100%;image-rendering:pixelated}
+.mock .mj::after{content:"";position:absolute;inset:18px;background:var(--ci-knob) center/100% 100%}
+.mock .mt{position:absolute;right:12px;bottom:10px;width:96px;height:88px}
+.mock .mt i{position:absolute;width:44px;height:44px;background:var(--ci-mint) center/100% 100%;image-rendering:pixelated}
+.mock .mt i:nth-child(1){left:26px;top:0}.mock .mt i:nth-child(2){left:0;top:44px}.mock .mt i:nth-child(3){left:52px;top:44px}
+.mock small{position:absolute;font-size:11px;background:#fff7ec;padding:1px 4px;border:2px solid var(--ink)}
+
+/* 스킬 선택창 */
+.slotbox{display:grid;gap:6px;padding:0}
+.lbl{font-size:12px;display:flex;align-items:center;gap:6px}
+.lbl::before{content:"";width:8px;height:8px;background:var(--ink)}
+.sep{height:6px;margin:4px 0;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 12px);opacity:.55}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:2px;font-size:11px;position:relative}
+.slot img{width:40px;height:40px}
+.slot.sel{border-image-source:var(--fr-butter)}
+.slot.drop{border-image-source:var(--fr-mint)}
+.slot .emp{width:40px;height:40px;background:var(--px-empty) center/100% 100%;image-rendering:pixelated}
+.slot .lock{width:32px;height:32px;background:var(--px-lock) center/100% 100%;image-rendering:pixelated}
+.slot .no{position:absolute;left:2px;top:-2px;font-size:11px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.tile{aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:4px;font-size:12px;position:relative;touch-action:none}
+.tile img{width:44px;height:44px;transform-origin:50% 60%;transition:none}
+.tile .badge{position:absolute;right:-2px;top:-4px;font-size:10px;background:#55d27a;border:2px solid var(--ink);padding:0 4px}
+.hint{font-size:11px;color:#7a64a8;margin:0;text-align:center}
+.ghost{position:fixed;z-index:20;width:56px;height:56px;margin:-28px 0 0 -28px;pointer-events:none;background:var(--ci-cream) center/100% 100%;display:grid;place-items:center;transform:scale(1.15) rotate(-6deg)}
+.ghost img{width:36px;height:36px}
+.detail{display:grid;gap:10px}
+.detail .top{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center}
+.detail .big{width:72px;height:72px;display:grid;place-items:center}.detail .big img{width:52px;height:52px}
+.pips{display:flex;gap:3px}.pips i{width:14px;height:8px;background:#c2a8e0}.pips i.on{background:#ff6b8b}
+.detail p{margin:0;font-size:13px}
+.detail p.next{color:#2fa79a}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button{flex:1;min-height:52px;font-size:13px;padding:0 4px}
+.acts button small{display:block;font-size:11px;line-height:1.2}
+.acts button:disabled{border-image-source:var(--fr-dim);color:#7a64a8;cursor:not-allowed}
+
+#ov{position:absolute;inset:0;display:grid;place-content:center;gap:16px;text-align:center;padding:24px;background:#7a64a8dd;z-index:6;cursor:default}
+#ov[hidden]{display:none}
+#ov h1{margin:0;font-size:min(110px,calc(84vw / var(--len,3)));white-space:nowrap;line-height:1;color:#b6f37a;font-weight:400;text-shadow:6px 6px 0 #2fa79a,10px 10px 0 var(--ink)}
+#ov h1 span{display:inline-block;transform-origin:50% 100%;animation:goo 1.6s cubic-bezier(.3,1.8,.5,1) infinite;animation-delay:calc(var(--i)*.12s)}
+@keyframes goo{0%,60%,100%{transform:none}10%{transform:scale(1.25,.78)}22%{transform:scale(.85,1.2) translateY(-8%)}36%{transform:scale(1.06,.95)}}
+#ov.in{animation:pin .45s cubic-bezier(.2,1.7,.4,1)}
+#ov p{margin:0;color:#fff7ec;font-size:15px;max-width:30ch;justify-self:center;text-shadow:2px 2px 0 var(--ink)}
+#go,#lobbyBtn{justify-self:center;min-height:64px;padding:0 28px;font-size:22px}
+@media (prefers-reduced-motion:reduce){.pop,#ov h1 span,.panel,.h.break b{animation-duration:.01s}}
+</style>
+</head>
+<body class="scene-title">
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="fx"></div>
+  <div id="joy"><i></i></div>
+  <div id="hud"><div id="hearts"></div><div id="res" class="px"><img id="stoneIco" alt="강화석"><span id="stones">0</span><span id="atk" hidden></span></div></div>
+  <div id="side">
+    <button id="setBtn" class="jelly px lilac ibtn" aria-label="설정 (Esc)"><img id="gearIco" alt=""><kbd class="hk">Esc</kbd></button>
+    <button id="slimeBtn" class="jelly px mint ibtn" aria-label="슬라임 강화 (F)"><img id="slimeIco" alt=""><kbd class="hk">F</kbd></button>
+  </div>
+  <div id="combo" hidden></div>
+  <div id="prompt" hidden><span class="kc">E</span><span id="promptTx"></span></div>
+  <button id="actBtn" class="jelly round mint" aria-label="상호작용">상호작용</button>
+  <div id="trio">
+    <button class="jelly round mint sk" data-i="0" aria-label="스킬 1"><img alt=""><kbd>Space</kbd></button>
+    <button class="jelly round mint sk" data-i="1" aria-label="스킬 2"><img alt=""><kbd>R</kbd></button>
+    <button class="jelly round mint sk" data-i="2" aria-label="스킬 3"><img alt=""><kbd>Shift</kbd></button>
+  </div>
+
+  <div class="dim" id="setDim" hidden><div class="panel px" role="dialog" aria-label="설정">
+    <h2><span class="grow">설정</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+    <div class="row"><span>배경음악</span><div class="gauge px" data-k="bgm" role="slider" aria-label="배경음악 음량" tabindex="0"><i></i><b></b></div><button class="jelly px butter mute" data-k="bgm" aria-label="배경음악 음소거"><img alt=""></button></div>
+    <div class="row"><span>효과음</span><div class="gauge px" data-k="sfx" role="slider" aria-label="효과음 음량" tabindex="0"><i></i><b></b></div><button class="jelly px butter mute" data-k="sfx" aria-label="효과음 음소거"><img alt=""></button></div>
+    <button class="jelly px sky wide" id="guideBtn">조작 가이드</button>
+    <button class="jelly px lilac wide" id="devBtn" aria-pressed="false">개발자: 강화석 무제한 <b id="devState">끔</b></button>
+  </div></div>
+
+  <div class="dim" id="guideDim" hidden><div class="panel px" role="dialog" aria-label="조작 가이드">
+    <h2><span class="grow">조작 가이드</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+    <div class="tabs" role="tablist">
+      <button class="jelly px" role="tab" data-tab="pc"><img class="i-key" alt="">PC</button>
+      <button class="jelly px" role="tab" data-tab="mo"><img class="i-phone" alt="">모바일</button>
+    </div>
+    <div class="pane" data-pane="pc">
+      <h3>이동</h3>
+      <div class="kb"><span>W</span><span>A</span><span>S</span><span>D</span></div>
+      <h3>공격 스킬 (버튼 3개)</h3>
+      <div class="krow">
+        <div class="keys"><span class="kc">Space</span></div><span>스킬 1 (처음엔 돌진)</span>
+        <div class="keys"><span class="kc">R</span></div><span>스킬 2</span>
+        <div class="keys"><span class="kc">Shift</span></div><span>스킬 3</span>
+        <div class="keys"><span class="kc">E</span></div><span>로비 오브젝트 상호작용</span>
+        <div class="keys"><span class="kc">F</span></div><span>슬라임 강화 창</span>
+        <div class="keys"><span class="kc">Esc</span></div><span>설정 · 창 닫기</span>
+      </div>
+      <p class="note">게임 중엔 키보드로만 조작해요(마우스는 창이 열렸을 때만). 누르고 있으면 준비될 때마다 사용돼요.</p>
+    </div>
+    <div class="pane" data-pane="mo" hidden>
+      <div class="mock"><span class="mj"></span><span class="mt"><i></i><i></i><i></i></span>
+        <small style="left:8px;top:8px">왼쪽 아무 곳: 조이스틱</small><small style="right:8px;top:8px">오른쪽 아래: 스킬 3개</small></div>
+      <div class="krow">
+        <span class="kc">드래그</span><span>화면 왼쪽 절반 어디서든 끌면 원형 조이스틱으로 이동</span>
+        <span class="kc">위 원</span><span>슬롯 1 (처음엔 돌진)</span>
+        <span class="kc">아래 두 원</span><span>슬롯 2 · 3 (적을 처치하면 열려요)</span>
+        <span class="kc">상호작용</span><span>로비에서 오브젝트 가까이 가면 나타나요</span>
+      </div>
+      <p class="note">스킬은 화면 안의 가장 가까운 적을 자동으로 노려요.</p>
+    </div>
+  </div></div>
+
+  <div class="dim" id="slimeDim" hidden><div class="panel px" role="dialog" aria-label="스킬 선택">
+    <h2><img id="pStoneIco" alt="" style="width:20px"><span id="pStones" class="grow">0</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+    <section class="slotbox px sky" aria-label="장착 슬롯">
+      <div class="lbl">장착 슬롯</div>
+      <div class="slots" id="slots"></div>
+    </section>
+    <div class="sep" role="separator"></div>
+    <div class="lbl">스킬 목록</div>
+    <div class="tiles" id="tiles"></div>
+    <p class="hint">한 번 누르면 장착 · 슬롯으로 끌어다 놓기 · 길게 누르면 설명과 강화</p>
+  </div></div>
+
+  <div class="dim" id="skinDim" hidden><div class="panel px" role="dialog" aria-label="옷장 나무">
+    <h2><span class="grow">옷장 나무</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+    <div class="skins" id="skins"></div>
+  </div></div>
+  <div class="dim" id="diffDim" hidden><div class="panel px" role="dialog" aria-label="워프 게이트">
+    <h2><span class="grow">워프 게이트 · 난이도</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+    <div class="diffs" id="diffs"></div>
+  </div></div>
+  <div class="dim" id="detailDim" hidden><div class="panel px detail" role="dialog" aria-label="스킬 설명" id="detail"></div></div>
+
+  <div id="ov">
+    <h1>GOO</h1>
+    <p>적을 쓰러뜨려 스킬 칸을 열고, 내 조합으로 끝없는 들판을 헤쳐 나가자.</p>
+    <div class="btns"><button id="go" class="jelly px mint">시작</button><button id="lobbyBtn" class="jelly px lilac" hidden>로비로</button></div>
+  </div>
+</div>
+<div id="iris"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
