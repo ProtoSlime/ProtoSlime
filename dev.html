@@ -103,7 +103,9 @@ button.px.lilac:active{border-image-source:var(--frp-lilac)}button.px.sky:active
 #combo[hidden]{display:none}
 /* 로비 상호작용 */
 #prompt{position:absolute;transform:translate(-50%,0);display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);pointer-events:none;white-space:nowrap;padding:2px 6px;
-  border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;animation:hj .35s cubic-bezier(.2,1.8,.4,1)}
+  border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;animation:hjc .35s cubic-bezier(.2,1.8,.4,1)}
+/* 말풍선 등장: 가운데 정렬(translate)을 유지한 채 출렁(예전 hj는 등장 중 반 칸 옆으로 튀었음) */
+@keyframes hjc{0%{transform:translate(-50%,0) scale(.2,1.6)}40%{transform:translate(-50%,0) scale(1.3,.8)}to{transform:translate(-50%,0)}}
 #prompt[hidden]{display:none}
 #prompt .kc{min-width:28px;height:28px;font-size:13px;border-image-source:var(--fr-butter)}
 @media (pointer:coarse){#prompt .kc{display:none}}

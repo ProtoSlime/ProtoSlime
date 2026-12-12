@@ -103,7 +103,9 @@ button.px.lilac:active{border-image-source:var(--frp-lilac)}button.px.sky:active
 #combo[hidden]{display:none}
 /* 로비 상호작용 */
 #prompt{position:absolute;transform:translate(-50%,0);display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);pointer-events:none;white-space:nowrap;padding:2px 6px;
-  border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;animation:hj .35s cubic-bezier(.2,1.8,.4,1)}
+  border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;animation:hjc .35s cubic-bezier(.2,1.8,.4,1)}
+/* 말풍선 등장: 가운데 정렬(translate)을 유지한 채 출렁(예전 hj는 등장 중 반 칸 옆으로 튀었음) */
+@keyframes hjc{0%{transform:translate(-50%,0) scale(.2,1.6)}40%{transform:translate(-50%,0) scale(1.3,.8)}to{transform:translate(-50%,0)}}
 #prompt[hidden]{display:none}
 #prompt .kc{min-width:28px;height:28px;font-size:13px;border-image-source:var(--fr-butter)}
 @media (pointer:coarse){#prompt .kc{display:none}}
@@ -352,7 +354,7 @@ const CFG = {
   tick: 1 / 60,
   tile: 16,
   view: { minDots: 190 },        // 화면 짧은 변에 최소 이만큼 도트가 보이도록 정수 배율 결정(가로·세로 공통)
-  camera: { dead: 0.14, follow: 7 },   // 중앙 데드존(화면 짧은 변 비율) · 벗어나면 따라가는 속도
+  camera: { dead: 0.14, lobbyDead: 0.32, follow: 7 },   // 중앙 데드존(화면 짧은 변 비율) · 벗어나면 따라가는 속도
   player: { hp: 6, r: 6, speed: 66, accel: 900, decel: 700, turnMul: 1.6,
             dashSpeed: 240, dashTime: 0.18, dashCarry: 1.25, buffer: 0.15, iframes: 1.2, counterMul: 2 },
   chain: { minSpeed: 60, keep: 0.6, dmg: 3, r: 9 },          // 넉백으로 미끄러진 적이 다른 적과 부딪히면 연쇄 피해
@@ -421,19 +423,21 @@ const SKILLS = {
     branch: { A: { name: "기관총 모드", desc: "연사력 폭증·무제한 관통, 탄 데미지·크기 감소" },
               B: { name: "거대 점액포", desc: "연사력 감소, 거대 탄이 경로의 모든 적을 밀치며 큰 피해" } } },
   devour: { name: "포식", icon: "icoDevour", color: 3, tag: "근접 처치·스택 회복",
-    base: { cd: 2.2, range: 14, need: 3, eliteDmg: 25, cast: 0.3, spray: { r: 22, dmg: 3, slow: 1.5 }, sated: 3, shield: 5, aura: { r: 26, dps: 6 },
+    // 1마리만 삼키지만 주변(area) 적 모두에게 피해 · 시전 시 대상에게 짧게 돌진(lunge)
+    base: { cd: 2.2, range: 26, area: { r: 34, dmg: 6 }, lunge: { d: 16, t: 0.08 }, need: 3, eliteDmg: 25, cast: 0.3, spray: { r: 22, dmg: 3, slow: 1.5 }, sated: 3, shield: 5, aura: { r: 26, dps: 6 },
             spit: { max: 3, cd: 0.45, dmg: 14, speed: 190, r: 5, life: 0.9, boom: 16 } },   // 뱉기: 삼킨 적(최대 3)을 근처에 적이 없을 때 탄으로 되쏨
-    lv: ["근처 일반 적 1마리 즉시 삼킴 · 3스택마다 하트 1 회복 · 삼킬 때마다 공격력 영구 +3% · 근처에 적이 없으면 삼킨 적을 뱉어 공격(최대 3)", "사거리 증가 · 시전 중 피해 50% 감소", "포식 시 소화액: 주변 약한 피해 + 1.5초 둔화",
+    lv: ["근처 일반 적 1마리에게 짧게 돌진해 삼킴 + 주변 적 모두 피해 · 3스택마다 하트 1 회복 · 삼킬 때마다 공격력 영구 +3% · 근처에 적이 없으면 삼킨 적을 뱉어 공격(최대 3)", "사거리·주변 피해 범위 증가 · 시전 중 피해 50% 감소", "포식 시 소화액: 주변 약한 피해 + 1.5초 둔화",
          "체력 20% 이하 엘리트도 포식(2스택)", "회복 시 3초 '포만감': 이동·공격 속도 증가"],
     branch: { A: { name: "폭식", desc: "회복 요구 2스택 · 포식 쿨타임 감소" },
               B: { name: "특수 소화", desc: "회복 시 5초 방어막 + 방사능 오라 지속 피해" } } },
   split: { name: "분열", icon: "icoSplit", color: 8, tag: "고기방패·견제",
     // 누르면 본체가 사라지고 미니 슬라임 n마리로 분열. 적 공격은 미니가 대신 1대씩 맞고 소멸. 시간이 끝나거나 전멸하면 다시 합체
-    base: { cd: 10, dur: 6, n: [2, 4, 6, 8, 10], max: 10, ring: 10, speed: 130,
+    // 누르면 분열(쿨 2.5초), 분열 중 다시 누르면 개체 수 2배 — 최대 3번 누적. 분열 중엔 미니마다 장착 스킬을 따로 시전(피해 castMul배, 최대 castCap마리)
+    base: { cd: 2.5, dur: 6, n: [2, 3, 4, 5, 6], max: 16, stack: 3, castMul: 0.45, castCap: 8, ring: 10, speed: 130,
             shot: { cd: 0.9, speed: 140, dmg: 1, r: 1, life: 0.7, slow: 0.5, slowK: 0.85 },   // 점액탄(4)보다 현저히 약함 · 미약한 둔화
             boom: { r: 12, dmg: 3 }, king: { hp: 12, r: 10, slam: { r: 26, dmg: 10, cd: 1.5 }, respawn: 8 } },
-    lv: ["본체가 미니 슬라임 2마리로 분열(6초) · 적 공격을 1대씩 대신 맞는 고기방패 · 약한 점액탄(미약한 둔화)", "분열 4마리", "분열 6마리 · 미니가 소멸할 때 작은 폭발",
-         "분열 8마리 · 미니 점액탄 연사 증가", "분열 10마리 · 분열 시간 +3초"],
+    lv: ["미니 2마리로 분열(6초) · 다시 누르면 2배로 분열(최대 3번) · 미니마다 스킬을 따로 시전 · 적 공격을 1대씩 대신 맞는 고기방패", "첫 분열 3마리", "첫 분열 4마리 · 미니가 소멸할 때 작은 폭발",
+         "첫 분열 5마리 · 미니 점액탄 연사 증가", "첫 분열 6마리 · 분열 시간 +3초"],
     branch: { A: { name: "군단화", desc: "분열 시간 2배 · 미니 점액탄 2회 관통" },
               B: { name: "변이 융합", desc: "분열 대신 거대 킹 슬라임 동료: 어그로 + 광역 내려찍기" } } },
   glob: { name: "점액질 폭탄", icon: "icoGlob", color: 9, tag: "광역 폭발·군중 제어",
@@ -532,7 +536,8 @@ const JUICE = {
   dashStretch: 0.45, landSquash: 0.3, hopH: 2, hopRate: 11, gulp: 9,
   ghostEvery: 2,
   priority: { kill: 3, dash: 2, hit: 1 },                                    // 한 프레임에 몰리면 가장 높은 단계만 연출
-  hitstop:  { on: true, key: "1", name: "히트 스톱", hit: 0.04, dash: 0.08, kill: 0.1, max: 0.12, hitGap: 0.12 },   // hitGap: 연사 시 일반 타격 스톱 최소 간격
+  hitstop:  { on: true, key: "1", name: "히트 스톱", hit: 0.04, dash: 0.08, kill: 0.1, max: 0.12, hitGap: 0.12, killGap: 0.3,   // 간격: 연사·연쇄 처치 때 계속 멈추지 않게
+              noStop: { glob: 1, crit: 1, acid: 1, pool: 1, burn: 1, chain: 1, aura: 1, spit: 1, split: 1 } },                    // 광역·지속 피해 처치는 스톱 없음(폭탄 렉 체감 방지)
   flash:    { on: true, key: "2", name: "흰 번쩍임", dur: 0.06, color: 12, blinks: 2, blinkStep: 0.06, invRing: 13 },
   knockback:{ on: true, key: "3", name: "넉백", dur: 0.1, px: { shot: 4, dash: 12, glob: 6, crit: 6, king: 10, chain: 6, split: 2, devour: 4, spit: 8, default: 4 } },
   sound:    { on: true, key: "4", name: "효과음 피치·합치기", pitch: 0.08, merge: 0.05 },
@@ -797,7 +802,7 @@ function shotP(s) {
 }
 function devP(s) {
   const l = s.lv.devour, br = s.branch.devour, o = { ...SKILLS.devour.base };
-  if (l >= 1) o.range = 22;
+  if (l >= 1) { o.range = 34; o.area = { ...o.area, r: 44 }; }
   if (br === "A") { o.need = 2; o.cd *= 0.6; }
   return o;
 }
@@ -861,7 +866,7 @@ function dmgEnemy(s, e, n, kx = 0, ky = 0, src = "") {
   if (src === "dash" || src === "glob" || src === "crit" || src === "chain" || src === "devour" || src === "king")
     e.atkCd = Math.max(e.atkCd, FE.stagger);                       // 큰 타격만 경직(지속 피해·약한 탄은 제외)
   s.ev.push({ type: "dmg", id: e.id, x: e.x, y: e.y, n, src, col: e.col, elite: ENEMIES[e.kind].tier === "elite" });
-  if (e.hp <= 0) kill(s, e, false);
+  if (e.hp <= 0) kill(s, e, false, src);
 }
 
 // 넉백: 거리(px)·시간 고정 ease-out. 세기 = (kx,ky) 길이(1 = 기본). 넉백 중엔 적 AI 이동 정지. Unity: 코루틴/트윈
@@ -895,7 +900,7 @@ function pickColor(s) {
   return "red";
 }
 
-function kill(s, e, eaten) {
+function kill(s, e, eaten, src = "") {
   if (e.dead) return;
   const K = ENEMIES[e.kind];
   e.dead = true; s.stats.kills++; checkSlots(s);
@@ -917,7 +922,7 @@ function kill(s, e, eaten) {
   }
   if (e.acidT > 0 && has(s, "acid") && s.lv.acid >= 4) { const A = acidP(s); addPool(s, e.x, e.y, A.pool.r, A.pool.life); }
   if (rand(s) < CFG.items.heartDrop) s.items.push({ x: e.x, y: e.y, kind: "heart", pop: 0.3 });
-  s.ev.push({ type: "kill", id: e.id, x: e.x, y: e.y, kind: e.kind, col: e.col, eaten, elite: K.tier === "elite" });
+  s.ev.push({ type: "kill", id: e.id, x: e.x, y: e.y, kind: e.kind, col: e.col, eaten, src, elite: K.tier === "elite" });
 }
 
 function aoe(s, x, y, r, dmg, slow = 0, slowK = 0.5, src = "") {
@@ -1007,23 +1012,27 @@ function step(s, inp, dt) {
     if (el <= m) { p.vx = tx; p.vy = ty; } else { p.vx += ex / el * m; p.vy += ey / el * m; }
     p.x += p.vx * dt; p.y += p.vy * dt;
   }
+  if (p.lungeT > 0) { const L = p.lunge, k = Math.min(dt, p.lungeT); p.x += L.dx * k; p.y += L.dy * k; p.lungeT -= dt; }   // 포식 짧은 돌진
   const moved = Math.hypot(p.x - ox, p.y - oy);
+  // 시전자: 평소엔 본체 1, 분열 중엔 미니마다 따로(피해 castMul배, 최대 castCap마리)
+  const splitOn = SPL && !SPL.kingMode && s.splitT > 0 && s.minis.length;
+  const casters = splitOn ? s.minis.slice(0, SPL.castCap) : [p], cmul = splitOn ? SPL.castMul : 1;
 
 
 
   // ── 점액탄 ──
   if (want("shot")) {
-    const o = shotP(s), t = viewTarget(s, p.x, p.y);
-    {                                                                  // 적이 없으면 바라보는 방향으로 발사
-      s.cd.shot = o.cd;
-      const base = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.fy, p.fx);
+    const o = shotP(s); s.cd.shot = o.cd; let base = 0;
+    for (const c of casters) {                                         // 적이 없으면 바라보는 방향으로 발사
+      const t = viewTarget(s, c.x, c.y);
+      base = t ? Math.atan2(t.y - c.y, t.x - c.x) : Math.atan2(p.fy, p.fx);
       for (let i = 0; i < o.n; i++) {
         const a = base + (i - (o.n - 1) / 2) * o.spread;
-        s.shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * o.speed, vy: Math.sin(a) * o.speed, life: o.life, r: o.r, dmg: o.dmg,
+        s.shots.push({ x: c.x, y: c.y, vx: Math.cos(a) * o.speed, vy: Math.sin(a) * o.speed, life: o.life, r: o.r, dmg: o.dmg * cmul,
                        pierce: o.pierce, pierceMul: o.pierceMul, hits: 0, hitIds: [], boom: o.boom, push: o.push });
       }
-      s.ev.push({ type: "shoot", dx: Math.cos(base), dy: Math.sin(base), big: !!o.push });
     }
+    s.ev.push({ type: "shoot", dx: Math.cos(base), dy: Math.sin(base), big: !!o.push });
   }
   for (const b of s.shots) {
     b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
@@ -1040,31 +1049,38 @@ function step(s, inp, dt) {
   }
   s.shots = s.shots.filter(b => b.life > 0);
 
-  // ── 포식 ──
+  // ── 포식: 가장 가까운 1마리에게 짧게 돌진해 삼킴 + 주변 적 모두 피해 · 대상이 없으면 삼킨 적 뱉기 · 분열 중엔 미니마다 ──
   if (want("devour")) {
-    const o = devP(s), l = s.lv.devour;
-    const e = nearest(s, p.x, p.y, o.range + 8, e => Math.hypot(e.x - p.x, e.y - p.y) < o.range * p.size + ENEMIES[e.kind].r);
-    if (!e && s.belly.length) {                                          // 뱉기: 삼킨 적을 화면 안 가장 가까운 적(없으면 바라보는 방향)으로
-      const SP = o.spit, col = s.belly.shift(), t = viewTarget(s, p.x, p.y), a = t ? Math.atan2(t.y - p.y, t.x - p.x) : Math.atan2(p.fy, p.fx);
-      s.cd.devour = SP.cd;
-      s.shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * SP.speed, vy: Math.sin(a) * SP.speed, life: SP.life, r: SP.r, dmg: SP.dmg, pierce: 0, pierceMul: 1, hits: 0, hitIds: [], spit: col });
-      s.ev.push({ type: "spit", col, dx: Math.cos(a), dy: Math.sin(a), left: s.belly.length });
-    }
-    else if (!e) { s.cd.devour = 0.5; p.castT = o.cast * 0.5; s.ev.push({ type: "devour", x: p.x + p.fx * 10, y: p.y + p.fy * 10, empty: true }); }   // 헛입질(연출만)
-    else {
-      s.cd.devour = o.cd; p.castT = o.cast;
-      const K = ENEMIES[e.kind];
-      s.ev.push({ type: "devour", x: e.x, y: e.y });
+    const o = devP(s), l = s.lv.devour; let any = false;
+    s.cd.devour = 0.5;
+    for (const c of casters) {
+      const sz = c === p ? p.size : 0.6;
+      const e = nearest(s, c.x, c.y, o.range + 8, e => Math.hypot(e.x - c.x, e.y - c.y) < o.range * sz + ENEMIES[e.kind].r);
+      if (!e) {
+        if (!s.belly.length) continue;
+        const SP = o.spit, col = s.belly.shift(), t = viewTarget(s, c.x, c.y), a = t ? Math.atan2(t.y - c.y, t.x - c.x) : Math.atan2(p.fy, p.fx);
+        s.shots.push({ x: c.x, y: c.y, vx: Math.cos(a) * SP.speed, vy: Math.sin(a) * SP.speed, life: SP.life, r: SP.r, dmg: SP.dmg * cmul, pierce: 0, pierceMul: 1, hits: 0, hitIds: [], spit: col });
+        s.ev.push({ type: "spit", col, dx: Math.cos(a), dy: Math.sin(a), left: s.belly.length });
+        s.cd.devour = Math.max(s.cd.devour, o.spit.cd); any = true; continue;
+      }
+      any = true; s.cd.devour = o.cd;
+      // 짧은 돌진: 대상 쪽으로 lunge.d(도트)만큼(대상에 닿기 직전까지)
+      const d = Math.hypot(e.x - c.x, e.y - c.y) || 1, go = Math.min(o.lunge.d, Math.max(0, d - 4));
+      if (c === p) { p.lunge = { dx: (e.x - p.x) / d * go / o.lunge.t, dy: (e.y - p.y) / d * go / o.lunge.t }; p.lungeT = o.lunge.t; p.castT = o.cast; }
+      else { c.x += (e.x - c.x) / d * go; c.y += (e.y - c.y) / d * go; }
+      const K = ENEMIES[e.kind], ex = e.x, ey = e.y;
+      s.ev.push({ type: "devour", x: ex, y: ey, lunge: true });
       let gain = 0;
       if (K.tier === "normal") { kill(s, e, true); gain = 1; }
       else if (l >= 3 && e.hp <= e.max * 0.2) { kill(s, e, true); gain = 2; }
-      if (gain) {                                                       // 포식 = 영구 공격력 소폭 증가
+      else dmgEnemy(s, e, o.eliteDmg * cmul, 0, 0, "devour");
+      for (const q of s.en) if (q !== e && !q.dead && Math.hypot(q.x - ex, q.y - ey) < o.area.r + ENEMIES[q.kind].r) {   // 주변 모두 피해
+        const qd = Math.hypot(q.x - ex, q.y - ey) || 1; dmgEnemy(s, q, o.area.dmg * cmul, (q.x - ex) / qd, (q.y - ey) / qd, "devour");
+      }
+      if (l >= 2) aoe(s, ex, ey, o.spray.r, o.spray.dmg * cmul, o.spray.slow, 0.5, "devour");
+      if (gain) {                                                       // 포식 = 영구 공격력 소폭 증가 + 회복 스택
         const add = gain > 1 ? CFG.devourAtk.elite : CFG.devourAtk.normal;
         s.atkMul = Math.round((s.atkMul + add) * 1000) / 1000; s.ev.push({ type: "atkUp", mul: s.atkMul });
-      }
-      else dmgEnemy(s, e, o.eliteDmg, 0, 0, "devour");
-      if (l >= 2) aoe(s, e.x, e.y, o.spray.r, o.spray.dmg, o.spray.slow, 0.5, "devour");
-      if (gain) {
         s.stacks += gain; say(s, p.x, p.y - 14, `포식 ${Math.min(s.stacks, o.need)}/${o.need}`, "#55d27a");
         if (s.stacks >= o.need) {
           s.stacks = 0; p.hp = Math.min(p.max, p.hp + 1); s.ev.push({ type: "heal", hp: p.hp });
@@ -1073,6 +1089,7 @@ function step(s, inp, dt) {
         }
       }
     }
+    if (!any) { p.castT = o.cast * 0.5; s.ev.push({ type: "devour", x: p.x + p.fx * 10, y: p.y + p.fy * 10, empty: true }); }   // 헛입질(연출만)
   }
   if (p.auraT > 0 && (p.auraAcc += dt) >= 0.25) {
     p.auraAcc = 0; const A = SKILLS.devour.base.aura;
@@ -1081,10 +1098,16 @@ function step(s, inp, dt) {
 
   // ── 분열: 본체가 사라지고 미니 n마리(2~10)로. 고기방패 + 약한 점액탄(미약한 둔화) ──
   if (SPL && !SPL.kingMode) {
-    if (s.splitT <= 0 && want("split")) {
-      s.splitT = SPL.dur; s.cd.split = SPL.cd + SPL.dur; s.minis = [];
-      for (let i = 0; i < SPL.count; i++) s.minis.push({ id: s.nid++, x: p.x, y: p.y, i, fire: 0.2 + i * 0.07, hop: rand(s) * 6 });
-      s.ev.push({ type: "split", x: p.x, y: p.y, n: SPL.count });
+    if (want("split")) {
+      if (s.splitT <= 0) {                                              // 첫 분열
+        s.splitT = SPL.dur; s.splitN = 1; s.minis = [];
+        for (let i = 0; i < SPL.count; i++) s.minis.push({ id: s.nid++, x: p.x, y: p.y, i, fire: 0.2 + i * 0.07, hop: rand(s) * 6 });
+        s.cd.split = SPL.cd; s.ev.push({ type: "split", x: p.x, y: p.y, n: s.minis.length });
+      } else if (s.splitN < SPL.stack && s.minis.length < SPL.max) {    // 누적 분열: 각 미니가 둘로(최대 stack번 · max마리)
+        s.splitN++; s.splitT = Math.max(s.splitT, SPL.dur);
+        for (const m of s.minis.slice(0, SPL.max - s.minis.length)) s.minis.push({ id: s.nid++, x: m.x, y: m.y, i: s.minis.length, fire: 0.3 + rand(s) * 0.3, hop: rand(s) * 6 });
+        s.cd.split = SPL.cd; s.ev.push({ type: "split", x: p.x, y: p.y, n: s.minis.length, stack: s.splitN });
+      }
     }
     if (s.splitT > 0) {
       s.splitT -= dt;
@@ -1102,7 +1125,7 @@ function step(s, inp, dt) {
         }
       });
       if (s.splitT <= 0 || !s.minis.length) {                          // 합체
-        s.splitT = 0; s.ev.push({ type: "reform", x: p.x, y: p.y, n: s.minis.length }); s.minis = [];
+        s.splitT = 0; s.splitN = 0; s.ev.push({ type: "reform", x: p.x, y: p.y, n: s.minis.length }); s.minis = [];
         p.inv = Math.max(p.inv, 0.4);
       }
     }
@@ -1127,12 +1150,15 @@ function step(s, inp, dt) {
 
   // ── 점액질 폭탄: 전방 목표 지점에 포물선 투척 → 광역 폭발 ──
   if (has(s, "glob") && want("glob")) {
-    const G = globP(s), t = viewTarget(s, p.x, p.y);
-    const tx = t && dist(t, p) < G.range ? t.x : p.x + p.fx * G.fwd, ty = t && dist(t, p) < G.range ? t.y : p.y + p.fy * G.fwd;
-    const base = Math.atan2(ty - p.y, tx - p.x), dd = Math.hypot(tx - p.x, ty - p.y);
-    for (let i = 0; i < G.n; i++) {
-      const a = base + (i - (G.n - 1) / 2) * G.fan;
-      s.globs.push({ sx: p.x, sy: p.y, tx: p.x + Math.cos(a) * dd, ty: p.y + Math.sin(a) * dd, t: 0, dur: G.flight * (G.mega ? 1.2 : 1), mega: !!G.mega });
+    const G = globP(s);
+    for (const c of casters) {                                          // 분열 중: 미니마다 1발(피해 cmul배)
+      const t = viewTarget(s, c.x, c.y), n = c === p ? G.n : 1;
+      const tx = t && dist(t, c) < G.range ? t.x : c.x + p.fx * G.fwd, ty = t && dist(t, c) < G.range ? t.y : c.y + p.fy * G.fwd;
+      const base = Math.atan2(ty - c.y, tx - c.x), dd = Math.hypot(tx - c.x, ty - c.y);
+      for (let i = 0; i < n; i++) {
+        const a = base + (i - (n - 1) / 2) * G.fan;
+        s.globs.push({ sx: c.x, sy: c.y, tx: c.x + Math.cos(a) * dd, ty: c.y + Math.sin(a) * dd, t: 0, dur: G.flight * (G.mega ? 1.2 : 1), mega: !!G.mega, mul: cmul });
+      }
     }
     s.cd.glob = G.cd; s.ev.push({ type: "globThrow", n: G.n, mega: !!G.mega });
   }
@@ -1145,14 +1171,14 @@ function step(s, inp, dt) {
         if (e.dead) continue;
         const d = Math.hypot(e.x - g.tx, e.y - g.ty); if (d > G.r + ENEMIES[e.kind].r) continue;
         const crit = G.critOn && (e.slowT > 0 || e.rootT > 0);                 // 4단계: 이미 점액 상태면 치명타
-        if (G.mega && d > 2) knock(e, (g.tx - e.x) / d * Math.min(1.5, d / 6), (g.ty - e.y) / d * Math.min(1.5, d / 6), "glob");   // 2분기: 끌어당김   // 2분기: 끌어당김
+        if (G.mega && d > 2) knock(e, (g.tx - e.x) / d * Math.min(1.5, d / 6), (g.ty - e.y) / d * Math.min(1.5, d / 6), "glob");   // 2분기: 끌어당김
         if (G.slowOn) { e.slowT = Math.max(e.slowT, G.slow.t); e.slowK = Math.min(e.slowK < 1 && e.slowT > 0 ? e.slowK : 1, G.slow.k); }
         if (G.rootOn && d < G.r * G.core) e.rootT = G.root;                  // 3단계: 중심부 속박
-        dmgEnemy(s, e, G.dmg * (crit ? G.crit : 1), 0, 0, crit ? "crit" : "glob");
+        dmgEnemy(s, e, G.dmg * (g.mul || 1) * (crit ? G.crit : 1), 0, 0, crit ? "crit" : "glob");
       }
       if (G.dropsOn) for (let i = 0; i < G.drops.n; i++) {
         const a = i / G.drops.n * Math.PI * 2 + Math.PI / 4, x = g.tx + Math.cos(a) * G.drops.d, y = g.ty + Math.sin(a) * G.drops.d * 0.75;
-        aoe(s, x, y, G.drops.r, G.drops.dmg, 0, 0, "glob"); s.ev.push({ type: "globDrop", x, y, sx: g.tx, sy: g.ty });
+        aoe(s, x, y, G.drops.r, G.drops.dmg * (g.mul || 1), 0, 0, "glob"); s.ev.push({ type: "globDrop", x, y, sx: g.tx, sy: g.ty, first: i === 0 });
       }
       s.ev.push({ type: "globLand", x: g.tx, y: g.ty, r: G.r, mega: g.mega });
     }
@@ -1164,25 +1190,25 @@ function step(s, inp, dt) {
     const A = acidP(s);
     if ((s.acidAcc += moved) >= A.every) { s.acidAcc = 0; addPool(s, p.x, p.y + 2, A.trail.r, A.trail.life); }
     if (want("acid")) {
-      const t = viewTarget(s, p.x, p.y) || { x: p.x + p.fx * 48, y: p.y + p.fy * 48, id: 0 };   // 적이 없으면 전방 48도트에 투척
-      {
-        s.cd.acid = A.cd;
-        for (let i = 0; i < A.n; i++) {
+      s.cd.acid = A.cd;
+      for (const c of casters) {
+        const t = viewTarget(s, c.x, c.y) || { x: c.x + p.fx * 48, y: c.y + p.fy * 48, id: 0 }, n = c === p ? A.n : 1;   // 적이 없으면 전방 48도트에 투척
+        for (let i = 0; i < n; i++) {
           const tg = i === 0 ? t : (viewTarget(s, t.x, t.y, t) || t);
-          s.bombs.push({ sx: p.x, sy: p.y, tx: tg.x + (i ? (rand(s) - 0.5) * 10 : 0), ty: tg.y, t: -i * 0.15, dur: A.bomb.flight, target: tg.id });
+          s.bombs.push({ sx: c.x, sy: c.y, tx: tg.x + (i ? (rand(s) - 0.5) * 10 : 0), ty: tg.y, t: -i * 0.15, dur: A.bomb.flight, target: tg.id, mul: cmul });
         }
-        s.ev.push({ type: "bomb" });
       }
+      s.ev.push({ type: "bomb" });
     }
     for (const b of s.bombs) {
       b.t += dt; if (b.t < b.dur) continue;
       b.done = true;
-      aoe(s, b.tx, b.ty, A.bomb.r, A.bomb.dmg, 0, 0, "acid");
-      if (A.direct) { const e = s.en.find(q => q.id === b.target && !q.dead); if (e && Math.hypot(e.x - b.tx, e.y - b.ty) < 10) aoe(s, b.tx, b.ty, A.bomb.r * 1.3, A.direct, 0, 0, "acid"); }
+      aoe(s, b.tx, b.ty, A.bomb.r, A.bomb.dmg * (b.mul || 1), 0, 0, "acid");
+      if (A.direct) { const e = s.en.find(q => q.id === b.target && !q.dead); if (e && Math.hypot(e.x - b.tx, e.y - b.ty) < 10) aoe(s, b.tx, b.ty, A.bomb.r * 1.3, A.direct * (b.mul || 1), 0, 0, "acid"); }
       addPool(s, b.tx, b.ty, A.pool.r, A.pool.life);
       if (s.lv.acid >= 3) for (let i = 0; i < A.drops.n; i++) {
         const a = i / A.drops.n * 6.283 + rand(s), r = A.drops.r * (0.5 + rand(s) * 0.5);
-        aoe(s, b.tx + Math.cos(a) * r, b.ty + Math.sin(a) * r, 5, A.drops.dmg, 0, 0, "acid");
+        aoe(s, b.tx + Math.cos(a) * r, b.ty + Math.sin(a) * r, 5, A.drops.dmg * (b.mul || 1), 0, 0, "acid");
       }
       s.ev.push({ type: "bombLand", x: b.tx, y: b.ty, big: !!A.direct });
     }
@@ -1354,7 +1380,8 @@ return { get tileKey() { return tileKey; }, get createGame() { return createGame
 })();
 __M.render = (() => {
 // 렌더 어댑터: core 상태는 읽기만. 카메라·연출(스프링·파티클·흔들림·체력바)은 시각 전용 상태. Unity: Camera + SpriteRenderer + FeelController
-const { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO } = __M.data;
+const { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, SKILLS: SK0 } = __M.data;
+const SK = { devour: SK0.devour.base };
 
 const T = CFG.tile, J = JUICE, SP = J.spring;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1536,7 +1563,8 @@ function createRenderer(ctx, atlas, hooks = {}) {
       case "gooOn": { const P = GOO.colors[e.col].pal; st.rings.push({ x: p.x, y: p.y - 2, r: 4, max: 22, life: 0.4, c: P[0] }); burst(p.x, p.y, 12, P, 80, 0.5, 60, 10); st.u.v += 10; break; }
       case "spit": st.q.x = -0.35 * (Math.abs(e.dx) - Math.abs(e.dy)); st.q.v = 0; st.u.x = 0.2; break;
       case "spitLand": { const P = GOO.colors[e.col].pal; st.rings.push({ x: e.x, y: e.y, r: 3, max: 16, life: 0.25, c: P[0] }); burst(e.x, e.y, 10, P, 80, 0.35, 120, 20, 2); break; }
-      case "devour": st.u.x = 0.25; st.u.v = 0; st.rings.push({ x: e.x, y: e.y, r: 10, max: 2, life: 0.18, c: 8 }); break;
+      case "devour": st.u.x = 0.25; st.u.v = 0; st.rings.push({ x: e.x, y: e.y, r: 10, max: 2, life: 0.18, c: 8 });
+        if (e.lunge) { st.q.x = 0.4; st.q.v = 0; st.rings.push({ x: e.x, y: e.y, r: 4, max: (SK.devour.area.r * 0.8) | 0, life: 0.22, c: 3 }); } break;
       case "wave": st.rings.push({ x: e.x, y: e.y, r: 3, max: e.r, life: 0.25, c: 12 }); burst(e.x, e.y + 3, 8, [13, 12], 60, 0.3); break;
       case "shoot": st.q.x = -0.15 * (Math.abs(e.dx) - Math.abs(e.dy)); st.q.v = 0; burst(p.x + e.dx * 7, p.y + e.dy * 7, 2, [8, 9], 30, 0.15); break;
       case "boom": st.rings.push({ x: e.x, y: e.y, r: 2, max: 12, life: 0.2, c: 8 }); burst(e.x, e.y, 6, [9, 8], 50, 0.25); break;
@@ -1569,10 +1597,11 @@ function createRenderer(ctx, atlas, hooks = {}) {
     const p = s.p, frozen = dt === 0 && s.mode === "play";             // 히트 스톱 중: 연출 정지(카메라만)
     // 카메라: 중앙 데드존 안에선 고정, 벗어나면 그 방향으로 따라감
     if (!st.cam || st.cam.s !== s) st.cam = { s, x: p.x, y: p.y };
-    const dz = CFG.camera.dead * Math.min(st.vw, st.vh), c = st.cam, k = Math.min(1, CFG.camera.follow * dt);
+    const dz = (s.lobby ? CFG.camera.lobbyDead : CFG.camera.dead) * Math.min(st.vw, st.vh), c = st.cam, k = Math.min(1, CFG.camera.follow * dt);   // 로비: 넓은 데드존(화면이 덜 움직임)
     const ex = p.x - c.x, ey = p.y - c.y;
-    if (Math.abs(ex) > dz) c.x += (ex - Math.sign(ex) * dz) * k;
-    if (Math.abs(ey) > dz) c.y += (ey - Math.sign(ey) * dz) * k;
+    const hold = s.lobby && s.near;                                       // 로비: 오브젝트 근처에선 카메라 고정 → 안내 말풍선이 화면에서 안 움직임
+    if (!hold && Math.abs(ex) > dz) c.x += (ex - Math.sign(ex) * dz) * k;
+    if (!hold && Math.abs(ey) > dz) c.y += (ey - Math.sign(ey) * dz) * k;
     if (s.lobby) {                                                  // 로비: 방이 화면보다 작으면 가운데 고정, 크면 방 밖이 너무 보이지 않게
       const L = s.lobby, mx = 24;
       c.x = L.w + mx * 2 <= st.vw ? L.w / 2 : Math.max(st.vw / 2 - mx, Math.min(L.w - st.vw / 2 + mx, c.x));
@@ -1727,8 +1756,8 @@ function createRenderer(ctx, atlas, hooks = {}) {
     for (const g of s.globs) {                                                // 점액질 폭탄: 포물선 + 바닥 그림자 + 목표 표시
       const t = Math.min(1, g.t / g.dur), x = g.sx + (g.tx - g.sx) * t, y = g.sy + (g.ty - g.sy) * t, h = (g.mega ? 46 : 34) * 4 * t * (1 - t), R0 = g.mega ? 7 : 4;
       ring(g.tx, g.ty, 5 + (frame >> 2) % 2, 12, 0.6, true);
-      disc(x, y + 1, Math.max(2, R0 * (0.6 + t * 0.4)), 11, 11, 0.4);
-      const sq = 1 + Math.sin(t * Math.PI * 4) * 0.12;
+      disc(x, y + 1, Math.max(2, Math.round(R0 * (0.6 + t * 0.4))), 11, 11, 0.4);
+      const sq = 1 + Math.round(Math.sin(t * Math.PI * 4) * 2) * 0.06;     // 3단계로 끊음 → 타원 캐시 재사용(폭탄 많을 때 렉 방지)
       disc(x, y - h, R0 * sq, 9, 1, 1 / sq); px(x - R0 * 0.4, y - h - R0 * 0.5, 8, 2, 2); px(x - R0 * 0.4, y - h - R0 * 0.5, 12);
     }
     for (const q of st.parts) if (q.life > 0.06 || frame % 2) px(q.x, q.y, q.c, q.z, q.z);
@@ -1934,8 +1963,8 @@ const SFX = {
   dead: () => { arp([523, 494, 466, 440, 415, 392], 0.09, { type: "sawtooth" }); noise({ t: 0.7, v: 0.15, f0: 1500, f1: 80, at: 0.3 }); },
   split: () => { arp([392, 523, 659, 784, 1046], 0.025, { type: "triangle", v: 0.15 }); noise({ t: 0.12, v: 0.1, f0: 2200, f1: 500 }); },
   reform: () => { tone({ type: "triangle", f0: 1046, f1: 262, t: 0.14, v: 0.14 }); tone({ type: "triangle", f0: 200, f1: 400, t: 0.1, v: 0.12, at: 0.12 }); },
-  globThrow: () => { tone({ type: "triangle", f0: 180, f1: 520, t: 0.2, v: 0.16 }); noise({ t: 0.1, v: 0.1, f0: 800, f1: 2500 }); },
-  globLand: big => { tone({ type: "square", f0: big ? 120 : 180, f1: 35, t: big ? 0.45 : 0.28, v: 0.3 }); noise({ t: big ? 0.4 : 0.25, v: 0.3, f0: 1800, f1: 90 }); tone({ type: "sine", f0: 300, f1: 900, t: 0.12, v: 0.12, at: 0.06 }); },
+  globThrow: () => { tone({ type: "triangle", f0: 180, f1: 480, t: 0.18, v: 0.14 }); noise({ t: 0.08, v: 0.06, f0: 700, f1: 1600 }); },
+  globLand: big => { tone({ type: "triangle", f0: big ? 140 : 190, f1: 45, t: big ? 0.4 : 0.26, v: 0.26 }); noise({ t: big ? 0.3 : 0.2, v: 0.14, f0: 900, f1: 120, type: "lowpass", q: 0.7 }); boing(260, { up: 1.6, t: 0.14, v: 0.08, at: 0.05, wob: 0 }); },   // 철퍽(부드럽게)
   globDrop: () => tone({ type: "triangle", f0: r(520, 680), f1: 240, t: 0.05, v: 0.08 }),
   atkUp: () => arp([660, 880], 0.03, { type: "triangle" }),
   dev: () => arp([262, 330, 392, 523, 659, 784, 1046], 0.025, { type: "triangle" }),
@@ -1948,7 +1977,7 @@ const SFX = {
   step: () => { const t = now(); if (t - lastStep < 0.09) return; lastStep = t; tone({ type: "square", f0: r(90, 110), f1: r(160, 200), t: 0.03, v: 0.03 }); },
 };
 // 같은 소리가 한 프레임에 몰리면(연사·연쇄 처치) 겹쳐서 날카로워짐 → 소리별 최소 간격(초)
-const GAP = { shoot: 0.05, hit: 0.035, kill: 0.04, killBig: 0.08, boom: 0.04, globDrop: 0.04, stone: 0.06, miss: 0.1, bombLand: 0.05, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04 };
+const GAP = { globLand: 0.14, globDrop: 0.12, globThrow: 0.1, bombLand: 0.1, kill: 0.06, hitSoft: 0.06, spit: 0.08, shoot: 0.05, hit: 0.035, killBig: 0.08, boom: 0.04, stone: 0.06, miss: 0.1, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04, split: 0.1 };
 const lastAt = {};
 let pitchMul = 1;
 const mix = { jitter: 0.08, merge: 0.05 };                          // JuiceManager가 설정(JUICE.sound)
@@ -2049,7 +2078,7 @@ const colOf = c => (GOO.colors[c] || GOO.colors.red).pal;          // 적 색 = 
 
 // fx: 표현 어댑터 { burst(x,y,n,cols,spd,life,grav,up,size), ring(x,y,r0,max,c,life), sound(id,arg), number(id,x,y,n,crit,col), pitch(on) }
 function createJuice(fx) {
-  const st = { stop: 0, slowT: 0, slowK: 1, lastHitStop: -1, clock: 0, shake: { a: 0, t: 0, dur: 0 }, flash: new Map(), blink: 0, userShake: true };
+  const st = { stop: 0, slowT: 0, slowK: 1, lastHitStop: -1, lastKillStop: -1, clock: 0, shake: { a: 0, t: 0, dur: 0 }, flash: new Map(), blink: 0, userShake: true };
 
   const shake = ([a, dur]) => { if (!J.shake.on || !st.userShake) return; if (a >= st.shake.a * (st.shake.t / (st.shake.dur || 1))) st.shake = { a, t: dur, dur }; };
   const stop = sec => { if (!J.hitstop.on) return; st.stop = Math.min(J.hitstop.max, Math.max(st.stop, sec)); };   // 중첩 금지: 더 긴 쪽만, 최대 max
@@ -2075,7 +2104,8 @@ function createJuice(fx) {
     if (!top) return;
     // 우선순위 최상위 1건만: 스톱·소리·흔들림·파편 (낮은 단계는 생략)
     if (tier === J.priority.kill) {
-      stop(J.hitstop.kill); fx.sound(top.elite ? "killBig" : "kill"); debris(top.x, top.y, top.col);
+      if ((top.elite || !J.hitstop.noStop[top.src]) && st.clock - st.lastKillStop >= J.hitstop.killGap) { stop(J.hitstop.kill); st.lastKillStop = st.clock; }   // 광역 처치·연속 처치엔 스톱 생략
+      fx.sound(top.elite ? "killBig" : "kill"); debris(top.x, top.y, top.col);
       if (J.killFx.on) fx.ring(top.x, top.y, 3, top.elite ? J.killFx.ringBig : J.killFx.ring, 12, top.elite ? 0.45 : 0.25);
       if (top.elite) { slow(J.killFx.slow); shake(J.shake.elite); } else shake(J.shake.kill);
     } else if (tier === J.priority.dash) {
@@ -2512,13 +2542,19 @@ function openDetail(id) {
 const nums = new Map();
 function dmgNumber(id, x, y, n, crit, tick) {
   const now = performance.now(), o = nums.get(id), merge = o && now - o.t < JUICE.debris.merge * 1000 && o.el.isConnected;
-  const v = Math.round(((merge ? o.n : 0) + n) * 10) / 10; if (merge) o.el.remove();
-  if (!merge && fx.childElementCount > 90) return;
+  const v = Math.round(((merge ? o.n : 0) + n) * 10) / 10;
+  if (merge) {                                                      // 합치기: 요소를 새로 만들지 않고 숫자만 바꾸고 애니메이션을 처음부터(레이아웃 비용 없음)
+    o.el.textContent = v % 1 ? v.toFixed(1) : v; o.n = v; o.t = now;
+    if (crit && !o.crit) { o.crit = true; o.el.classList.add("crit"); }
+    const an = o.el.getAnimations?.()[0]; if (an) an.currentTime = 0;
+    clearTimeout(o.tm); o.tm = setTimeout(() => o.el.remove(), 700); return;
+  }
+  if (fx.childElementCount > 60) return;
   const d = render.toScreen(x, y - 8), el = document.createElement("div");
-  el.className = "num" + (crit || (merge && o.crit) ? " crit" : "") + (tick ? " tick" : ""); el.textContent = v % 1 ? v.toFixed(1) : v;
+  el.className = "num" + (crit ? " crit" : "") + (tick ? " tick" : ""); el.textContent = v % 1 ? v.toFixed(1) : v;
   el.style.left = Math.round(d.x * scale + (Math.random() - 0.5) * 8) + "px"; el.style.top = Math.round(d.y * scale) + "px";
-  fx.append(el); setTimeout(() => el.remove(), 700);
-  nums.set(id, { el, n: v, t: now, crit: crit || (merge && o.crit) });
+  fx.append(el);
+  nums.set(id, { el, n: v, t: now, crit, tm: setTimeout(() => el.remove(), 700) });
   if (nums.size > 200) nums.delete(nums.keys().next().value);
 }
 function pop(x, y, msg, c, cls = "") {
@@ -2536,10 +2572,11 @@ function handle(e) {
     // dmg·hit·kill의 숫자·효과음·흔들림은 JuiceManager(juice.js)에서 처리
     case "absorb": sfx.play("absorb"); bump($("goo")); break;
     case "gooOn": sfx.play("gooOn"); break;
+    case "split": if (e.stack) pop(s.p.x, s.p.y - 20, `분열 ×${e.stack}!`, "#b6f37a", "big"); sfx.play("split"); { const i = s.slots.indexOf("split"); if (i >= 0) kick(SKB[i], 0.25); } break;
     case "spit": sfx.play("spit"); { const i = s.slots.indexOf("devour"); if (i >= 0) kick(SKB[i], 0.3); } break;
     case "spitLand": sfx.play("bombLand"); break;
     case "dash": sfx.play("dash"); { const i = s.slots.indexOf("dash"); if (i >= 0) kick(SKB[i], 0.3); } break;
-    case "shoot": case "bomb": case "devour": case "globThrow": case "split": {
+    case "shoot": case "bomb": case "devour": case "globThrow": {
       sfx.play(e.type); const i = s.slots.indexOf({ bomb: "acid", globThrow: "glob", shoot: "shot" }[e.type] || e.type); if (i >= 0) kick(SKB[i], 0.25); break; }
     case "globLand": sfx.play("globLand", e.mega); break;
     case "atkUp": sfx.play("atkUp"); pop(s.p.x, s.p.y - 22, `공격력 +${Math.round((e.mul - 1) * 100)}%`, "#ff6b8b"); break;
