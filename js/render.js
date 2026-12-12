@@ -1,5 +1,5 @@
 // 렌더 어댑터: core 상태는 읽기만. 카메라·연출(스프링·파티클·흔들림·체력바)은 시각 전용 상태. Unity: Camera + SpriteRenderer + FeelController
-import { CFG, ENEMIES, PALETTE, JUICE } from "./data.js";
+import { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO } from "./data.js";
 
 const T = CFG.tile, J = JUICE, SP = J.spring;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -77,6 +77,7 @@ function buildLobby(L) {
   return { back, front };
 }
 
+const NOJ = { shake: () => ({ x: 0, y: 0 }), flash: () => false, hidden: () => false, blinking: () => false };
 export function createRenderer(ctx, atlas, hooks = {}) {
   const R = atlas.rects, img = atlas.canvas;
   let ox = 0, oy = 0;                                                    // 월드→화면 오프셋(정수 도트)
@@ -94,7 +95,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   // 타원(웅덩이·장판·폭탄): 모양별로 한 번만 그려 캐시 → 매 프레임 fillRect 수천 번 대신 drawImage 1번
   const discC = new Map();
   const disc = (x, y, r, fill, rim, ry = 0.6, dither = false) => {
-    const R0 = Math.max(1, Math.round(r)), h = Math.max(1, Math.round(R0 * ry)), key = R0 * 1e6 + h * 1e3 + fill * 40 + rim * 2 + (dither ? 1 : 0);
+    const R0 = Math.max(1, Math.round(r)), h = Math.max(1, Math.round(R0 * ry)), key = R0 * 1e7 + h * 1e4 + fill * 80 + rim * 2 + (dither ? 1 : 0);   // 팔레트 확장(35색)에도 키 충돌 없음
     let c = discC.get(key);
     if (!c) {
       if (discC.size > 400) discC.clear();
@@ -155,13 +156,13 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     if (frame % 5 === 0) burst(x + rnd(-8, 8), y - 6, 1, [6, 12, 5], 8, 0.9, -18);                                     // 떠오르는 빛
   }
   const LOBJ = { gate: drawGate, wardrobe: drawWardrobe };
-  const st = { cam: null, face: "", globMarks: [], shake: 0, parts: [], goo: [], ghosts: [], rings: [], sucks: [], red: 0,
+  const st = { cam: null, face: "", globMarks: [], parts: [], gooT: 0, goo: [], ghosts: [], rings: [], sucks: [], red: 0,
     q: sp(), u: sp(), hop: 0, moveT: 0, lastHopSign: 1, ghostN: 0, en: new Map(), vw: 320, vh: 180 };
   const enJ = id => { let o = st.en.get(id); if (!o) st.en.set(id, o = { q: sp(), chip: 1, chipT: 0, shake: 0, flash: 0 }); return o; };
-  const burst = (x, y, n, cols, spd, life, grav = 0, up = 0) => {
+  const burst = (x, y, n, cols, spd, life, grav = 0, up = 0, size = 0) => {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, v = spd * rnd(0.35, 1);
-      st.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, life: life * rnd(0.6, 1), c: cols[i % cols.length], g: grav, z: Math.random() < 0.25 ? 2 : 1 });
+      st.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, life: life * rnd(0.6, 1), c: cols[i % cols.length], g: grav, z: size || (Math.random() < 0.25 ? 2 : 1) });
     }
     if (st.parts.length > 400) st.parts.splice(0, st.parts.length - 400);
   };
@@ -172,44 +173,45 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     switch (e.type) {
       case "dash": kickDir(e.dx, e.dy, J.dashStretch); st.u.x = -0.12; burst(p.x - e.dx * 4, p.y + 3 - e.dy * 4, 6, [13, 14, 12], 45, 0.28); break;
       case "dashEnd": st.q.x = J.landSquash * 0.7; st.q.v = 0; burst(p.x, p.y + 3, 4, [14, 13], 25, 0.25); break;
-      case "hit": burst(e.x, e.y, e.counter ? 12 : 7, e.counter ? [6, 12] : [12, 7], e.counter ? 110 : 80, 0.25);
-        st.shake = Math.max(st.shake, e.counter ? 3 : J.shake.hit); st.q.x = -0.25; st.q.v = 0; break;
-      case "dmg": { const o = enJ(e.id); o.q.x = Math.max(o.q.x, e.src === "pool" || e.src === "aura" ? 0.08 : 0.4); o.shake = 0.18; o.flash = 0.08; o.chipT = 0.35;
-        if (e.src === "shot") burst(e.x, e.y, 3, [9, 8], 40, 0.2); break; }
-      case "kill": burst(e.x, e.y, e.kind === "beetle" ? 24 : 10, e.eaten ? [8, 9, 12] : [3, 2, 12, 7], e.kind === "beetle" ? 110 : 70, 0.45, 140, 30);
-        st.en.delete(e.id); if (e.eaten) { st.sucks.push({ x: e.x, y: e.y, t: 0, kind: e.kind }); st.u.v += J.gulp; } if (e.kind === "beetle") st.shake = Math.max(st.shake, 3); break;
+      // 타격·처치의 파편·흔들림·번쩍임은 JuiceManager(juice.js)가 처리. 여기선 몸 반응만
+      case "hit": if (e.counter) burst(e.x, e.y, 8, [6, 12], 110, 0.25); st.q.x = -0.25; st.q.v = 0; break;
+      case "dmg": { const o = enJ(e.id); o.q.x = Math.max(o.q.x, e.src === "pool" || e.src === "aura" || e.src === "burn" ? 0.08 : 0.4); o.shake = 0.18; o.chipT = 0.35; break; }
+      case "kill": st.en.delete(e.id); if (e.eaten) { st.sucks.push({ x: e.x, y: e.y, t: 0, kind: e.kind, col: e.col }); st.u.v += J.gulp; } break;
+      case "absorb": { const P = GOO.colors[e.col].pal; st.rings.push({ x: e.x, y: e.y + 2, r: 7, max: 2, life: 0.2, c: P[0] }); burst(p.x, p.y - 2, 5, P, 40, 0.35, -40); st.u.v += 4; break; }
+      case "gooOn": { const P = GOO.colors[e.col].pal; st.rings.push({ x: p.x, y: p.y - 2, r: 4, max: 22, life: 0.4, c: P[0] }); burst(p.x, p.y, 12, P, 80, 0.5, 60, 10); st.u.v += 10; break; }
+      case "spit": st.q.x = -0.35 * (Math.abs(e.dx) - Math.abs(e.dy)); st.q.v = 0; st.u.x = 0.2; break;
+      case "spitLand": { const P = GOO.colors[e.col].pal; st.rings.push({ x: e.x, y: e.y, r: 3, max: 16, life: 0.25, c: P[0] }); burst(e.x, e.y, 10, P, 80, 0.35, 120, 20, 2); break; }
       case "devour": st.u.x = 0.25; st.u.v = 0; st.rings.push({ x: e.x, y: e.y, r: 10, max: 2, life: 0.18, c: 8 }); break;
-      case "wave": st.rings.push({ x: e.x, y: e.y, r: 3, max: e.r, life: 0.25, c: 12 }); burst(e.x, e.y + 3, 8, [13, 12], 60, 0.3); st.shake = Math.max(st.shake, e.r > 20 ? 2.5 : 1); break;
+      case "wave": st.rings.push({ x: e.x, y: e.y, r: 3, max: e.r, life: 0.25, c: 12 }); burst(e.x, e.y + 3, 8, [13, 12], 60, 0.3); break;
       case "shoot": st.q.x = -0.15 * (Math.abs(e.dx) - Math.abs(e.dy)); st.q.v = 0; burst(p.x + e.dx * 7, p.y + e.dy * 7, 2, [8, 9], 30, 0.15); break;
       case "boom": st.rings.push({ x: e.x, y: e.y, r: 2, max: 12, life: 0.2, c: 8 }); burst(e.x, e.y, 6, [9, 8], 50, 0.25); break;
-      case "bombLand": st.rings.push({ x: e.x, y: e.y, r: 3, max: e.big ? 22 : 16, life: 0.25, c: 6 }); burst(e.x, e.y, 10, [6, 5, 12], 70, 0.35, 120, 20);
-        st.shake = Math.max(st.shake, e.big ? 2.5 : 1); break;
-      case "slam": st.rings.push({ x: e.x, y: e.y, r: 4, max: 26, life: 0.3, c: 12 }); st.shake = Math.max(st.shake, 2.5); burst(e.x, e.y + 6, 12, [13, 14], 80, 0.35); break;
-      case "miniSpawn": burst(e.x, e.y, 6, [8, 9], 40, 0.3); st.u.x = -0.2; break;
-      case "miniDie": burst(e.x, e.y, 8, [8, 9, 12], 60, 0.35, 100, 20); break;
-      case "hurt": burst(p.x, p.y, 12, [3, 2, 8], 85, 0.45, 120, 20); st.shake = J.shake.hurt; st.red = 0.22; st.q.x = rnd(-0.4, 0.4); st.u.x = -0.25; break;
+      case "bombLand": st.rings.push({ x: e.x, y: e.y, r: 3, max: e.big ? 22 : 16, life: 0.25, c: 6 }); burst(e.x, e.y, 10, [6, 5, 12], 70, 0.35, 120, 20); break;
+      case "slam": st.rings.push({ x: e.x, y: e.y, r: 4, max: 26, life: 0.3, c: 12 }); burst(e.x, e.y + 6, 12, [13, 14], 80, 0.35); break;
+      case "miniSpawn": burst(e.x, e.y, 6, SKINS.base.idx.slice(0, 2), 40, 0.3); st.u.x = -0.2; break;
+      case "miniDie": burst(e.x, e.y, 8, [...SKINS.base.idx.slice(0, 2), 12], 60, 0.35, 100, 20); break;
+      case "hurt": burst(p.x, p.y, 12, [3, 2, 8], 85, 0.45, 120, 20); st.red = 0.22; st.q.x = rnd(-0.4, 0.4); st.u.x = -0.25; break;
       case "block": st.rings.push({ x: p.x, y: p.y, r: 8, max: 14, life: 0.25, c: 6 }); break;
       case "heal": st.rings.push({ x: p.x, y: p.y, r: 4, max: 24, life: 0.4, c: 8 }); burst(p.x, p.y, 10, [8, 12], 50, 0.5, -60); st.u.v += 10; break;
-      case "split": burst(p.x, p.y, 16, [8, 9, 12], 90, 0.4, 60, 20); st.rings.push({ x: p.x, y: p.y, r: 4, max: 20, life: 0.3, c: 8 }); st.shake = Math.max(st.shake, 1.5); break;
+      case "split": burst(p.x, p.y, 16, [8, 9, 12], 90, 0.4, 60, 20); st.rings.push({ x: p.x, y: p.y, r: 4, max: 20, life: 0.3, c: 8 }); break;
       case "reform": burst(p.x, p.y, 10, [8, 9], 40, 0.35); st.u.x = 0.35; st.u.v = 0; st.q.x = -0.3; break;
       case "globThrow": st.q.x = 0.3; st.q.v = 0; st.u.x = -0.1; break;
       case "globLand": st.rings.push({ x: e.x, y: e.y, r: 4, max: e.r, life: 0.3, c: 12 }, { x: e.x, y: e.y, r: 2, max: e.r * 0.7, life: 0.4, c: 8 });
-        burst(e.x, e.y, e.mega ? 30 : 16, [8, 9, 10, 12], e.mega ? 140 : 90, 0.5, 120, 30); st.shake = Math.max(st.shake, e.mega ? 4 : 2);
+        burst(e.x, e.y, e.mega ? 30 : 16, [8, 9, 10, 12], e.mega ? 140 : 90, 0.5, 120, 30);
         st.globMarks.push({ x: e.x, y: e.y, r: e.r * 0.45, life: 6, max: 6 }); break;
       case "globDrop": burst(e.x, e.y, 5, [8, 9], 40, 0.3, 80, 10); st.rings.push({ x: e.x, y: e.y, r: 1, max: 6, life: 0.2, c: 8 }); break;
       case "atkUp": st.rings.push({ x: p.x, y: p.y, r: 3, max: 16, life: 0.35, c: 3 }); break;
-      case "perfect": st.rings.push({ x: p.x, y: p.y, r: 4, max: 34, life: 0.45, c: 12 }, { x: p.x, y: p.y, r: 2, max: 22, life: 0.35, c: 6 }); burst(p.x, p.y, 18, [12, 6, 7], 120, 0.5); st.shake = Math.max(st.shake, 2); break;
-      case "multi": st.rings.push({ x: e.x, y: e.y, r: 4, max: 40 + e.n * 4, life: 0.5, c: 7 }); burst(e.x, e.y, 20, [7, 12, 3], 130, 0.6, 60); st.shake = Math.max(st.shake, 3); break;
+      case "perfect": st.rings.push({ x: p.x, y: p.y, r: 4, max: 34, life: 0.45, c: 12 }, { x: p.x, y: p.y, r: 2, max: 22, life: 0.35, c: 6 }); burst(p.x, p.y, 18, [12, 6, 7], 120, 0.5); break;
+      case "multi": st.rings.push({ x: e.x, y: e.y, r: 4, max: 40 + e.n * 4, life: 0.5, c: 7 }); burst(e.x, e.y, 20, [7, 12, 3], 130, 0.6, 60); break;
       case "comboMark": st.rings.push({ x: p.x, y: p.y, r: 4, max: 60, life: 0.6, c: 3 }); burst(p.x, p.y, 24, [3, 7, 12, 6], 140, 0.7, 40, 20); break;
       case "slotOpen": st.rings.push({ x: p.x, y: p.y, r: 4, max: 50, life: 0.6, c: 7 }); st.u.v += 12; burst(p.x, p.y, 14, [7, 12, 3], 80, 0.6, 60); break;
       case "upgrade": st.rings.push({ x: p.x, y: p.y, r: 4, max: 40, life: 0.5, c: 7 }); st.u.v += 12; break;
       case "stone": st.u.v += 1.5; break;
-      case "dead": burst(p.x, p.y, 30, [8, 9, 10, 3], 110, 0.9, 120, 30); st.shake = J.shake.dead; break;
+      case "dead": burst(p.x, p.y, 30, [8, 9, 10, 3], 110, 0.9, 120, 30); break;
     }
   }
 
   function update(s, dt) {
-    const p = s.p, frozen = s.hitstop > 0 && s.mode === "play";
+    const p = s.p, frozen = dt === 0 && s.mode === "play";             // 히트 스톱 중: 연출 정지(카메라만)
     // 카메라: 중앙 데드존 안에선 고정, 벗어나면 그 방향으로 따라감
     if (!st.cam || st.cam.s !== s) st.cam = { s, x: p.x, y: p.y };
     const dz = CFG.camera.dead * Math.min(st.vw, st.vh), c = st.cam, k = Math.min(1, CFG.camera.follow * dt);
@@ -221,7 +223,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       c.x = L.w + mx * 2 <= st.vw ? L.w / 2 : Math.max(st.vw / 2 - mx, Math.min(L.w - st.vw / 2 + mx, c.x));
       c.y = L.h + mx * 2 <= st.vh ? L.h / 2 : Math.max(st.vh / 2 - mx, Math.min(L.h - st.vh / 2 + mx, c.y));
     }
-    st.shake = Math.max(0, st.shake - dt * J.shake.decay); st.red -= dt;
+    st.red -= dt;
     if (frozen) return;
     const spd = Math.hypot(p.vx, p.vy), dashing = p.dashT > 0;
     const qT = dashing ? J.dashStretch * 0.7 * (Math.abs(p.dx) - Math.abs(p.dy)) : (Math.abs(p.vx) - Math.abs(p.vy)) / CFG.player.speed * 0.08;
@@ -230,10 +232,14 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       st.moveT += dt * J.hopRate * Math.min(1.2, spd / CFG.player.speed);
       const sn = Math.sin(st.moveT), sg = Math.sign(sn) || 1; st.hop = Math.abs(sn) * J.hopH;
       if (sg !== st.lastHopSign) { st.lastHopSign = sg; st.q.x = Math.max(st.q.x, J.landSquash * 0.5);
-        st.goo.push({ x: p.x + rnd(-2, 2), y: p.y + 3, life: 2.5, c: Math.random() < 0.5 ? 9 : 8 }); hooks.step?.(); }
+        st.goo.push({ x: p.x + rnd(-2, 2), y: p.y + 3, life: 2.5, c: (SKINS[s.skin] || SKINS.base).idx[Math.random() < 0.5 ? 1 : 0] }); hooks.step?.(); }
     } else st.hop = Math.max(0, st.hop - dt * 20);
     if (dashing && (st.ghostN++ % J.ghostEvery === 0)) st.ghosts.push({ x: p.x, y: p.y, life: 0.16, sx: 1 + st.q.x, sy: 1 - st.q.x });
     for (const g of st.ghosts) g.life -= dt; st.ghosts = st.ghosts.filter(g => g.life > 0);
+    if (s.goo && (st.gooT -= dt) <= 0) {                               // 흡수한 색이 몸에서 뚝뚝(슬라임은 먹은 걸 닮는다)
+      st.gooT = 0.12; const on = Object.keys(s.goo).filter(c => s.goo[c] >= GOO.need);
+      if (on.length) { const P = GOO.colors[on[(Math.random() * on.length) | 0]].pal; burst(p.x + rnd(-5, 5), p.y - rnd(2, 9), 1, P, 8, 0.45, 90); }
+    }
     for (const q of st.parts) { q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - 3 * dt; q.life -= dt; }
     st.parts = st.parts.filter(q => q.life > 0);
     for (const g of st.goo) g.life -= dt; st.goo = st.goo.filter(g => g.life > 0).slice(-60);
@@ -244,7 +250,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       const o = enJ(e.id);
       const tgt = e.st === "tele" ? -0.25 + Math.sin(s.t * 40) * 0.08 : e.st === "lunge" ? 0.35 * (Math.abs(e.dx) - Math.abs(e.dy)) : 0;
       spStep(o.q, tgt, dt, 500, 14);
-      o.shake -= dt; o.flash -= dt;
+      o.shake -= dt;
       if ((o.chipT -= dt) <= 0) o.chip += (Math.max(0, e.hp / e.max) - o.chip) * Math.min(1, dt * 8);    // 잔상 게이지가 늦게 따라옴
       if (o.chip < e.hp / e.max) o.chip = e.hp / e.max;
     }
@@ -260,12 +266,12 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     }
   }
 
-  function draw(s, ui, frame, dt, vw, vh) {
+  // jv: JuiceManager.view (흔들림 오프셋·번쩍임·깜빡임). 로비 등에선 없음
+  function draw(s, ui, frame, dt, vw, vh, jv = NOJ) {
     st.vw = vw; st.vh = vh;
     update(s, dt);
-    const p = s.p, c = st.cam;
-    const sx0 = st.shake > 0 ? Math.round(rnd(-st.shake, st.shake)) : 0, sy0 = st.shake > 0 ? Math.round(rnd(-st.shake, st.shake)) : 0;
-    ox = Math.round(c.x - vw / 2) + sx0; oy = Math.round(c.y - vh / 2) + sy0;
+    const p = s.p, c = st.cam, sh = jv.shake();
+    ox = Math.round(c.x - vw / 2) + sh.x; oy = Math.round(c.y - vh / 2) + sh.y;
     if (s.lobby) {
       if (!lobbyC) lobbyC = buildLobby(s.lobby);
       ctx.fillStyle = PALETTE[10]; ctx.fillRect(0, 0, vw, vh);
@@ -275,7 +281,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     // 쓰러진 적 자리 웅덩이(적 색): 25초 뒤부터 줄무늬로 흐려지고 40초에 사라짐
     for (const q of s.splats) {
       const age = s.t - q.t; if (age > 40) continue;
-      const bug = q.kind === "bug", r = (bug ? 4 : 7) + (q.seed % 3) - 1, fill = bug ? 3 : 14, rim = bug ? 2 : 15;
+      const bug = q.kind === "bug", r = (bug ? 4 : 7) + (q.seed % 3) - 1, [fill, rim] = (GOO.colors[q.col] || GOO.colors.red).pal;
       disc(q.x, q.y + 2, r, fill, rim, 0.5, age > 25);
       if (age < 25) { px(q.x - r * 0.4, q.y + 1, 12); if (q.seed % 2) disc(q.x + r + 1, q.y + 3, 1, fill, rim, 1); }
     }
@@ -306,12 +312,13 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     const ens = [...s.en].sort((a, b) => a.y - b.y);
     for (const e of ens) {
       const o = enJ(e.id), beetle = e.kind === "beetle", f = Math.floor(e.anim * 8) % 2;
-      let id = beetle ? "beetle" : f ? "bug1" : "bug0";
-      if ((e.st === "tele" && (frame >> 2) % 2) || o.flash > 0) id = beetle ? "beetleW" : "bugW";
+      let id = beetle ? "beetle" : (f ? "bug1" : "bug0") + (R[`bug0@${e.col}`] ? "@" + e.col : "");
+      if ((e.st === "tele" && (frame >> 2) % 2) || jv.flash(e.id)) id = beetle ? "beetleW" : "bugW";   // 흰 번쩍임(팔레트 크림색 단색 덮기)
       const q = o.q.x, bob = e.st === "walk" ? (f ? 0 : -0.5) : 0, jx = e.st === "tele" ? (frame % 2) - 0.5 : 0;
       if (beetle) squish(id, e.x + jx, e.y + 4 + bob, 1 + q, 1 - q, -6, -10);
       else squish(id, e.x + jx, e.y + 2 + bob, 1 + q, 1 - q, -4, -6);
       if (e.slowT > 0 && (frame >> 3) % 2) px(e.x - 1, e.y - ENEMIES[e.kind].r - 2, 5, 2, 1);
+      if (e.burnT > 0 && (frame + e.id) % 6 === 0) burst(e.x + rnd(-3, 3), e.y - 2, 1, [3, 7], 6, 0.3, -50);       // 화상 불씨
       if (e.rootT > 0) {                                                       // 속박: 점액 고치(줄무늬 = 반투명)
         const r = ENEMIES[e.kind].r + 2; disc(e.x, e.y, r, 8, 9, 0.9, true); px(e.x - r + 2, e.y - r + 2, 12);
         if (e.rootT < 0.3 && frame % 2) disc(e.x, e.y, r + 1, 12, 8, 0.9, true);
@@ -326,17 +333,18 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       px(k.x - 3, k.y - 20, 7); px(k.x, k.y - 21, 7); px(k.x + 3, k.y - 20, 7); px(k.x - 3, k.y - 19, 7, 7, 1);   // 왕관
       bar(k.x, k.y - 24, 16, k.hp / k.max, 1, 0, 8);
     }
-    for (const k of st.sucks) { const t = k.t / 0.14; squish("bug0S", k.x + (p.x - k.x) * t, k.y + (p.y - k.y) * t + 2, 1 - t, 1 - t * 0.6, -4, -6); }
+    for (const k of st.sucks) { const t = k.t / 0.14; squish(R[`bug0S@${k.col}`] ? `bug0S@${k.col}` : "bug0S", k.x + (p.x - k.x) * t, k.y + (p.y - k.y) * t + 2, 1 - t, 1 - t * 0.6, -4, -6); }
 
     // 슬라임
     if (s.splitT <= 0) for (const g of st.ghosts) squish(g.life > 0.08 ? "slimeG" : "slimeG2", g.x, g.y + 3, g.sx * p.size, g.sy * p.size, -8, -13);
-    const blink = p.inv > 0 && (frame >> 2) % 2;
+    const blink = jv.hidden();                                             // 피격: 2회 깜빡임(흰색 대신)
     if (!blink && s.mode !== "dead" && s.splitT <= 0) {
       const sx = (1 + st.q.x) * (1 + st.u.x) * p.size, sy = (1 - st.q.x) * (1 + st.u.x * 0.6) * p.size;
       const f = Math.abs(p.fy) > Math.abs(p.fx) * 1.2 ? (p.fy < 0 ? "U" : "") : p.fx > 0 ? "R" : "L";   // 바라보는 방향
       if (f !== st.face) { st.face = f; st.q.x = -0.2; st.q.v = 0; }                                      // 몸 돌릴 때 살짝 출렁
-      const sk = s.skin && s.skin !== "base" && R["slime" + f + "@" + s.skin] ? "@" + s.skin : "";
-      squish(p.flash > 0 ? "slime" + f + "W" : "slime" + f + sk, p.x, p.y + 3 - st.hop, sx, sy, -8, -13);
+      const sk = s.skin && R["slime" + f + "@" + s.skin] ? "@" + s.skin : "";
+      squish("slime" + f + sk, p.x, p.y + 3 - st.hop, sx, sy, -8, -13);
+      if (p.inv > 0 && !jv.blinking() && s.mode === "play" && (frame >> 2) % 2) ring(p.x, p.y - 2, 10, JUICE.flash.invRing, 0.85, true);   // 남은 무적 시간 표시
     }
     if (s.lobby) {
       for (const o of s.lobby.objs) if (o.y > p.y) LOBJ[o.id](o, s.t, frame);                   // 슬라임보다 앞
@@ -350,6 +358,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     // 투사체
     for (const b of s.shots) {
       const l = Math.hypot(b.vx, b.vy) || 1, tx = b.vx / l, ty = b.vy / l;
+      if (b.spit) { const [f, r] = (GOO.colors[b.spit] || GOO.colors.red).pal; disc(b.x, b.y, b.r, f, 1, 1); px(b.x - 2, b.y - 2, 12, 2, 1); px(b.x - tx * 7, b.y - ty * 7, f, 2, 2); px(b.x - tx * 10, b.y - ty * 10, r); continue; }   // 뱉은 적
       if (b.r >= 5) { disc(b.x, b.y, b.r, 9, 1, 1); px(b.x - 2, b.y - 2, 8, 2, 2); continue; }
       px(b.x - tx * 4, b.y - ty * 4, 10); px(b.x - tx * 2 - 1, b.y - ty * 2 - 1, 9, 2, 2);
       const z = b.r <= 1 ? 2 : 3; px(b.x - 1, b.y - 1, 1, z + 1, z + 1); px(b.x - 1, b.y - 1, 9, z, z); px(b.x - 1, b.y - 1, 8);
@@ -375,7 +384,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       if (e.hurtT <= 0 || (e.hurtT < 0.3 && (frame >> 1) % 2)) continue;
       const o = enJ(e.id), beetle = e.kind === "beetle", w = beetle ? 20 : 12;
       const jx = o.shake > 0 ? Math.round(rnd(-1, 1)) : 0, jy = o.shake > 0.1 ? -1 : 0;
-      bar(e.x + jx, e.y - ENEMIES[e.kind].r - (beetle ? 9 : 6) + jy, w, Math.max(0, e.hp / e.max), o.chip, o.flash > 0, 3);
+      bar(e.x + jx, e.y - ENEMIES[e.kind].r - (beetle ? 9 : 6) + jy, w, Math.max(0, e.hp / e.max), o.chip, jv.flash(e.id), 3);
     }
 
     // 피격 테두리
@@ -390,5 +399,6 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     if (!flash && col !== 3) px(x0, y, 12, Math.round(w * f), 1);
   }
   const toScreen = (x, y) => ({ x: x - ox, y: y - oy });
-  return { draw, onEvent, toScreen };
+  const addRing = (x, y, r0, max, c, life) => st.rings.push({ x, y, r: r0, max, life, c });
+  return { draw, onEvent, toScreen, burst, ring: addRing };
 }

@@ -1,5 +1,5 @@
 // 그리드/플레이스홀더 → 런타임 아틀라스. 팔레트 밖 색은 생성 단계에서 차단.
-import { PALETTE, SPRITES, SKINS } from "./data.js";
+import { PALETTE, SPRITES, SKINS, GOO } from "./data.js";
 
 const parse = rows => {
   const h = rows.length, w = rows[0].length;
@@ -51,8 +51,12 @@ export function buildAtlas() {
     joyBase: circle(16, 0, 13), joyKnob: circle(6, 14, 12),
   };
   // 슬라임 스킨: 방향별 슬라임을 스킨 색으로 바꿔 "slime{방향}@{스킨}" 이름으로 추가
-  for (const [sk, K] of Object.entries(SKINS)) if (Object.keys(K.map).length)
-    for (const f of ["", "R", "L", "U"]) if (out["slime" + f]) out[`slime${f}@${sk}`] = recolor(out["slime" + f], K.map);
+  // 원본(8·9·10)에서 스킨 색으로 교체 → 기본 슬라임·미니·킹도 슬라임 전용 팔레트 사용(배경과 구분)
+  for (const [sk, K] of Object.entries(SKINS)) for (const f of ["", "R", "L", "U"]) if (out["slime" + f]) out[`slime${f}@${sk}`] = recolor(out["slime" + f], K.map);
+  for (const f of ["", "R", "L", "U"]) out["slime" + f] = out[`slime${f}@base`];
+  out.mini = recolor(out.mini, SKINS.base.map);
+  // 적 색(웅덩이 흡수 시스템): 벌레를 색별로 교체 → "bug0@blue" 등
+  for (const [c, map] of Object.entries(GOO.sprite)) if (Object.keys(map).length) for (const id of ["bug0", "bug1", "bug0S"]) out[`${id}@${c}`] = recolor(out[id], map);
   const rgb = PALETTE.map(h => [1, 3, 5, 7].map(i => parseInt(h.slice(i, i + 2), 16)));
   const W = 256, pad = 2, rects = {};
   let x = pad, y = pad, rowH = 0;
@@ -67,7 +71,7 @@ export function buildAtlas() {
   list.forEach(([id, s]) => {
     const r = rects[id];
     s.px.forEach((i, k) => {
-      if (!(i >= 0 && i < 16)) throw new Error(`팔레트 밖 색 ${id}:${i}`);
+      if (!(i >= 0 && i < PALETTE.length)) throw new Error(`팔레트 밖 색 ${id}:${i}`);
       if (!i) return;
       const o = ((r.y + ((k / s.w) | 0)) * W + r.x + (k % s.w)) * 4;
       img.data.set([...rgb[i].slice(0, 3), 255], o);

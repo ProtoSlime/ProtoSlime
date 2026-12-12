@@ -21,11 +21,13 @@ export function unlock() {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
     master = ac.createGain(); master.connect(comp);
-    bus.bgm = ac.createGain(); bus.bgm.connect(master);
+    bus.bgm = ac.createGain(); { const bLp = ac.createBiquadFilter(); bLp.type = "lowpass"; bLp.frequency.value = 5200; bLp.Q.value = 0.5; bus.bgm.connect(bLp).connect(master); }   // 톱니·사각 리드 고역 완화
     // 효과음 버스: 8비트 느낌 크러셔(진폭 계단화)
     const crush = ac.createWaveShaper(), n = 1024, curve = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curve[i] = Math.round(x * 12) / 12; }
-    crush.curve = curve; bus.sfx = ac.createGain(); bus.sfx.connect(crush).connect(master);
+    for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curve[i] = Math.round(x * 20) / 20; }   // 계단 20단(12단보다 덜 지글거림)
+    // 크러셔 뒤 로우패스 4.2kHz: 8비트 느낌은 남기고 귀를 찌르는 고역(사각파 배음·노이즈)만 깎음
+    const sLp = ac.createBiquadFilter(); sLp.type = "lowpass"; sLp.frequency.value = 4200; sLp.Q.value = 0.5;
+    crush.curve = curve; bus.sfx = ac.createGain(); bus.sfx.connect(crush).connect(sLp).connect(master);
     // UI 버스: 크러셔 없이 부드럽게(고음 깎는 로우패스) → 귀 찢어지는 소리 대신 말랑한 '뽀잉'
     const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; lp.Q.value = 0.7;
     bus.ui = ac.createGain(); bus.ui.connect(lp).connect(master);
@@ -33,13 +35,15 @@ export function unlock() {
   }
   if (ac.state === "suspended") ac.resume();
 }
-export const getVol = k => conf.vol[k], isMuted = k => conf.mute[k];
+export const getVol = k => conf.vol[k];
+export const isMuted = k => conf.mute[k];
 export const setVol = (k, v) => { conf.vol[k] = Math.max(0, Math.min(1, v)); if (v > 0) conf.mute[k] = false; ac ? apply() : save(); };
 export const setMuted = (k, m) => { conf.mute[k] = m; ac ? apply() : save(); };
 
 // ── 합성 도구 ──
 function tone({ type = "square", f0, f1 = f0, t = 0.1, v = 0.3, at = 0, a = 0.003, curve = "exp", vib = 0, dest }) {
   const o = ac.createOscillator(), g = ac.createGain(), s = now() + at;
+  f0 *= pitchMul; f1 *= pitchMul;                                  // 재생마다 피치 변조(JuiceManager 설정)
   o.type = type; o.frequency.setValueAtTime(f0, s);
   if (curve === "exp") o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), s + t);
   else if (curve === "lin") o.frequency.linearRampToValueAtTime(f1, s + t);
@@ -53,7 +57,7 @@ let nbuf = null;
 const nb = () => { if (!nbuf) { nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return nbuf; };
 function noise({ t = 0.1, v = 0.3, at = 0, f0 = 2000, f1 = f0, q = 1, type = "bandpass", dest }) {
   const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), s = now() + at;
-  n.buffer = nb(); f.type = type; f.Q.value = q;
+  n.buffer = nb(); f.type = type; f.Q.value = q; f0 *= pitchMul; f1 *= pitchMul;
   f.frequency.setValueAtTime(f0, s); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), s + t);
   g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(0.001, s + t);
   n.connect(f).connect(g).connect(dest || bus.sfx); n.start(s, Math.random() * 0.5); n.stop(s + t + 0.02);
@@ -86,45 +90,62 @@ const SFX = {
   warp: () => { boing(140, { up: 4, t: 0.5, v: 0.22, wob: 6 }); noise({ t: 0.5, v: 0.12, f0: 300, f1: 3000, q: 0.6, dest: bus.ui }); },
   skin: () => { boing(300, { up: 2, t: 0.16 }); boing(450, { up: 2, t: 0.16, v: 0.14, at: 0.08 }); boing(600, { up: 2, t: 0.2, v: 0.1, at: 0.16 }); },
   // 컨트롤 체감 연출
-  perfect: () => { noise({ t: 0.25, v: 0.2, f0: 6000, f1: 800, q: 1.2 }); arp([1568, 2093, 2637], 0.04, { type: "triangle", at: 0.04 }); },
-  multi: n => arp([523, 659, 784, 1046, 1318].slice(0, Math.min(5, n + 1)), 0.045, { type: "square" }),
-  comboMark: () => arp([523, 784, 1046, 1568, 2093], 0.05, { type: "square" }),
-  upgrade: () => arp([523, 659, 784, 1046, 1318, 1568], 0.035),
+  perfect: () => { noise({ t: 0.25, v: 0.14, f0: 3200, f1: 600, q: 1.2 }); arp([1047, 1319, 1568], 0.04, { type: "triangle", at: 0.04 }); },
+  multi: n => arp([523, 659, 784, 1046, 1318].slice(0, Math.min(5, n + 1)), 0.045, { type: "triangle", v: 0.16 }),
+  comboMark: () => arp([523, 659, 784, 1046, 1319], 0.05, { type: "triangle", v: 0.16 }),
+  upgrade: () => arp([523, 659, 784, 1046, 1318], 0.035, { type: "triangle", v: 0.16 }),
   // 전투
-  dash: () => { noise({ t: 0.14, v: 0.28, f0: 5000, f1: 700, q: 1.4 }); tone({ type: "sawtooth", f0: r(180, 220), f1: 900, t: 0.09, v: 0.12 }); },
+  dash: () => { noise({ t: 0.14, v: 0.2, f0: 3000, f1: 500, q: 1.2 }); tone({ type: "triangle", f0: r(180, 220), f1: 700, t: 0.09, v: 0.16 }); },
   dashEnd: () => tone({ type: "square", f0: 200, f1: 70, t: 0.06, v: 0.12 }),
   wave: () => { tone({ type: "sawtooth", f0: 160, f1: 40, t: 0.22, v: 0.22 }); noise({ t: 0.18, v: 0.22, f0: 1200, f1: 120 }); },
-  hit: () => { tone({ type: "square", f0: 330, f1: 60, t: 0.08, v: 0.22 }); noise({ t: 0.04, v: 0.3, f0: 4000, f1: 800, q: 0.8 }); },
+  hit: () => { tone({ type: "square", f0: 300, f1: 60, t: 0.08, v: 0.16 }); noise({ t: 0.04, v: 0.18, f0: 2400, f1: 600, q: 0.8 }); },
   hitSoft: () => { const t = now(); if (t - lastSoft < 0.035) return; lastSoft = t; tone({ type: "square", f0: r(500, 600), f1: 200, t: 0.035, v: 0.07 }); },
-  counter: () => arp([1046, 1568, 2093], 0.03, { at: 0.05 }),
-  kill: () => { tone({ type: "square", f0: 660, f1: 1320, t: 0.05, v: 0.1 }); noise({ t: 0.05, v: 0.12, f0: 6000, f1: 1500 }); },
-  killBig: () => { tone({ type: "sawtooth", f0: 200, f1: 30, t: 0.35, v: 0.28 }); noise({ t: 0.3, v: 0.25, f0: 2000, f1: 80 }); arp([392, 523, 659], 0.05, { at: 0.1 }); },
-  shoot: () => tone({ type: "square", f0: r(900, 1000), f1: 300, t: 0.05, v: 0.1 }),
-  boom: () => noise({ t: 0.1, v: 0.18, f0: 2500, f1: 300 }),
+  counter: () => arp([784, 1046, 1568], 0.03, { type: "triangle", at: 0.05 }),
+  kill: () => { tone({ type: "triangle", f0: 520, f1: 1040, t: 0.06, v: 0.14 }); noise({ t: 0.05, v: 0.08, f0: 2800, f1: 900 }); },
+  killBig: () => { tone({ type: "sawtooth", f0: 200, f1: 30, t: 0.35, v: 0.2 }); noise({ t: 0.3, v: 0.25, f0: 2000, f1: 80 }); arp([392, 523, 659], 0.05, { at: 0.1 }); },
+  shoot: () => tone({ type: "triangle", f0: r(650, 760), f1: 260, t: 0.06, v: 0.13 }),
+  boom: () => noise({ t: 0.1, v: 0.14, f0: 1800, f1: 260 }),
   bomb: () => tone({ type: "triangle", f0: 400, f1: 1000, t: 0.14, v: 0.08 }),
   bombLand: () => { noise({ t: 0.16, v: 0.26, f0: 1500, f1: 150 }); tone({ type: "square", f0: 160, f1: 50, t: 0.14, v: 0.2 }); },
   devour: () => { tone({ type: "square", f0: 800, f1: 120, t: 0.1, v: 0.2 }); tone({ type: "square", f0: 200, f1: 600, t: 0.07, v: 0.14, at: 0.09 }); },
-  miniSpawn: () => arp([784, 1175], 0.04),
-  miniDie: () => tone({ type: "square", f0: 900, f1: 150, t: 0.08, v: 0.1 }),
+  miniSpawn: () => arp([784, 1175], 0.04, { type: "triangle" }),
+  miniDie: () => tone({ type: "triangle", f0: 700, f1: 150, t: 0.08, v: 0.12 }),
   slam: () => { tone({ type: "sawtooth", f0: 110, f1: 30, t: 0.3, v: 0.3 }); noise({ t: 0.2, v: 0.25, f0: 700, f1: 80 }); },
-  stone: () => arp([1568, 2093], 0.025),
+  stone: () => arp([1047, 1568], 0.03, { type: "triangle", v: 0.12 }),
   heal: () => arp([659, 784, 988, 1318], 0.05, { type: "triangle" }),
-  block: () => tone({ type: "square", f0: 1800, f1: 1200, t: 0.08, v: 0.1 }),
-  hurt: () => { tone({ type: "sawtooth", f0: 300, f1: 60, t: 0.25, v: 0.25, vib: 40 }); noise({ t: 0.12, v: 0.3, f0: 1200, f1: 200 }); },
+  block: () => tone({ type: "triangle", f0: 1200, f1: 800, t: 0.08, v: 0.12 }),
+  hurt: () => { tone({ type: "sawtooth", f0: 300, f1: 60, t: 0.25, v: 0.18, vib: 40 }); noise({ t: 0.12, v: 0.2, f0: 1200, f1: 200 }); },
   dead: () => { arp([523, 494, 466, 440, 415, 392], 0.09, { type: "sawtooth" }); noise({ t: 0.7, v: 0.15, f0: 1500, f1: 80, at: 0.3 }); },
-  split: () => { arp([392, 523, 659, 784, 1046], 0.025); noise({ t: 0.12, v: 0.15, f0: 3000, f1: 600 }); },
-  reform: () => { tone({ type: "square", f0: 1046, f1: 262, t: 0.14, v: 0.14 }); tone({ type: "triangle", f0: 200, f1: 400, t: 0.1, v: 0.12, at: 0.12 }); },
+  split: () => { arp([392, 523, 659, 784, 1046], 0.025, { type: "triangle", v: 0.15 }); noise({ t: 0.12, v: 0.1, f0: 2200, f1: 500 }); },
+  reform: () => { tone({ type: "triangle", f0: 1046, f1: 262, t: 0.14, v: 0.14 }); tone({ type: "triangle", f0: 200, f1: 400, t: 0.1, v: 0.12, at: 0.12 }); },
   globThrow: () => { tone({ type: "triangle", f0: 180, f1: 520, t: 0.2, v: 0.16 }); noise({ t: 0.1, v: 0.1, f0: 800, f1: 2500 }); },
   globLand: big => { tone({ type: "square", f0: big ? 120 : 180, f1: 35, t: big ? 0.45 : 0.28, v: 0.3 }); noise({ t: big ? 0.4 : 0.25, v: 0.3, f0: 1800, f1: 90 }); tone({ type: "sine", f0: 300, f1: 900, t: 0.12, v: 0.12, at: 0.06 }); },
-  globDrop: () => tone({ type: "square", f0: r(700, 900), f1: 300, t: 0.04, v: 0.06 }),
-  atkUp: () => arp([880, 1175], 0.03, { type: "triangle" }),
-  dev: () => arp([262, 330, 392, 523, 659, 784, 1046], 0.025),
-  slotOpen: () => arp([523, 659, 784, 1046, 784, 1046, 1318], 0.05),
+  globDrop: () => tone({ type: "triangle", f0: r(520, 680), f1: 240, t: 0.05, v: 0.08 }),
+  atkUp: () => arp([660, 880], 0.03, { type: "triangle" }),
+  dev: () => arp([262, 330, 392, 523, 659, 784, 1046], 0.025, { type: "triangle" }),
+  slotOpen: () => arp([523, 659, 784, 1046, 784, 1046, 1318], 0.05, { type: "triangle", v: 0.15 }),
   elite: () => { tone({ type: "sawtooth", f0: 110, t: 0.25, v: 0.14, curve: "none", vib: 7 }); tone({ type: "sawtooth", f0: 104, t: 0.3, v: 0.14, at: 0.27, curve: "none", vib: 7 }); },
   miss: () => tone({ type: "square", f0: 180, t: 0.04, v: 0.06, curve: "none" }),
+  absorb: () => { boing(420, { up: 1.6, t: 0.12, v: 0.12, wob: 0 }); tone({ type: "triangle", f0: 300, f1: 700, t: 0.08, v: 0.08 }); },   // 웅덩이 흡수(쭙)
+  gooOn: () => arp([392, 523, 659, 784], 0.045, { type: "triangle", v: 0.16 }),
+  spit: () => { tone({ type: "triangle", f0: 160, f1: 520, t: 0.12, v: 0.2 }); noise({ t: 0.1, v: 0.1, f0: 900, f1: 2200 }); },
   step: () => { const t = now(); if (t - lastStep < 0.09) return; lastStep = t; tone({ type: "square", f0: r(90, 110), f1: r(160, 200), t: 0.03, v: 0.03 }); },
 };
-export function play(id, arg) { if (!ac || conf.mute.sfx || !SFX[id]) return; try { SFX[id](arg); } catch {} }
+// 같은 소리가 한 프레임에 몰리면(연사·연쇄 처치) 겹쳐서 날카로워짐 → 소리별 최소 간격(초)
+const GAP = { shoot: 0.05, hit: 0.035, kill: 0.04, killBig: 0.08, boom: 0.04, globDrop: 0.04, stone: 0.06, miss: 0.1, bombLand: 0.05, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04 };
+const lastAt = {};
+let pitchMul = 1;
+const mix = { jitter: 0.08, merge: 0.05 };                          // JuiceManager가 설정(JUICE.sound)
+export function configure({ jitter, merge }) { if (jitter != null) mix.jitter = jitter; if (merge != null) mix.merge = merge; }
+const UI_IDS = { click: 1, hover: 1, tab: 1, open: 1, close: 1, boing: 1, pick: 1, drop: 1, locked: 1, equip: 1, near: 1, warp: 1, skin: 1 };
+export function play(id, arg) {
+  if (!ac || conf.mute.sfx || !SFX[id]) return;
+  const t = now(), gap = Math.max(GAP[id] || 0, UI_IDS[id] ? 0 : mix.merge);    // 같은 소리 merge초 안 재생 → 1개로 합침
+  if (gap && t - (lastAt[id] || -1) < gap) return; lastAt[id] = t;
+  pitchMul = UI_IDS[id] ? 1 : 1 + (Math.random() * 2 - 1) * mix.jitter;
+  try { SFX[id](arg); } catch {}
+  pitchMul = 1;
+}
 
 // ── 배경음악: 로비 3곡 · 전투 3곡 (16스텝 × 4마디 루프, 스케줄러) ──
 // mel: 기본 = 코드 근음 기준 반음 / melMode "ct" = 코드 구성음 번호(0·1·2 = 근·3·5음, 3 이상은 한 옥타브 위) → 어느 코드에서도 안 어긋남
@@ -152,7 +173,6 @@ export const TRACKS = {
   ],
 };
 let mode = "lobby", pending = null, bgmStep = 0, bgmNext = 0;
-export const getTrack = () => track, getMode = () => mode;
 // 장면 전환 시 호출: 다음 16분음표부터 해당 묶음의 첫 곡으로 교체 (Unity: AudioSource 크로스페이드로 대체)
 export function setBgm(m) { if (!TRACKS[m] || (m === mode && pending == null)) return; pending = m; if (!ac) { mode = m; pending = null; track = 0; bgmStep = 0; } }
 function note(type, f, t0, dur, v) {

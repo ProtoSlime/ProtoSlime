@@ -1,17 +1,26 @@
 // 조립: 고정 틱 루프 · 화면 적응 · 픽셀 아트 DOM UI(고정 px) · 말캉 버튼(+효과음) · 팝업 · 스킬 선택창 · 프리셋 저장
-import { CFG, SKILLS, SLOT_N, SKINS, DIFFS } from "./data.js";
+import { CFG, SKILLS, SLOT_N, SKINS, DIFFS, GOO, JUICE } from "./data.js";
 import { buildAtlas } from "./atlas.js";
 import { createGame, step, equip, unequip, upgrade, upgradeCost, createLobby, stepLobby } from "./core.js";
 import { createRenderer } from "./render.js";
 import { createInput } from "./input.js";
 import { installPixelUI, blobURL } from "./pixelui.js";
 import * as sfx from "./sfx.js";
+import { createJuice } from "./juice.js";
 
 const $ = id => document.getElementById(id), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const cv = $("cv"), stage = $("stage"), fx = $("fx"), ov = $("ov"), ctx = cv.getContext("2d");
-installPixelUI();
+installPixelUI(); document.documentElement.classList.add("pxui");
 const atlas = buildAtlas();
 const render = createRenderer(ctx, atlas, { step: () => sfx.play("step") });
+// 연출 매니저: 표현 어댑터만 넘김(Unity에선 ParticleSystem·AudioSource·UI로 교체)
+const juice = createJuice({
+  burst: (...a) => render.burst(...a), ring: (...a) => render.ring(...a), sound: (id, a) => sfx.play(id, a),
+  number: (id, x, y, n, crit, tick) => dmgNumber(id, x, y, n, crit, tick),
+  pitch: on => sfx.configure({ jitter: on ? JUICE.sound.pitch : 0, merge: on ? JUICE.sound.merge : 0 }),
+});
+sfx.configure({ jitter: JUICE.sound.pitch, merge: JUICE.sound.merge });
+let userShake = true; try { userShake = localStorage.getItem("goo.shake") !== "0"; } catch {} juice.setUserShake(userShake);
 const coarse = matchMedia("(pointer:coarse)").matches;
 
 // ---- 화면 적응 ----
@@ -28,6 +37,11 @@ new ResizeObserver(() => { fit(); redraw = true; }).observe(stage);
 render.toWorld = (x, y) => { const o = render.toScreen(0, 0); return { x: x - o.x, y: y - o.y }; };
 const toWorld = (cx, cy) => { const r = cv.getBoundingClientRect(); return render.toWorld((cx - r.left) / scale, (cy - r.top) / scale); };
 const input = createInput(stage, () => sfx.unlock());
+// 빈 스킬 칸 키(Space·E·엔터·좌클릭·Shift)를 누르면 그 칸을 선택한 채 슬라임 강화 창 열기(잠긴 칸은 무시)
+input.ui.onSkillKey = i => {
+  if (scene !== "game" || !s || s.mode !== "play" || !ov.hidden || open.length || busy) return;
+  if (i < s.slotOpen && !s.slots[i]) { selSlot = i; kick(SKB[i], 0.3); openDim("slimeDim"); }
+};
 
 // ---- 아틀라스 → UI 픽셀 이미지 ----
 function icon(id, k = 4) {
@@ -35,7 +49,7 @@ function icon(id, k = 4) {
   const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(atlas.canvas, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
   return blobURL(c);
 }
-const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "uiClose", "uiSound", "uiMute", "uiKey", "uiPhone", "uiMusic",
+const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "uiClose", "uiSound", "uiMute", "uiKey", "uiPhone",
   ...Object.values(SKILLS).map(k => k.icon), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)].map(id => [id, icon(id)]));
 const skinIco = k => ICO[k === "base" ? "slime" : "slime@" + k];
 const css = document.documentElement.style;
@@ -46,19 +60,23 @@ $$(".i-close").forEach(i => (i.src = ICO.uiClose)); $$(".i-key").forEach(i => (i
 // ---- 말캉 버튼: 누르면 눌린 채 · 떼면 출렁 · 길게 누르면 뽀잉 커짐 ----
 const jellies = new Map();
 function jelly(el, onTap, snd = "click", onLong = null) {
-  const o = { el, x: 0, v: 0, target: 0, g: 0, gv: 0, gt: 0, timer: 0, long: false, sx: 0, sy: 0, moved: false };
+  const o = { el, x: 0, v: 0, target: 0, g: 0, gv: 0, gt: 0, timer: 0, long: false, sx: 0, sy: 0, moved: false, rect: null };
   el.addEventListener("pointerdown", e => {
+    // 누르는 순간의 영역을 기억 + 포인터 캡처: 버튼이 찌그러지며 손가락/커서 밖으로 빠져도 떼는 순간을 놓치지 않음(탭 씹힘 방지)
+    const r = el.getBoundingClientRect(); o.rect = { l: r.left - 14, t: r.top - 14, r: r.right + 14, b: r.bottom + 14 };
+    try { el.setPointerCapture(e.pointerId); } catch {}
     e.stopPropagation(); sfx.unlock(); o.target = 0.2; o.v += 9; o.long = false; o.moved = false; o.sx = e.clientX; o.sy = e.clientY;
     if (snd) sfx.play(snd);
     if (onLong) o.timer = setTimeout(() => { if (o.moved) return; o.long = true; o.target = 0; o.gt = 0.32; o.gv += 6; sfx.play("boing"); navigator.vibrate?.(15);
       setTimeout(() => { o.gt = 0; onLong(); }, 220); }, 420);
   });
-  el.addEventListener("pointermove", e => { if (Math.hypot(e.clientX - o.sx, e.clientY - o.sy) > 8) { o.moved = true; clearTimeout(o.timer); } });
+  el.addEventListener("pointermove", e => { if (o.target && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) > (onLong ? 10 : 24)) { o.moved = true; clearTimeout(o.timer); } });   // 손떨림 허용(길게 누르기 있는 버튼만 엄격)
   const release = e => {
     clearTimeout(o.timer);
     if (o.target === 0 && !o.long) return;
     o.target = 0; o.v -= 7;
-    if (e.type === "pointerup" && !el.disabled && !o.long && !o.moved) onTap?.(e);
+    const R = o.rect, inside = !R || (e.clientX >= R.l && e.clientX <= R.r && e.clientY >= R.t && e.clientY <= R.b);
+    if (e.type === "pointerup" && !el.disabled && !o.long && !o.moved && inside) onTap?.(e);
   };
   el.addEventListener("pointerup", release); el.addEventListener("pointercancel", release);
   el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { o.v += 2.5; sfx.play("hover"); } });
@@ -78,8 +96,8 @@ function tickJelly(dt) {
 
 // ---- 게임 상태 · 프리셋(다음 판에도 유지) ----
 let s = null, seed = (Date.now() % 100000) | 0, acc = 0, last = 0, frame = 0, open = [], selSlot = 0, redraw = true;
-const loadPreset = () => { try { const p = JSON.parse(localStorage.getItem("proto.preset")); if (Array.isArray(p) && p.length === SLOT_N) return p.map(id => (SKILLS[id] ? id : null)); } catch {} return ["shot", null, null]; };
-const savePreset = () => { try { localStorage.setItem("proto.preset", JSON.stringify(s.preset)); } catch {} };
+const loadPreset = () => { try { const p = JSON.parse(localStorage.getItem("proto.preset2")); if (Array.isArray(p) && p.length === SLOT_N) return p.map(id => (SKILLS[id] ? id : null)); } catch {} return ["dash", null, null]; };
+const savePreset = () => { try { localStorage.setItem("proto.preset2", JSON.stringify(s.preset)); } catch {} };
 // ---- 장면: 타이틀 → 로비 → (워프 게이트) → 전투 → (사망) → 로비/다시 ----
 let scene = "title", diff = "normal", busy = false;
 let skin = "base"; try { skin = SKINS[localStorage.getItem("goo.skin")] ? localStorage.getItem("goo.skin") : "base"; } catch {}
@@ -92,7 +110,7 @@ function iris(mid) {
   el.style.display = "block"; at();
   const run = (from, to, dur, done) => { const t0 = performance.now(); const f = now => { const k = Math.min(1, (now - t0) / dur), e = k * k * (3 - 2 * k), r = from + (to - from) * e;
     el.style.setProperty("--ir", Math.round(r / 6) * 6 + "px"); if (k < 1) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); };
-  run(max, 0, 380, () => { mid(); redraw = true; at(); setTimeout(() => run(0, max, 420, () => { el.style.display = "none"; busy = false; }), 120); });
+  run(max, 0, 380, () => { closeAllDims(); mid(); redraw = true; at(); setTimeout(() => run(0, max, 420, () => { el.style.display = "none"; busy = false; }), 120); });
 }
 function goLobby() {
   iris(() => { ov.hidden = true; s = createLobby({ skin }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; });
@@ -100,7 +118,7 @@ function goLobby() {
 function start() {
   redraw = true; ov.hidden = true; setScene("game"); COMBO.hidden = true; sfx.setBgm("battle");
   s = createGame(++seed, { spawnR: Math.hypot(VW, VH) / 2 + 30, preset: loadPreset(), freeStones: dev, diff, skin }); acc = 0; selSlot = 0;
-  buildHearts(); hud(true); pickKey = ""; drawPicker();          // 스킬 창은 미리 만들어 둠
+  juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker();          // 스킬 창은 미리 만들어 둠
   warmPopups();
 }
 // 팝업 예열: 처음 열 때의 이미지 디코딩·레이아웃 비용을 시작 직후 보이지 않게 미리 치름
@@ -149,9 +167,24 @@ const stoneTxt = () => (s.freeStones ? "∞" : String(s.stones));
 function drawDev() { $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; }
 jelly($("devBtn"), () => { dev = !dev; try { localStorage.setItem("goo.dev", dev ? "1" : "0"); } catch {} if (s) s.freeStones = dev; drawDev(); if (dev) sfx.play("dev"); if (s) hud(true); }, "click");
 drawDev();
+// 화면 흔들림 끄기(설정, 저장)
+function drawShake() { $("shakeBtn").setAttribute("aria-pressed", userShake); $("shakeState").textContent = userShake ? "켬" : "끔"; }
+jelly($("shakeBtn"), () => { userShake = !userShake; try { localStorage.setItem("goo.shake", userShake ? "1" : "0"); } catch {} juice.setUserShake(userShake); drawShake(); }, "click");
+drawShake();
+// 디버그 토스트(연출 토글 표시)
+let toastT = 0;
+function toast(msg) { const t = $("jtoast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 1200); }
+// 웅덩이 색 게이지 HUD
+$("goo").innerHTML = Object.keys(GOO.spawn).map(c => `<i data-c="${c}" style="--c:${({ red: "#ff6b8b", blue: "#5ea8ff", yellow: "#ffb02e" })[c]}"><b></b></i>`).join("");
+const GOOB = [...$("goo").children];
 const SKB = $$(".sk"), RES = $("res"), STONES = $("stones"), ATK = $("atk"), JOY = $("joy"), JOYK = JOY.firstElementChild;
 function hud(force) {
   const st = stoneTxt(); if (force || STONES._v !== st) { STONES._v = st; STONES.textContent = st; }
+  for (const g of GOOB) {                                            // 10칸 단위로 끊어 바뀔 때만 갱신
+    const c = g.dataset.c, q = Math.ceil(s.goo[c]), on = s.goo[c] >= GOO.need;
+    if (force || g._q !== q) { g._q = q; g.firstChild.style.width = q / GOO.max * 100 + "%"; }
+    if (force || g._on !== on) { g._on = on; g.classList.toggle("on", on); }
+  }
   const atk = Math.round((s.atkMul - 1) * 100), at = ATK;
   if (at.hidden !== !atk || force) at.hidden = !atk;
   if (atk && at.dataset.v != atk) { at.dataset.v = atk; at.textContent = `공격 +${atk}%`; bump(at); }
@@ -166,6 +199,7 @@ function hud(force) {
     const cd = id && !locked ? Math.max(0, s.cd[id]) / skillCd(id) : 0, q = Math.ceil(Math.min(1, cd) * 24) / 24;   // 24단계로 끊어 바뀔 때만 갱신
     if (b._cd !== q) { b._cd = q; b.style.setProperty("--cd", q); }
     const ready = !!(id && !locked && cd <= 0); if (ready && b._r === false) kick(b, -0.15); b._r = ready;
+    const bl = id === "devour" ? s.belly.length : 0; if (force || b._bl !== bl) { b._bl = bl; b.dataset.belly = bl || ""; }   // 뱉기 남은 수
   });
 }
 $$(".sk").forEach(b => {
@@ -193,6 +227,10 @@ function openDim(id) {
   if (id === "skinDim") drawSkins();
   if (id === "diffDim") drawDiffs();
 }
+function closeAllDims() {                                          // 장면 전환 시 열린 창 모두 닫기(소리 없음)
+  while (open.length) $(open.pop()).hidden = true;
+  input.ui.paused = false;
+}
 function closeDim() {
   const id = open.pop(); if (!id) return; redraw = true;
   $(id).hidden = true; input.ui.paused = open.length > 0; sfx.play("close");
@@ -201,7 +239,7 @@ function closeDim() {
 jelly($("setBtn"), () => openDim("setDim"), "click");
 jelly($("slimeBtn"), () => openDim("slimeDim"), "click");
 jelly($("guideBtn"), () => openDim("guideDim"), "click");
-jelly($("fleeBtn"), () => { if (scene !== "game" || busy) return; while (open.length) closeDim(); setTimeout(goLobby, 120); }, "click");   // 도망가기 → 로비
+jelly($("fleeBtn"), () => { if (scene !== "game" || busy) return; while (open.length) closeDim(); goLobby(); }, "click");   // 도망가기 → 로비
 $$("[data-close]").forEach(b => jelly(b, closeDim, "click"));
 $$(".dim").forEach(d => d.addEventListener("pointerdown", e => { if (e.target === d) closeDim(); }));
 addEventListener("keydown", e => {
@@ -210,9 +248,10 @@ addEventListener("keydown", e => {
   if (e.code === "Escape") {                                        // Esc: 창이 열려 있으면 닫기, 아니면 설정 열기
     if (open.length) closeDim(); else if (scene !== "title" && ov.hidden) { kick($("setBtn"), 0.3); openDim("setDim"); }
   }
-  if (e.code === "KeyF" && scene === "game" && ov.hidden) {        // F: 슬라임 강화 창 열기/닫기
+  if (e.code === "KeyR" && scene === "game" && ov.hidden) {        // R: 슬라임 강화 창 열기/닫기
     if (open[open.length - 1] === "slimeDim") closeDim(); else if (!open.length) { kick($("slimeBtn"), 0.3); openDim("slimeDim"); }
   }
+  if (scene === "game" && /^Digit[0-7]$/.test(e.code) && !open.length) { const m = juice.toggleKey(e.code.slice(5)); if (m) toast(m); return; }   // 디버그: 연출 토글
   if (e.code === "Enter" && scene === "lobby" && ov.hidden && !open.length) { kick($("startBtn"), 0.3); openDim("diffDim"); return; }   // 로비: Enter = 시작
   if ((e.code === "Enter" || e.code === "Space") && !ov.hidden && !open.length) { e.preventDefault(); kick($("go")); sfx.play("click"); setTimeout(goAction, 120); }
 });
@@ -343,7 +382,19 @@ function openDetail(id) {
 }
 
 // ---- 텍스트/데미지 팝업 (고정 px) ----
-const SRC_C = { crit: "#ff6b8b", glob: "#b6f37a", dash: "#ffd97a", chain: "#ffd97a", shot: "#fff7ec", acid: "#7fe7f2", pool: "#7fe7f2", devour: "#b6f37a", split: "#b6f37a", king: "#b6f37a", aura: "#b6f37a" };
+// 데미지 숫자: 같은 적에게 merge초 안에 들어간 피해는 합쳐서 하나로(화면 난잡 방지). 위로 튀었다 떨어짐, 치명타는 크게 + 노랑
+const nums = new Map();
+function dmgNumber(id, x, y, n, crit, tick) {
+  const now = performance.now(), o = nums.get(id), merge = o && now - o.t < JUICE.debris.merge * 1000 && o.el.isConnected;
+  const v = Math.round(((merge ? o.n : 0) + n) * 10) / 10; if (merge) o.el.remove();
+  if (!merge && fx.childElementCount > 90) return;
+  const d = render.toScreen(x, y - 8), el = document.createElement("div");
+  el.className = "num" + (crit || (merge && o.crit) ? " crit" : "") + (tick ? " tick" : ""); el.textContent = v % 1 ? v.toFixed(1) : v;
+  el.style.left = Math.round(d.x * scale + (Math.random() - 0.5) * 8) + "px"; el.style.top = Math.round(d.y * scale) + "px";
+  fx.append(el); setTimeout(() => el.remove(), 700);
+  nums.set(id, { el, n: v, t: now, crit: crit || (merge && o.crit) });
+  if (nums.size > 200) nums.delete(nums.keys().next().value);
+}
 function pop(x, y, msg, c, cls = "") {
   if (fx.childElementCount > 80 && cls.includes("small")) return;
   const d = render.toScreen(x, y), el = document.createElement("div");
@@ -351,24 +402,21 @@ function pop(x, y, msg, c, cls = "") {
   el.style.left = d.x * scale + "px"; el.style.top = d.y * scale + "px";
   fx.append(el); setTimeout(() => el.remove(), 900);
 }
-function flush() { if (s) { for (const e of s.ev) handle(e); s.ev.length = 0; } }
+function flush() { if (s) { if (scene === "game" && s.ev.length) juice.handle(s.ev, s); for (const e of s.ev) handle(e); s.ev.length = 0; } }
 function handle(e) {
   render.onEvent(e, s);
   switch (e.type) {
     case "text": pop(e.x, e.y, e.msg, e.c); break;
-    case "dmg": {
-      const small = e.src === "pool" || e.src === "aura", n = e.n % 1 ? e.n.toFixed(1) : e.n;
-      pop(e.x + (Math.random() - 0.5) * 6, e.y - 6, e.src === "crit" ? n + "!" : n, SRC_C[e.src] || "#fff7ec", "dmg" + (small ? " small" : e.n >= 10 || e.src === "crit" ? " big" : ""));
-      if (!small && e.src !== "dash" && e.src !== "split") sfx.play("hitSoft");
-      break;
-    }
+    // dmg·hit·kill의 숫자·효과음·흔들림은 JuiceManager(juice.js)에서 처리
+    case "absorb": sfx.play("absorb"); bump($("goo")); break;
+    case "gooOn": sfx.play("gooOn"); break;
+    case "spit": sfx.play("spit"); { const i = s.slots.indexOf("devour"); if (i >= 0) kick(SKB[i], 0.3); } break;
+    case "spitLand": sfx.play("bombLand"); break;
     case "dash": sfx.play("dash"); { const i = s.slots.indexOf("dash"); if (i >= 0) kick(SKB[i], 0.3); } break;
     case "shoot": case "bomb": case "devour": case "globThrow": case "split": {
       sfx.play(e.type); const i = s.slots.indexOf({ bomb: "acid", globThrow: "glob", shoot: "shot" }[e.type] || e.type); if (i >= 0) kick(SKB[i], 0.25); break; }
     case "globLand": sfx.play("globLand", e.mega); break;
     case "atkUp": sfx.play("atkUp"); pop(s.p.x, s.p.y - 22, `공격력 +${Math.round((e.mul - 1) * 100)}%`, "#ff6b8b"); break;
-    case "hit": sfx.play("hit"); if (e.counter) sfx.play("counter"); break;
-    case "kill": sfx.play(e.kind === "beetle" ? "killBig" : "kill"); break;
     case "hurt": sfx.play("hurt"); heartBreak(e.hp); break;
     case "heal": sfx.play("heal"); heartHeal(e.hp - 1); if (e.item) pop(e.x, e.y - 8, "+1", "#ff6b8b"); break;
     case "stone": sfx.play("stone"); bump(RES); kick($("slimeBtn"), 0.12); break;
@@ -398,10 +446,11 @@ function lobbyUI() {
   const o = s.near && s.lobby.objs.find(q => q.id === s.near);
   if (!o) { if (!PROMPT.hidden) { PROMPT.hidden = true; ACT.classList.remove("on"); } return; }
   if (PROMPT.hidden || PROMPT._id !== o.id) { PROMPT._id = o.id; $("promptTx").textContent = o.name; PROMPT.hidden = false; ACT.classList.add("on"); ACT.textContent = o.name; kick(ACT, 0.4); sfx.play("near"); }
-  const d = render.toScreen(o.x, o.y + 10), H = stage.clientHeight, W = stage.clientWidth;                     // 오브젝트 아래(화면 위로 잘리지 않게)
-  PROMPT.style.left = Math.max(80, Math.min(W - 80, d.x * scale)) + "px"; PROMPT.style.top = Math.max(8, Math.min(H - 150, d.y * scale)) + "px";
+  const d = render.toScreen(o.x, o.y + o.box[3] + 6);                                              // 오브젝트 바로 아래에 고정(정수 px)
+  const L = Math.round(d.x * scale) + "px", T = Math.round(d.y * scale) + "px";
+  if (PROMPT._l !== L || PROMPT._t !== T) { PROMPT._l = L; PROMPT._t = T; PROMPT.style.left = L; PROMPT.style.top = T; }
 }
-let cursorOff = null;
+let cursorOff = null, steps = 0, simDt = 0;
 function loop(t) {
   const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t;
   const hideCursor = !coarse && scene !== "title" && ov.hidden && !open.length;      // 인게임: 마우스 숨김
@@ -421,11 +470,20 @@ function loop(t) {
   const run = s && s.mode === "play" && !open.length && ov.hidden && !busy;
   if (run) {
     const c = render.toWorld(VW / 2, VH / 2); s.view = { x: c.x, y: c.y, hw: VW / 2, hh: VH / 2 };   // 자동 타겟 = 화면 안
-    acc += dt; while (acc >= CFG.tick) { step(s, input.read(), CFG.tick); acc -= CFG.tick; }
-  } else input.read();
+    // 고정 스텝 60Hz: 가장 가까운 정수 스텝으로 반올림(프레임 간격 흔들림으로 0·2스텝이 번갈아 나오는 끊김 방지)
+    // 히트 스톱(frozen)·슬로 모션(scale)은 JuiceManager가 결정 → 로직엔 줄어든 dt만 전달. 스톱 중 입력은 쌓아 둠
+    acc = Math.min(acc + dt, CFG.tick * 4); steps = 0; simDt = 0;
+    while (acc > CFG.tick * 0.5) {
+      const ts = juice.timeStep(CFG.tick);
+      if (!ts.frozen) { step(s, input.read(), CFG.tick * ts.scale); simDt += CFG.tick * ts.scale; }
+      acc -= CFG.tick; steps++;
+    }
+    juice.update(dt);
+  } else { input.read(); steps = 0; }
   if (s) {
     flush();
-    if (run || redraw) { render.draw(s, input.ui, frame++, run ? dt : 0, VW, VH); redraw = false; }
+    // 60Hz 스텝이 지난 프레임만 그림(120Hz 화면에서 카메라·슬라임 어긋남 방지). 히트 스톱 중엔 simDt = 0 → 화면 정지 + 흔들림만
+    if ((run && steps) || redraw) { render.draw(s, input.ui, frame++, run ? simDt : 0, VW, VH, juice.view); redraw = false; }
     if (run) hud();
   }
   else { ctx.fillStyle = "#e8d8f5"; ctx.fillRect(0, 0, VW, VH); }
