@@ -9,7 +9,7 @@ const colOf = c => (GOO.colors[c] || GOO.colors.red).pal;          // 적 색 = 
 
 // fx: 표현 어댑터 { burst(x,y,n,cols,spd,life,grav,up,size), ring(x,y,r0,max,c,life), sound(id,arg), number(id,x,y,n,crit,col), pitch(on) }
 export function createJuice(fx) {
-  const st = { stop: 0, slowT: 0, slowK: 1, lastHitStop: -1, clock: 0, shake: { a: 0, t: 0, dur: 0 }, flash: new Map(), blink: 0, userShake: true };
+  const st = { stop: 0, slowT: 0, slowK: 1, lastHitStop: -1, lastKillStop: -1, clock: 0, shake: { a: 0, t: 0, dur: 0 }, flash: new Map(), blink: 0, userShake: true };
 
   const shake = ([a, dur]) => { if (!J.shake.on || !st.userShake) return; if (a >= st.shake.a * (st.shake.t / (st.shake.dur || 1))) st.shake = { a, t: dur, dur }; };
   const stop = sec => { if (!J.hitstop.on) return; st.stop = Math.min(J.hitstop.max, Math.max(st.stop, sec)); };   // 중첩 금지: 더 긴 쪽만, 최대 max
@@ -30,14 +30,18 @@ export function createJuice(fx) {
       else if (e.type === "perfect") slow(J.killFx.perfect);
       else if (e.type === "multi") slow(J.killFx.multi);
       else if (e.type === "dead") shake(J.shake.dead);
+      else if (e.type === "bossLand") shake(J.shake.boss);
+      else if (e.type === "bossSlam") shake(J.shake.bossSlam);
       else if (BIG[e.type] && (e.type !== "globLand" || e.mega)) shake(J.shake.big);
     }
     if (!top) return;
     // 우선순위 최상위 1건만: 스톱·소리·흔들림·파편 (낮은 단계는 생략)
     if (tier === J.priority.kill) {
-      stop(J.hitstop.kill); fx.sound(top.elite ? "killBig" : "kill"); debris(top.x, top.y, top.col);
+      if ((top.elite || !J.hitstop.noStop[top.src]) && st.clock - st.lastKillStop >= J.hitstop.killGap) { stop(J.hitstop.kill); st.lastKillStop = st.clock; }   // 광역 처치·연속 처치엔 스톱 생략
+      fx.sound(top.elite ? "killBig" : "kill"); debris(top.x, top.y, top.col);
       if (J.killFx.on) fx.ring(top.x, top.y, 3, top.elite ? J.killFx.ringBig : J.killFx.ring, 12, top.elite ? 0.45 : 0.25);
-      if (top.elite) { slow(J.killFx.slow); shake(J.shake.elite); } else shake(J.shake.kill);
+      if (top.boss) { slow(J.killFx.bossDie); shake(J.shake.boss); }
+      else if (top.elite) { slow(J.killFx.slow); shake(J.shake.elite); } else shake(J.shake.kill);
     } else if (tier === J.priority.dash) {
       stop(J.hitstop.dash); fx.sound("hit"); if (top.counter) fx.sound("counter"); shake(J.shake.dash);
       const tgt = s.en.find(q => q.id === top.id); debris(top.x, top.y, tgt ? tgt.col : "red", 5);

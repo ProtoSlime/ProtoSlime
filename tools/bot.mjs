@@ -1,7 +1,7 @@
 // 밸런스 봇: node tools/bot.mjs [판수=30] [제한분=5]  (오픈월드: 층 없음, 처치 속도·생존·칸 개방으로 평가)
 // core.js를 그대로 import → 1/60 틱. 숙련도 3단계(초보/보통/숙련)로 기대치 검증.
 import { CFG, ENEMIES } from "../js/data.js";
-import { createGame, step, upgrade, upgradeCost } from "../js/core.js";
+import { createGame, step, pickCard } from "../js/core.js";
 
 const P = CFG.player, DT = CFG.tick, REACH = P.dashSpeed * P.dashTime;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -9,21 +9,23 @@ const dir = (p, t) => { const d = dist(p, t) || 1; return { x: (t.x - p.x) / d, 
 
 // 숙련도: 반응 지연(틱), 조준 오차(도), 카운터 노림, 거리 유지, 장착 스킬, 강화 습관
 const SKILL = {
-  "초보": { delay: 20, err: 18, counter: false, kite: false, load: ["dash", "shot", null], upEvery: 60, branch: "A" },
-  "보통": { delay: 10, err: 9, counter: false, kite: true, load: ["dash", "shot", "acid"], upEvery: 20, branch: "A" },
-  "숙련": { delay: 4, err: 4, counter: true, kite: true, load: ["dash", "shot", "devour"], upEvery: 5, branch: "B" },
+  "초보": { delay: 20, err: 18, counter: false, kite: false, load: ["dash", "shot", null], pick: "random" },
+  "보통": { delay: 10, err: 9, counter: false, kite: true, load: ["dash", "shot", "acid"], pick: "skill" },
+  "숙련": { delay: 4, err: 4, counter: true, kite: true, load: ["dash", "shot", "devour"], pick: "best" },
 };
+// 카드 고르기: random = 아무거나 · skill = 스킬 강화 우선 · best = 스킬 > 공격·쿨 > 시너지 > 나머지
+const PRI = c => c.kind === "skill" ? 5 : c.id === "atk" || c.id === "cdr" ? 4 : c.syn ? 3 : c.id === "hp" ? 2 : 1;
+function choose(cfg, offer, rng) {
+  if (cfg.pick === "random") return Math.floor(rng() * offer.length);
+  let bi = 0; offer.forEach((c, i) => { const a = cfg.pick === "skill" ? +(c.kind === "skill") : PRI(c), b = cfg.pick === "skill" ? +(offer[bi].kind === "skill") : PRI(offer[bi]); if (a > b) bi = i; });
+  return bi;
+}
 
 function brain(cfg, rng) {
   const q = [];
-  let upT = 0;
   return s => {
     const p = s.p;
-    if ((upT -= DT) <= 0) {                        // 강화: 장착 스킬 중 가장 싼 것부터
-      upT = cfg.upEvery;
-      const ids = cfg.load.filter(id => id && upgradeCost(s, id) != null).sort((a, b) => upgradeCost(s, a) - upgradeCost(s, b));
-      for (const id of ids) upgrade(s, id, cfg.branch);
-    }
+    if (s.offer) pickCard(s, choose(cfg, s.offer, rng));   // 카드 제시 → 바로 고름
     let o = { mx: 0, my: 0, dash: false };
     const live = [...s.en].sort((a, b) => dist(a, p) - dist(b, p)), t = live[0];
     if (t) {
@@ -48,14 +50,21 @@ function brain(cfg, rng) {
 function mkRng(seed) { let x = seed | 0 || 1; return () => ((x = (x * 1103515245 + 12345) | 0) >>> 0) / 4294967296; }
 
 function runOne(cfg, seed, capMin) {
-  const s = createGame(seed, { spawnR: 230, preset: cfg.load });        // 프리셋 → 처치 수에 따라 칸이 열리며 자동 장착
+  const s = createGame(seed, { spawnR: 230, preset: cfg.load, unlocked: [cfg.load[0]] });   // 실제 게임과 같게: 시작 기술 1개 → 보스마다 1개 추가        // 프리셋 → 처치 수에 따라 칸이 열리며 자동 장착
   const b = brain(cfg, mkRng(seed * 7 + 3)), max = capMin * 60 * 60;
   let ticks = 0;
   let open3 = null;
-  while (s.mode === "play" && ticks < max) { step(s, b(s), DT); s.ev.length = 0; ticks++; if (open3 == null && s.slotOpen >= 3) open3 = s.t; }
-  return { alive: s.mode === "play", min: s.t / 60, open3, kills: s.stats.kills, stones: s.stats.stones, chain: s.stats.maxChain };
+  let card1 = null; const near = {};
+  while (s.mode === "play" && ticks < max) {
+    step(s, b(s), DT);
+    if (process.env.PROBE) for (const e of s.ev) if (e.type === "hurt") { const n = s.en.filter(q => Math.hypot(q.x - s.p.x, q.y - s.p.y) < 20).map(q => q.kind + ":" + q.st).join(","); near[n] = (near[n] || 0) + 1; }
+    s.ev.length = 0; ticks++; if (open3 == null && s.slotOpen >= 3) open3 = s.t; if (card1 == null && s.picks) card1 = s.t;
+  }
+  if (process.env.PROBE) console.log(JSON.stringify(near).slice(0, 300));
+  return { alive: s.mode !== "dead", clear: s.mode === "clear", boss: s.bossKills, min: s.t / 60, open3, kills: s.stats.kills, stones: s.stats.stones, chain: s.stats.maxChain, picks: s.picks, card1 };
 }
 
+if (process.env.PROBE) { const cfg = SKILL[process.env.PROBE]; for (let i = 1; i <= 10; i++) { const r = runOne(cfg, i * 101, 5); console.log(r.alive ? "alive" : "dead", Math.round(r.min * 60), "boss", r.boss, "picks", r.picks, "stones", r.stones); } process.exit(0); }
 const N = +process.argv[2] || 30, CAP = +process.argv[3] || 5;
 const med = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1] ?? 0; };
 const out = {};
@@ -65,9 +74,14 @@ for (const [name, cfg] of Object.entries(SKILL)) {
   out[name] = {
     [`${CAP}분생존%`]: Math.round(100 * R.filter(r => r.alive).length / N),
     생존중앙초: Math.round(med(R.map(r => r.min * 60))),
+    보스1처치: Math.round(100 * R.filter(r => r.boss >= 1).length / N) + "%",
+    클리어: Math.round(100 * R.filter(r => r.clear).length / N) + "%",
     칸3개방초: Math.round(med(R.map(r => r.open3 ?? 999))),
     처치분당: +(R.reduce((a, r) => a + r.kills, 0) / tm).toFixed(1),
     최대연쇄: Math.max(...R.map(r => r.chain)),
+    보스중앙: med(R.map(r => r.boss)),
+    카드수: +(R.reduce((a, r) => a + r.picks, 0) / N).toFixed(1),
+    첫카드초: Math.round(med(R.map(r => r.card1 ?? 999))),
   };
 }
 console.table(out);
@@ -81,4 +95,6 @@ check(`처치 속도 초보 < 보통, 숙련 ≥ 보통×0.9`, o["초보"].처�
 check(`초보 생존 중앙값 ≥ 90초 (${o["초보"].생존중앙초})`, o["초보"].생존중앙초 >= 90);
 check(`보통 ${CAP}분 생존 40~90% (${sv("보통")})`, sv("보통") >= 40 && sv("보통") <= 90);
 check(`숙련 ${CAP}분 생존 ≥ 80% (${sv("숙련")})`, sv("숙련") >= 80);
-check(`보통 3번째 칸 개방 중앙 60~180초 (${o["보통"].칸3개방초})`, o["보통"].칸3개방초 >= 60 && o["보통"].칸3개방초 <= 180);
+check(`보통 3번째 버튼(보스 2마리) 중앙 150~280초 (${o["보통"].칸3개방초})`, o["보통"].칸3개방초 >= 150 && o["보통"].칸3개방초 <= 280);
+check(`초보 첫 보스 처치 ≥ 50% (${o["초보"].보스1처치})`, parseInt(o["초보"].보스1처치) >= 50);
+check(`카드 선택 판당 ${CAP}분 6~25장 (보통 ${o["보통"].카드수})`, o["보통"].카드수 >= 6 && o["보통"].카드수 <= 25);

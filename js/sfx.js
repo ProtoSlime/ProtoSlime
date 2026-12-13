@@ -16,7 +16,23 @@ const apply = () => {
   save();
 };
 
+// iOS: 벨소리 무음 스위치가 켜져 있으면 WebAudio가 '벨소리' 채널이라 소리가 안 남 → 오디오 세션을 '미디어(재생)'로 넘김.
+// ① Safari 16.4+: navigator.audioSession.type = "playback" ② 구형: 무음 <audio>를 반복 재생하면 미디어 세션으로 바뀜
+let mediaEl = null;
+function silentWav() {                                               // 0.5초 무음 8kHz 8bit WAV(데이터 URI, 파일 없음)
+  const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
+  let s = ""; b.forEach(x => (s += String.fromCharCode(x))); return "data:audio/wav;base64," + btoa(s);
+}
+function mediaSession() {
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+  if (!mediaEl) { mediaEl = new Audio(silentWav()); mediaEl.loop = true; mediaEl.setAttribute("playsinline", ""); mediaEl.preload = "auto"; }
+  if (mediaEl.paused) mediaEl.play().catch(() => {});
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ac) { mediaEl && mediaEl.paused && mediaEl.play().catch(() => {}); if (ac.state !== "running") ac.resume(); } });
 export function unlock() {
+  mediaSession();
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
@@ -118,8 +134,8 @@ const SFX = {
   dead: () => { arp([523, 494, 466, 440, 415, 392], 0.09, { type: "sawtooth" }); noise({ t: 0.7, v: 0.15, f0: 1500, f1: 80, at: 0.3 }); },
   split: () => { arp([392, 523, 659, 784, 1046], 0.025, { type: "triangle", v: 0.15 }); noise({ t: 0.12, v: 0.1, f0: 2200, f1: 500 }); },
   reform: () => { tone({ type: "triangle", f0: 1046, f1: 262, t: 0.14, v: 0.14 }); tone({ type: "triangle", f0: 200, f1: 400, t: 0.1, v: 0.12, at: 0.12 }); },
-  globThrow: () => { tone({ type: "triangle", f0: 180, f1: 520, t: 0.2, v: 0.16 }); noise({ t: 0.1, v: 0.1, f0: 800, f1: 2500 }); },
-  globLand: big => { tone({ type: "square", f0: big ? 120 : 180, f1: 35, t: big ? 0.45 : 0.28, v: 0.3 }); noise({ t: big ? 0.4 : 0.25, v: 0.3, f0: 1800, f1: 90 }); tone({ type: "sine", f0: 300, f1: 900, t: 0.12, v: 0.12, at: 0.06 }); },
+  globThrow: () => { tone({ type: "triangle", f0: 180, f1: 480, t: 0.18, v: 0.14 }); noise({ t: 0.08, v: 0.06, f0: 700, f1: 1600 }); },
+  globLand: big => { tone({ type: "triangle", f0: big ? 140 : 190, f1: 45, t: big ? 0.4 : 0.26, v: 0.26 }); noise({ t: big ? 0.3 : 0.2, v: 0.14, f0: 900, f1: 120, type: "lowpass", q: 0.7 }); boing(260, { up: 1.6, t: 0.14, v: 0.08, at: 0.05, wob: 0 }); },   // 철퍽(부드럽게)
   globDrop: () => tone({ type: "triangle", f0: r(520, 680), f1: 240, t: 0.05, v: 0.08 }),
   atkUp: () => arp([660, 880], 0.03, { type: "triangle" }),
   dev: () => arp([262, 330, 392, 523, 659, 784, 1046], 0.025, { type: "triangle" }),
@@ -129,10 +145,16 @@ const SFX = {
   absorb: () => { boing(420, { up: 1.6, t: 0.12, v: 0.12, wob: 0 }); tone({ type: "triangle", f0: 300, f1: 700, t: 0.08, v: 0.08 }); },   // 웅덩이 흡수(쭙)
   gooOn: () => arp([392, 523, 659, 784], 0.045, { type: "triangle", v: 0.16 }),
   spit: () => { tone({ type: "triangle", f0: 160, f1: 520, t: 0.12, v: 0.2 }); noise({ t: 0.1, v: 0.1, f0: 900, f1: 2200 }); },
+  eshoot: () => { tone({ type: "triangle", f0: 260, f1: 520, t: 0.1, v: 0.1 }); noise({ t: 0.06, v: 0.05, f0: 900, f1: 500 }); },   // 적 점액탄(낮고 짧게)
+  warn: () => { tone({ type: "triangle", f0: 440, t: 0.07, v: 0.09, curve: "none" }); tone({ type: "triangle", f0: 440, t: 0.07, v: 0.09, at: 0.12, curve: "none" }); },   // 예고(삐삐)
+  steal: () => { tone({ type: "triangle", f0: 600, f1: 200, t: 0.18, v: 0.12 }); noise({ t: 0.12, v: 0.06, f0: 1200, f1: 300 }); },
+  bossWarn: () => { for (let i = 0; i < 3; i++) tone({ type: "square", f0: 220, f1: 200, t: 0.16, v: 0.12, at: i * 0.22 }); },   // 보스 경보(낮게 3번)
+  bossLand: () => { tone({ type: "triangle", f0: 110, f1: 35, t: 0.5, v: 0.32 }); noise({ t: 0.4, v: 0.16, f0: 700, f1: 80, type: "lowpass", q: 0.7 }); },
+  clear: () => arp([523, 659, 784, 1046, 784, 1046, 1318], 0.07, { type: "triangle", v: 0.16 }),
   step: () => { const t = now(); if (t - lastStep < 0.09) return; lastStep = t; tone({ type: "square", f0: r(90, 110), f1: r(160, 200), t: 0.03, v: 0.03 }); },
 };
 // 같은 소리가 한 프레임에 몰리면(연사·연쇄 처치) 겹쳐서 날카로워짐 → 소리별 최소 간격(초)
-const GAP = { shoot: 0.05, hit: 0.035, kill: 0.04, killBig: 0.08, boom: 0.04, globDrop: 0.04, stone: 0.06, miss: 0.1, bombLand: 0.05, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04 };
+const GAP = { eshoot: 0.08, warn: 0.25, steal: 0.15, globLand: 0.14, globDrop: 0.12, globThrow: 0.1, bombLand: 0.1, kill: 0.06, hitSoft: 0.06, spit: 0.08, shoot: 0.05, hit: 0.035, killBig: 0.08, boom: 0.04, stone: 0.06, miss: 0.1, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04, split: 0.1 };
 const lastAt = {};
 let pitchMul = 1;
 const mix = { jitter: 0.08, merge: 0.05 };                          // JuiceManager가 설정(JUICE.sound)

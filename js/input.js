@@ -5,17 +5,22 @@
 export function createInput(stage, onPress) {
   const st = { joy: null, jid: null, keys: new Set(), paused: false, skillBtn: [false, false, false], skillTap: [false, false, false], eTap: false };
   const R = 48, SK = [["Space"], ["KeyE", "Enter", "NumpadEnter"], ["ShiftLeft", "ShiftRight"]];
-  st.mouse = false; st.onSkillKey = null;                             // 좌클릭 = 스킬2 · 빈 칸 키 → main이 강화 창 열기
+  st.mouse = false; st.onSkillKey = null;
+  // 화면 고정 회전(설정): 화면 좌표 → 무대(#stage) 안 좌표. main이 rot(0·90·-90)을 정함
+  st.rot = 0;
+  const toLocal = (x, y) => st.rot === 90 ? { x: y, y: innerWidth - x } : st.rot === -90 ? { x: innerHeight - y, y: x } : { x, y };
+  st.toLocal = toLocal;                             // 좌클릭 = 스킬2 · 빈 칸 키 → main이 강화 창 열기
   stage.addEventListener("contextmenu", e => e.preventDefault());
   stage.addEventListener("pointerdown", e => {
     if (e.target.closest("button,.panel,.dim")) return;
     e.preventDefault(); onPress?.();
     if (e.pointerType === "mouse") { if (e.button === 0 && !st.paused) { st.mouse = true; st.skillTap[1] = true; st.onSkillKey?.(1); } return; }   // 좌클릭 = 스킬2
-    if (e.clientX < innerWidth / 2 && st.jid === null) { st.jid = e.pointerId; st.joy = { bx: e.clientX, by: e.clientY, kx: e.clientX, ky: e.clientY }; stage.setPointerCapture?.(e.pointerId); }
+    const q = toLocal(e.clientX, e.clientY);
+    if (q.x < stage.clientWidth / 2 && st.jid === null) { st.jid = e.pointerId; st.joy = { bx: q.x, by: q.y, kx: q.x, ky: q.y }; stage.setPointerCapture?.(e.pointerId); }
   });
   stage.addEventListener("pointermove", e => {
     if (e.pointerId !== st.jid) return;
-    const j = st.joy; let dx = e.clientX - j.bx, dy = e.clientY - j.by; const l = Math.hypot(dx, dy);
+    const j = st.joy, q = toLocal(e.clientX, e.clientY); let dx = q.x - j.bx, dy = q.y - j.by; const l = Math.hypot(dx, dy);
     if (l > R) { dx *= R / l; dy *= R / l; }
     j.kx = j.bx + dx; j.ky = j.by + dy;
   });

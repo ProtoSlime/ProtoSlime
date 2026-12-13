@@ -1,5 +1,5 @@
 // 그리드/플레이스홀더 → 런타임 아틀라스. 팔레트 밖 색은 생성 단계에서 차단.
-import { PALETTE, SPRITES, SKINS, GOO } from "./data.js";
+import { PALETTE, SPRITES, SKINS, GOO, ENEMIES } from "./data.js";
 
 const parse = rows => {
   const h = rows.length, w = rows[0].length;
@@ -43,7 +43,7 @@ export function buildAtlas() {
   const out = {
     ...S,
     slimeW: allTo(S.slime, 12), slimeRW: allTo(S.slime, 12), slimeLW: allTo(S.slime, 12), slimeUW: allTo(S.slime, 12), slimeG: allTo(S.slime, 10), slimeG2: allTo(S.slime, 11),   // 피격 흰색 · 돌진 잔상
-    bug0S: recolor(S.bug0, { 2: 1 }), bugW: allTo(S.bug0, 12), beetleW: allTo(S.beetle, 12),
+    
     miniW: allTo(S.mini, 12),
     heartE: recolor(S.heart, { 3: 14, 12: 13, 2: 15 }),
     shadow16: ellipse(13, 3, 11), shadow8: ellipse(7, 2, 11), shadow12: ellipse(12, 3, 11),   // 그림자 = 라벤더(파스텔)
@@ -55,8 +55,18 @@ export function buildAtlas() {
   for (const [sk, K] of Object.entries(SKINS)) for (const f of ["", "R", "L", "U"]) if (out["slime" + f]) out[`slime${f}@${sk}`] = recolor(out["slime" + f], K.map);
   for (const f of ["", "R", "L", "U"]) out["slime" + f] = out[`slime${f}@base`];
   out.mini = recolor(out.mini, SKINS.base.map);
+  // 슬라임 강화 버튼 아이콘: 슬라임 + 오른쪽 위 노란 위 화살표(외곽선 = 게임 외곽선색)
+  { const A = ["..11..", ".1771.", "177771", "117711", ".1771.", ".1111."], up = { ...out.slime, px: [...out.slime.px] };
+    A.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") up.px[y * 16 + 10 + x] = c === "1" ? 1 : 17; })); out.slimeUp = up; }
   // 적 색(웅덩이 흡수 시스템): 벌레를 색별로 교체 → "bug0@blue" 등
-  for (const [c, map] of Object.entries(GOO.sprite)) if (Object.keys(map).length) for (const id of ["bug0", "bug1", "bug0S"]) out[`${id}@${c}`] = recolor(out[id], map);
+  // 적: 프레임마다 흰 실루엣(W) · 삼켜지는 모습(S) · 색 교체(@색)
+  for (const K of Object.values(ENEMIES)) for (const id of new Set(K.frames)) {
+    out[id + "W"] = allTo(out[id], 12); out[id + "S"] = recolor(out[id], { 2: 1 });
+    if (K.colored) for (const [c, map] of Object.entries(GOO.sprite)) if (Object.keys(map).length) { out[`${id}@${c}`] = recolor(out[id], map); out[`${id}S@${c}`] = recolor(out[id + "S"], map); }
+  }
+  // 카드 물방울: 웅덩이 색별(@red 원본 · @blue · @yellow · @wild = 보라)
+  out["drop@red"] = out.drop; out["drop@blue"] = recolor(out.drop, GOO.sprite.blue); out["drop@yellow"] = recolor(out.drop, GOO.sprite.yellow); out["drop@wild"] = recolor(out.drop, { 3: 14, 2: 15 });
+  out.phoneH = { w: out.phoneV.h, h: out.phoneV.w, px: Array.from({ length: out.phoneV.w * out.phoneV.h }, (_, k) => { const x = k % out.phoneV.h, y = (k / out.phoneV.h) | 0; return out.phoneV.px[(out.phoneV.h - 1 - x) * out.phoneV.w + y]; }) };   // 가로 폰 = 세로 폰 90° 회전(도트 그대로)
   const rgb = PALETTE.map(h => [1, 3, 5, 7].map(i => parseInt(h.slice(i, i + 2), 16)));
   const W = 256, pad = 2, rects = {};
   let x = pad, y = pad, rowH = 0;
