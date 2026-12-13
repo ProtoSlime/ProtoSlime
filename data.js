@@ -1,0 +1,375 @@
+// 데이터 전용 모듈 (Unity: ScriptableObject / JSON 임포트 대상). 로직·렌더 코드 없음.
+// 고정 팔레트(16색 + 추가 1색)(채도 높인 캔디 톤). 1 = 외곽선(짙은 자두). 이 밖의 색은 아틀라스 생성 단계에서 차단.
+//          0 투명     1 외곽선   2 베리     3 딸기     4 파랑     5 하늘     6 아쿠아   7 해바라기(모래)
+const BG_PALETTE = ["#00000000","#3b2d4f","#8a3f6b","#ff6b8b","#4a6fd8","#5ea8ff","#7fe7f2","#ffd97a",
+//  8 라임     9 그린     10 틸      11 라벤더  12 크림    13 라일락  14 보라     15 보라회색
+  "#b6f37a","#55d27a","#2fa79a","#9a7fd6","#fff7ec","#e8d8f5","#c2a8e0","#7a64a8",
+//  16 민트잎(나무 하이라이트: 라임 바닥과 구분) — 코드 그림 전용, 스프라이트 문자열(0~f)에선 미사용
+  "#8ff0c0",
+//  17 금빛(노랑 적 몸) 18 호박(노랑 적 그늘) — 모래 바닥(7)과 구분되는 진한 노랑
+  "#ffb02e", "#c9772a"];
+
+export const CFG = {
+  tick: 1 / 60,
+  tile: 16,
+  view: { minDots: 190 },        // 화면 짧은 변에 최소 이만큼 도트가 보이도록 정수 배율 결정(가로·세로 공통)
+  camera: { dead: 0.14, lobbyDead: 0.32, follow: 7 },   // 중앙 데드존(화면 짧은 변 비율) · 벗어나면 따라가는 속도
+  player: { hp: 6, r: 6, speed: 66, accel: 900, decel: 700, turnMul: 1.6,
+            dashSpeed: 240, dashTime: 0.18, dashCarry: 1.25, buffer: 0.15, iframes: 1.2, counterMul: 2 },
+  chain: { minSpeed: 60, keep: 0.6, dmg: 3, r: 9 },          // 넉백으로 미끄러진 적이 다른 적과 부딪히면 연쇄 피해
+  spawn: { r: 230, despawn: 420, every: 2.0, minEvery: 0.38, ramp: 0.007, cap: 28, capPerMin: 7, hpRamp: 150,   // 적 체력 ×(1 + (t/150)²): 초반은 거의 그대로, 2분 반 뒤 2배, 5분 뒤 5배
+          
+           groupChance: 0.2, group: [3, 4], eliteEvery: 45, lungeAfter: 12,
+          bossSpawnMul: 2.5 },                         // 보스전 중 일반 스폰 간격 배수(덜 나옴)
+  targetRange: 150,                                        // 화면 정보가 없을 때(봇) 자동 타겟 거리
+  items: { heartDrop: 0.02, cell: 12, cellChance: 0.25 },  // 하트: 적 드랍 확률 · 맵 배치(12×12칸 구역마다 25%)
+  stoneMagnet: 40,
+  feel: { dashIframes: 0.1, armorIframes: 0.4, stagger: 0.4, comboWindow: 2.5, comboMarks: [10, 25, 50, 100, 200],
+          multiWindow: 0.4, multiMin: 3, slowmo: 0.35, slowK: 0.3, perfectR: 6 },   // 컨트롤 체감 보정(조준 보정·퍼펙트 회피·슬로모션·콤보)
+  earlyStone: { t: 60, mul: 2 },                           // 첫 1분: 강화석 드랍 2배 → 첫 카드가 20~30초 안에
+  devourAtk: { normal: 0.03, elite: 0.06 },                // 포식 1회당 공격력 영구 증가(이번 판)                                 // 스킬 칸 개방 처치 수: 1칸(시작) · 2칸 · 3칸
+};
+
+// 난이도: 워프 게이트에서 선택. 기준 = 보통
+export const DIFFS = {
+  easy:   { name: "쉬움",   desc: "적 체력 70% · 적이 천천히 늘어남 · 하트 +2", hp: 0.7, spawn: 1.35, hearts: 2, elite: 60 },
+  normal: { name: "보통",   desc: "기준 난이도",                                 hp: 1,   spawn: 1,    hearts: 0, elite: 45 },
+  hard:   { name: "어려움", desc: "적 체력 140% · 적이 빨리 늘어남 · 엘리트 자주", hp: 1.4, spawn: 0.75, hearts: 0, elite: 30 },
+};
+// 슬라임 전용 팔레트: 스킨마다 본체 3색(밝은 면 · 몸 · 그늘). 배경색(라임·그린·틸·모래 등)과 겹치지 않게 별도 인덱스.
+// 스프라이트 원본은 8·9·10을 쓰고 아틀라스 단계에서 스킨 색으로 교체. Unity: SkinDef(Color[3])
+export const SKINS = {
+  base:  { name: "말랑 초록", cols: ["#a3f7b4", "#36cf8c", "#1d8f7a"] },
+  berry: { name: "딸기",      cols: ["#ffd3df", "#ff5d87", "#b33a6c"] },
+  sky:   { name: "하늘",      cols: ["#b0efff", "#4f9cff", "#3a5cc4"] },
+  sun:   { name: "해바라기",  cols: ["#fff4b8", "#ffc84a", "#e0873a"] },
+  lilac: { name: "라벤더",    cols: ["#f4e4ff", "#b993ee", "#7a58bd"] },
+  mint:  { name: "청록",      cols: ["#a4f6ee", "#22b9a9", "#2a7c9c"] },
+};
+export const SLIME_BASE = BG_PALETTE.length;                          // 슬라임 팔레트 시작 인덱스
+Object.values(SKINS).forEach((K, i) => { const b = SLIME_BASE + i * 3; K.idx = [b, b + 1, b + 2]; K.map = { 8: b, 9: b + 1, 10: b + 2 }; });
+export const PALETTE = [...BG_PALETTE, ...Object.values(SKINS).flatMap(K => K.cols)];
+// 로비 숲 전용 색(코드 그림 캐시 전용, 스프라이트 팔레트와 별개): 방에서 멀수록 어둡게 → 방이 또렷이 보임
+export const FOREST = {
+  depth: [   // 깊이별 나무 색 [외곽선, 몸통, 그늘, 하이라이트, 반짝]
+    ["#3b2d4f", "#55d27a", "#2fa79a", "#8ff0c0", "#fff7ec"],
+    ["#3b2d4f", "#2fa79a", "#23807a", "#55d27a", "#8ff0c0"],
+    ["#1b2838", "#23807a", "#1d5560", "#2fa79a", "#55d27a"],
+    ["#1b2838", "#1d5560", "#163746", "#23807a", "#2fa79a"],
+  ],
+  floor: "#163746", grassShade: "#97dd6a", grassTuft: "#55d27a", edgeShade: "#7cc85e",
+  bark: ["#3b2d4f", "#8a3f6b", "#b25d86"], wood: ["#5a2f3a", "#b8734a", "#e6a36a", "#ffd97a"],
+};
+// 붉은 공격 범위 색(바닥 예고)
+export const DANGER = { fill: "#ff2a4a", edge: "#ff5a6e", hot: "#fff7ec", dark: "#8a1030" };
+// 로비: 무한 확장 없는 작은 네모 숲 공간(도트). 오브젝트는 E키(모바일 버튼)로 상호작용
+export const LOBBY = {
+  w: 256, h: 192, spawn: { x: 128, y: 156 },
+  objs: [
+    { id: "gate", name: "워프 게이트", x: 128, y: 52, box: [-30, -14, 30, 4], reach: 34 },
+    { id: "wardrobe", name: "옷장 나무", x: 54, y: 118, box: [-12, -8, 12, 4], reach: 28 },
+    { id: "altar", name: "점액 제단", x: 204, y: 118, box: [-12, -8, 12, 4], reach: 28 },   // 판 밖 성장(영구 강화·스킬 해금·도전 과제)
+  ],
+  // 세로 화면(폰 세로): 좁고 긴 방 — 폭 176도트 = 아이폰 세로(2배율 ≈ 190~220도트)에 방 전체가 들어감
+  port: { w: 176, h: 248, spawn: { x: 88, y: 214 },
+    objs: [
+      { id: "gate", name: "워프 게이트", x: 88, y: 56, box: [-30, -14, 30, 4], reach: 34 },
+      { id: "wardrobe", name: "옷장 나무", x: 38, y: 150, box: [-12, -8, 12, 4], reach: 28 },
+      { id: "altar", name: "점액 제단", x: 138, y: 150, box: [-12, -8, 12, 4], reach: 28 },
+    ] },
+};
+
+// ── 판 밖 성장 ── 판이 끝나면 젤리(재화) 정산 → 점액 제단에서 영구 강화·스킬 해금. 도전 과제는 스킬·스킨·젤리 보상.
+// 조건(test): run = 이번 판 결과, total = 누적. { k: 키, gte: 이상 } / { k, eq }. Unity: MetaDef + SaveData
+export const META = {
+  name: "젤리",
+  earn: { kill: 0.12, boss: 15, clear: 60, absorbed: 0.4, minute: 3, fleeMul: 0.5 },   // 도망가면 50%
+  diffMul: { easy: 0.8, normal: 1, hard: 1.4 },
+  startSkills: ["dash"],
+  // 스킬 해금: 단계 보스를 처음 잡으면 그 단계의 unlock 스킬이 영구 해금(STAGES[].unlock). 그 판에서도 바로 사용 가능
+  perks: [                                          // 영구 강화(단계별 비용)
+    { id: "hp",    name: "말랑 체력",   desc: "최대 하트 +1",           cost: [60, 150],      mod: { hp: 1 } },
+    { id: "atk",   name: "단단한 점액", desc: "공격력 +6%",             cost: [50, 110, 200], mod: { atk: 0.06 } },
+    { id: "spd",   name: "미끄러운 발", desc: "이동 속도 +5%",          cost: [40, 100],      mod: { spd: 0.05 } },
+    { id: "stone", name: "강화석 주머니", desc: "시작 강화석 +5",       cost: [30, 70, 120],  mod: { stones: 5 } },
+    { id: "goo",   name: "흡수 체질",   desc: "웅덩이 충전량 +20%",     cost: [60, 140],      mod: { goo: 0.2 } },
+  ],
+  achievements: [
+    { id: "first",     name: "첫 걸음",       desc: "판 하나 끝내기",                 test: { total: { k: "runs", gte: 1 } },       reward: { jelly: 20 } },
+    { id: "boss1",     name: "벌레 왕 퇴치",  desc: "3단계 왕딱정벌레 처치",          test: { run: { k: "bossKills", gte: 3 } },   reward: { jelly: 40 } },
+    { id: "boss2",     name: "여왕의 몰락",   desc: "4단계 독침 여왕 처치",           test: { run: { k: "bossKills", gte: 4 } },   reward: { jelly: 60 } },
+    { id: "clear",     name: "프리즘 정복",   desc: "프리즘 킹 처치(클리어)",          test: { run: { k: "clear", eq: true } },     reward: { skin: "mint", jelly: 100 } },
+    { id: "absorb100", name: "웅덩이 미식가", desc: "웅덩이 누적 100개 흡수",          test: { total: { k: "absorbed", gte: 100 } }, reward: { jelly: 50 } },
+    { id: "kill300",   name: "대청소",        desc: "한 판에 300마리 처치",            test: { run: { k: "kills", gte: 300 } },     reward: { skin: "sun" } },
+    { id: "chain8",    name: "도미노",        desc: "연쇄 ×8 달성",                   test: { run: { k: "maxChain", gte: 8 } },    reward: { skin: "lilac" } },
+    { id: "combo100",  name: "멈추지 않는 손", desc: "콤보 100 달성",                 test: { run: { k: "maxCombo", gte: 100 } },  reward: { jelly: 50 } },
+    { id: "hard1",     name: "단단한 각오",   desc: "어려움에서 왕딱정벌레 처치",       test: { run: { k: "hardBoss", gte: 3 } },    reward: { jelly: 60 } },
+  ],
+  lockedSkins: ["sun", "lilac", "mint"],            // 과제 보상 스킨(나머지는 처음부터)
+};
+
+// 웨이브 단계: dur초마다 적 구성이 바뀌고 끝에 보스. 마지막 보스 처치 = 클리어. table: 가중치 w, from = 단계 안에서 등장 시작(초), pack = 대열
+// Unity: StageDef(ScriptableObject) 배열
+// unlock = 이 단계 보스를 처음 잡으면 영구 해금되는 스킬(보스 1 = 스킬 1). 초반은 짧게 → 새 기술이 빨리 열림
+export const STAGES = [
+  { name: "말랑 들판", dur: 75, boss: "bossBug", clearHeal: 2, unlock: "shot", spawnMul: 1.3, capMul: 0.7, softContact: true,   // 첫 단계: 적이 천천히·적게 · 몸통 접촉은 밀치기만(예고된 공격만 아픔 → 예고 읽는 법을 배움)
+    table: [{ kind: "bug", w: 10 }, { kind: "frog", from: 15, w: 2.2 }, { kind: "thief", from: 35, w: 1.4 }] },
+  { name: "웅덩이 언덕", dur: 90, boss: "bossThief", clearHeal: 2, unlock: "devour", spawnMul: 1.0, capMul: 1.0,
+    table: [{ kind: "bug", w: 10 }, { kind: "frog", w: 2 }, { kind: "thief", w: 1.8 }, { kind: "shroom", from: 15, w: 1.6 }, { kind: "spitter", from: 40, w: 1.4 }] },
+  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 2, unlock: "glob", spawnMul: 0.75, capMul: 1.2,
+    table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 60, w: 1.2, pack: [4, 5] }] },
+  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 2, unlock: "acid",
+    table: [{ kind: "bug", w: 8 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.4 }, { kind: "ant", w: 1.6, pack: [4, 6] }] },
+  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split",
+    table: [{ kind: "bug", w: 7 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.2 }, { kind: "ant", w: 1.6, pack: [4, 6] }, { kind: "snail", from: 10, w: 1.5 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }] },
+];
+
+// 적: 고정 HP. tier normal = 포식 가능, elite = 포식 시 큰 피해만(3강 이상 + 20% 이하면 처치)
+// ai: chase(추적 + 돌진) · ranged(거리 유지 + 조준 후 탄) · layer(위치 예고 후 독 장판) · thief(웅덩이를 훔쳐 먹고 커짐)
+// frames: 걷기 2프레임(원본 8·9·10 대신 2·3 = 적 색, 웅덩이 색으로 교체) · colored: 적 색 사용. 임시 도트 → 같은 이름으로 교체
+export const ENEMIES = {
+  bug:    { name: "벌레", frames: ["bug0", "bug1"], colored: true, hp: 8, r: 4, speed: 28, contact: 1, atkCd: 1.0, tier: "normal", stone: 0.3, ai: "chase",
+            lunge: { range: 30, tele: 0.5, time: 0.3, speed: 120, rest: 0.8 } },
+  beetle: { name: "딱정벌레", frames: ["beetle", "beetle"], hp: 70, r: 7, speed: 17, contact: 1, atkCd: 1.0, tier: "elite", stone: 1, stoneN: 4, ai: "chase",
+            lunge: { range: 40, tele: 0.8, time: 0.45, speed: 110, rest: 1.2 } },
+  // 원거리형: 72도트 거리를 유지하며 옆으로 맴돌다가, 0.6초 조준(빨간 점선 예고) 후 느린 점액탄. 조준 중 돌진하면 카운터
+  spitter:{ name: "침뱉이", frames: ["spit0", "spit1"], colored: true, hp: 12, r: 4, speed: 24, contact: 1, atkCd: 1.0, tier: "normal", stone: 0.35, ai: "ranged",
+            ranged: { keep: 72, range: 140, tele: 0.6, cd: 3.0, speed: 78, r: 2, life: 2.6, dmg: 1 } },
+  // 돌격 무리형: 4~6마리 대열로 등장, 한 마리가 사거리에 들면 무리 전체가 같은 방향으로 0.8초 예고(점선) 후 일직선 돌격
+  ant:    { name: "돌격개미", frames: ["ant0", "ant1"], colored: true, hp: 6, r: 3, speed: 36, contact: 1, atkCd: 0.8, tier: "normal", stone: 0.15, ai: "chase", packSync: true,
+            lunge: { range: 95, tele: 0.8, time: 0.55, speed: 175, rest: 1.4 } },
+  // 장판형: 느리게 다가와, 플레이어 자리에 0.9초 예고 원을 그린 뒤 4초짜리 독 장판(밟으면 피해)
+  snail:  { name: "독달팽이", frames: ["snail0", "snail1"], colored: true, hp: 26, r: 5, speed: 10, contact: 1, atkCd: 1.0, tier: "normal", stone: 0.5, ai: "layer",
+            layer: { range: 95, tele: 0.9, cd: 4.5, r: 18, life: 4 } },
+  // ── 보스: tier boss = 포식 불가(큰 피해만) · 넉백 거의 없음 · 시간 체력 보정 없음(난이도 배수만).
+  // patterns를 순서대로 반복. 각 패턴은 tele(예고) → 실행. scale = 그림 배율(임시: 기존 적 도트 확대) · enter = 하늘에서 떨어지는 등장 연출
+  bossBug:   { name: "대왕벌레", frames: ["bug0", "bug1"], colored: true, hp: 150, r: 9, speed: 18, contact: 1, atkCd: 1.2, tier: "boss", stone: 1, stoneN: 8, ai: "boss", scale: 2,
+            enter: 1.2, gap: 2.2, patterns: ["charge", "summon", "charge"],            // 첫 보스: 돌진만으로도 잡히게(느린 예고·긴 쉬는 시간)
+            charge: { tele: 1.1, time: 0.5, speed: 120 }, summon: { tele: 0.8, kind: "bug", n: 3 }, lunge: { time: 0.6 },
+            slam: { tele: 1.0, r: 22, dmg: 1 }, phase2: { at: 0.5, gap: 0.7, speed: 1.3, add: ["slam"] } },   // 체력 절반 = 2페이즈(분노): 빨라지고 패턴 추가
+  bossThief: { name: "도둑 대장", frames: ["thief0", "thief1"], colored: true, hp: 420, r: 10, speed: 20, contact: 1, atkCd: 1.0, tier: "boss", stone: 1, stoneN: 10, ai: "boss", scale: 2.5,
+            enter: 1.3, gap: 1.5, patterns: ["prism", "charge", "summon", "ring"], prismMul: 1.5,
+            prism: { tele: 0.7, drops: 4, spread: 36 }, charge: { tele: 0.9, time: 0.6, speed: 160 }, summon: { tele: 0.8, kind: "thief", n: 3 },
+            ring: { tele: 0.8, n: 10, speed: 56, r: 2, life: 3, dmg: 1 }, lunge: { time: 0.6 },
+            pools: { tele: 0.6, n: 3, r: 14, spread: 30, life: 3.5 }, phase2: { at: 0.5, gap: 0.7, speed: 1.3, add: ["pools"] } },
+  boss1:  { name: "왕딱정벌레", frames: ["beetle", "beetle"], hp: 650, r: 12, speed: 16, contact: 1, atkCd: 1.0, tier: "boss", stone: 1, stoneN: 12, ai: "boss", scale: 2,
+            enter: 1.4, gap: 1.6, patterns: ["charge", "summon", "charge", "slam"],
+            charge: { tele: 1.0, time: 0.7, speed: 160 }, summon: { tele: 0.8, kind: "bug", n: 5 }, slam: { tele: 1.1, r: 28, dmg: 1 },
+            lunge: { time: 0.7 }, ring: { tele: 0.8, n: 12, speed: 60, r: 2, life: 3, dmg: 1 }, phase2: { at: 0.5, gap: 0.7, speed: 1.35, add: ["ring", "charge"] } },
+  boss2:  { name: "독침 여왕", frames: ["spit0", "spit1"], colored: true, hp: 1150, r: 10, speed: 18, contact: 1, atkCd: 1.0, tier: "boss", stone: 1, stoneN: 16, ai: "boss", scale: 2.5,
+            enter: 1.4, gap: 1.4, patterns: ["ring", "pools", "ring", "summon"],
+            ring: { tele: 0.8, n: 14, speed: 62, r: 2, life: 3.2, dmg: 1, twice: true }, pools: { tele: 0.6, n: 4, r: 16, spread: 34, life: 4 }, summon: { tele: 0.8, kind: "ant", n: 5 },
+            lunge: { time: 0.6 }, charge: { tele: 0.9, time: 0.6, speed: 150 }, slam: { tele: 1.0, r: 26, dmg: 1 }, phase2: { at: 0.5, gap: 0.7, speed: 1.3, add: ["charge", "slam"] } },
+  // 최종 보스(핵심 시스템 연동): 일정 시간마다 몸 색이 바뀌고 그 색 웅덩이를 뿌림. 같은 색 효과가 켜져 있으면 받는 피해 ×prismMul
+  boss3:  { name: "프리즘 킹", frames: ["thief0", "thief1"], colored: true, hp: 1900, r: 12, speed: 20, contact: 1, atkCd: 1.0, tier: "boss", stone: 1, stoneN: 20, ai: "boss", scale: 3,
+            enter: 1.6, gap: 1.2, patterns: ["prism", "slam", "ring", "charge", "prism", "pools"], prismMul: 1.8,
+            prism: { tele: 0.7, drops: 5, spread: 40 }, slam: { tele: 1.0, r: 30, dmg: 1 }, ring: { tele: 0.7, n: 16, speed: 70, r: 2, life: 3, dmg: 1 },
+            charge: { tele: 0.9, time: 0.6, speed: 180 }, pools: { tele: 0.6, n: 5, r: 15, spread: 40, life: 4 },
+            lunge: { time: 0.6 }, summon: { tele: 0.8, kind: "shroom", n: 4 }, phase2: { at: 0.5, gap: 0.65, speed: 1.3, add: ["summon", "slam"] } },
+  // 점프개구리: 다가오다 0.7초 예고(바닥 붉은 원) → 그 자리로 뛰어올라 내려찍기(공중엔 판정 없음)
+  frog:   { name: "점프개구리", frames: ["frog0", "frog1"], colored: true, hp: 14, r: 4, speed: 20, contact: 1, atkCd: 1.0, tier: "normal", stone: 0.35, ai: "hop",
+            hop: { range: 72, tele: 0.7, air: 0.45, r: 14, dmg: 1, rest: 0.7, cd: 2.4 } },
+  // 폭탄버섯: 빠르게 달려와 0.9초 부풀며 예고(붉은 원) → 자폭. 주변 적도 휘말림 · 예고 중 돌진하면 카운터(기절)
+  shroom: { name: "폭탄버섯", frames: ["shroom0", "shroom1"], colored: true, hp: 10, r: 4, speed: 34, contact: 1, atkCd: 1.0, tier: "normal", stone: 0.35, ai: "bomber",
+            bomb: { range: 20, tele: 0.9, r: 22, dmg: 1, hurt: 8 } },
+  // 웅덩이 도둑(핵심 시스템 연동): 플레이어보다 먼저 근처 웅덩이로 가서 0.6초 핥아먹음(예고) → 회복 + 커지고 색이 바뀜.
+  // 처치하면 훔친 만큼 큰 웅덩이(충전량 1 + 훔친 수)를 떨굼
+  thief:  { name: "웅덩이 도둑", frames: ["thief0", "thief1"], colored: true, hp: 16, r: 4, speed: 32, contact: 1, atkCd: 1.0, tier: "normal", stone: 0.4, ai: "thief",
+            thief: { seek: 170, slurp: 0.6, heal: 0.5, grow: 0.15, maxSize: 1.6 } },
+};
+
+// 스킬: 슬롯 3칸(버튼 3개). 처음엔 1번 칸에 돌진만 장착, 어떤 스킬이든 교체 가능. lv 0~4 = 기본~4단계, 5 = 분기(A/B). 비용은 다음 단계로 올리는 강화석 수.
+export const SLOT_N = 3;
+export const SKILL_COST = [5, 10, 16, 24, 34];
+export const SKILLS = {
+  dash: { name: "돌진", icon: "icoDash", color: 9, tag: "근접 돌파·카운터",
+    base: { cd: 0.55, dmg: 9, knock: 16, wave: { r: 16, dmg: 4 }, charges: 1, magnet: { r: 72, cone: 0.7 } },
+    lv: ["바라보는 방향(마우스는 커서 방향)으로 몸통 박치기 · 예고 중인 적은 카운터 2배", "쿨타임 20% 감소", "피해 50% 증가",
+         "돌진 끝에 작은 충격파", "돌진 후 무적 시간 증가 · 돌진하는 적도 카운터"],
+    branch: { A: { name: "연속 돌진", desc: "돌진 2회 충전(연달아 사용)" },
+              B: { name: "충격파 돌진", desc: "넉백 2배 · 끝 충격파 대폭 강화 + 둔화" } } },
+  shot: { name: "점액탄", icon: "icoShot", color: 9, tag: "원거리 연사·관통",
+    base: { cd: 0.6, speed: 150, dmg: 4, r: 2, life: 0.9, pierce: 0, pierceMul: 0.7, n: 1, spread: 0.26, range: 140,
+            boom: { r: 12, mul: 0.5, slow: 1 } },
+    lv: ["가장 가까운 적에게 점액 방울 발사", "발사 속도·탄속 증가", "1회 관통(두 번째 적 70%)", "3발 부채꼴 발사", "적중·사거리 끝에서 작게 폭발 + 1초 둔화"],
+    branch: { A: { name: "기관총 모드", desc: "연사력 폭증·무제한 관통, 탄 데미지·크기 감소" },
+              B: { name: "거대 점액포", desc: "연사력 감소, 거대 탄이 경로의 모든 적을 밀치며 큰 피해" } } },
+  devour: { name: "포식", icon: "icoDevour", color: 3, tag: "근접 처치·스택 회복",
+    // 1마리만 삼키지만 주변(area) 적 모두에게 피해 · 시전 시 대상에게 짧게 돌진(lunge)
+    base: { cd: 2.2, range: 26, area: { r: 34, dmg: 6 }, lunge: { d: 16, t: 0.08 }, need: 3, eliteDmg: 25, cast: 0.3, spray: { r: 22, dmg: 3, slow: 1.5 }, sated: 3, shield: 5, aura: { r: 26, dps: 6 },
+            spit: { max: 3, cd: 0.45, dmg: 14, speed: 190, r: 5, life: 0.9, boom: 16 } },   // 뱉기: 삼킨 적(최대 3)을 근처에 적이 없을 때 탄으로 되쏨
+    lv: ["근처 일반 적 1마리에게 짧게 돌진해 삼킴 + 주변 적 모두 피해 · 3스택마다 하트 1 회복 · 삼킬 때마다 공격력 영구 +3% · 근처에 적이 없으면 삼킨 적을 뱉어 공격(최대 3)", "사거리·주변 피해 범위 증가 · 시전 중 피해 50% 감소", "포식 시 소화액: 주변 약한 피해 + 1.5초 둔화",
+         "체력 20% 이하 엘리트도 포식(2스택)", "회복 시 3초 '포만감': 이동·공격 속도 증가"],
+    branch: { A: { name: "폭식", desc: "회복 요구 2스택 · 포식 쿨타임 감소" },
+              B: { name: "특수 소화", desc: "회복 시 5초 방어막 + 방사능 오라 지속 피해" } } },
+  split: { name: "분열", icon: "icoSplit", color: 8, tag: "고기방패·견제",
+    // 누르면 본체가 사라지고 미니 슬라임 n마리로 분열. 적 공격은 미니가 대신 1대씩 맞고 소멸. 시간이 끝나거나 전멸하면 다시 합체
+    // 누르면 분열(쿨 2.5초), 분열 중 다시 누르면 개체 수 2배 — 최대 3번 누적. 분열 중엔 미니마다 장착 스킬을 따로 시전(피해 castMul배, 최대 castCap마리)
+    base: { cd: 2.5, dur: 6, n: [2, 3, 4, 5, 6], max: 16, stack: 3, castMul: 0.45, castCap: 8, ring: 10, speed: 130,
+            shot: { cd: 0.9, speed: 140, dmg: 1, r: 1, life: 0.7, slow: 0.5, slowK: 0.85 },   // 점액탄(4)보다 현저히 약함 · 미약한 둔화
+            boom: { r: 12, dmg: 3 }, king: { hp: 12, r: 10, slam: { r: 26, dmg: 10, cd: 1.5 }, respawn: 8 } },
+    lv: ["미니 2마리로 분열(6초) · 다시 누르면 2배로 분열(최대 3번) · 미니마다 스킬을 따로 시전 · 적 공격을 1대씩 대신 맞는 고기방패", "첫 분열 3마리", "첫 분열 4마리 · 미니가 소멸할 때 작은 폭발",
+         "첫 분열 5마리 · 미니 점액탄 연사 증가", "첫 분열 6마리 · 분열 시간 +3초"],
+    branch: { A: { name: "군단화", desc: "분열 시간 2배 · 미니 점액탄 2회 관통" },
+              B: { name: "변이 융합", desc: "분열 대신 거대 킹 슬라임 동료: 어그로 + 광역 내려찍기" } } },
+  glob: { name: "점액질 폭탄", icon: "icoGlob", color: 9, tag: "광역 폭발·군중 제어",
+    // 기본 쿨타임 = 점액탄(0.6초)의 1.5배
+    base: { cd: 0.9, range: 160, fwd: 60, flight: 0.6, r: 22, dmg: 10, slow: { t: 2, k: 0.7 }, drops: { n: 4, d: 20, r: 7, dmg: 3 },
+            core: 0.4, root: 1, crit: 1.5, fan: 0.35, pull: 140 },
+    lv: ["전방 목표 지점에 묵직한 점액 덩어리를 포물선 투척 · 넓은 범위 폭발", "폭발 범위 +25% · 휘말린 적 2초간 30% 둔화",
+         "착탄 시 사방으로 작은 점액 방울 4개", "폭발 중심부의 적은 1초 '속박'(이동·공격 불가)", "둔화·속박 상태의 적에게 치명타 1.5배"],
+    branch: { A: { name: "집속탄", desc: "한 번에 3발 부채꼴 투척 (탄당 피해 소폭 감소)" },
+              B: { name: "메가톤 점액탄", desc: "거대 투사체 · 범위와 피해 2배 · 폭발 지점으로 강하게 끌어당김 · 쿨타임 소폭 증가" } } },
+  acid: { name: "산성액", icon: "icoAcid", color: 6, tag: "장판·투척",
+    base: { cd: 2.6, range: 120, every: 12, trail: { r: 5, life: 2.2 }, bomb: { r: 16, dmg: 8, flight: 0.5 }, pool: { r: 12, life: 3 }, dps: 3.5,
+            vuln: 1.2, drops: { n: 6, r: 30, dmg: 3 } },
+    lv: ["이동 경로에 산성 장판(지속 피해) + 주기적 산성 폭탄 투척", "장판 지속시간·크기 증가", "장판 위 적이 받는 피해 20% 증가",
+         "폭탄 2연속 + 착탄 시 산성 방울 튐", "장판 위에서 죽은 적 자리에 새 장판(연쇄 확장)"],
+    branch: { A: { name: "맹독성 부식", desc: "장판 피해·주기 대폭 증가 + 강한 둔화" },
+              B: { name: "산성 유탄 발사기", desc: "투척 주기 대폭 단축·사거리 증가, 직격 시 큰 폭발" } } },
+};
+
+// ── 판 안 무작위 선택(카드) ── 강화석이 cost[뽑은 횟수]만큼 모이면 카드 3장 중 1장. Unity: CardDef(ScriptableObject) + CardDraft
+// kind: skill(장착 스킬 강화, 자동 생성) · passive(본체) · goo(웅덩이 색) · syn(시너지: req 충족 시에만 등장, 가중치 ×synergyMul)
+// rarity 가중치로 뽑힘 · max = 이번 판 최대 횟수 · icon = 아틀라스 이름. 효과(fx)는 core.js applyCard에서 읽음
+export const CARDS = {
+  cost: [2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24],   // n번째 카드 비용(끝 이후 마지막 값 + 2씩)
+  rarity: {
+    common: { name: "일반", w: 62, fr: "cream" },
+    rare:   { name: "희귀", w: 28, fr: "sky" },
+    epic:   { name: "영웅", w: 10, fr: "butter" },
+  },
+  synergyMul: 2.2,                          // 시너지 카드·켜진 색 카드 가중치
+  skillRarity: ["common", "common", "rare", "rare", "epic"],   // 장착 스킬 Lv0→1 … Lv4→분기
+  pool: [
+    { id: "hp",     kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "말랑 심장",   desc: "최대 하트 +1, 하트 1 회복",     fx: { maxHp: 1, heal: 1 } },
+    { id: "snack",  kind: "passive", rarity: "common", max: 9, icon: "heart",   name: "젤리 간식",   desc: "하트 2 회복",                  fx: { heal: 2 }, need: "hurt" },
+    { id: "spd",    kind: "passive", rarity: "common", max: 3, icon: "icoSpd",  name: "미끄덩",      desc: "이동 속도 +8%",                fx: { spd: 0.08 } },
+    { id: "atk",    kind: "passive", rarity: "rare",   max: 4, icon: "icoAtk",  name: "단단해짐",    desc: "모든 피해 +10%",               fx: { atk: 0.1 } },
+    { id: "cdr",    kind: "passive", rarity: "rare",   max: 3, icon: "icoCd",   name: "빠른 반죽",   desc: "모든 쿨타임 8% 빨리 참",        fx: { rate: 0.08 } },
+    { id: "magnet", kind: "passive", rarity: "common", max: 2, icon: "stone",   name: "끈끈 자석",   desc: "강화석·웅덩이 흡수 범위 +60%",  fx: { magnet: 0.6 } },
+    { id: "red",    kind: "goo", col: "red",    rarity: "common", max: 3, icon: "drop@red",    name: "불타는 점액", desc: "빨강 효과: 화상 피해 +60%",        fx: { burn: 0.6 } },
+    { id: "blue",   kind: "goo", col: "blue",   rarity: "common", max: 3, icon: "drop@blue",   name: "차가운 점액", desc: "파랑 효과: 둔화 더 강하고 길게",    fx: { chill: 1 } },
+    { id: "yellow", kind: "goo", col: "yellow", rarity: "common", max: 3, icon: "drop@yellow", name: "번쩍 점액",   desc: "노랑 효과: 쿨타임 가속 +15%",      fx: { haste: 0.15 } },
+    { id: "need",   kind: "goo", rarity: "rare", max: 2, icon: "drop@wild", name: "예민한 혀",   desc: "색 효과가 켜지는 칸 -1",          fx: { need: 1 } },
+    { id: "keep",   kind: "goo", rarity: "rare", max: 2, icon: "drop@wild", name: "오래 머금기", desc: "색 게이지가 35% 천천히 줄어듦",   fx: { decay: 0.35 } },
+    { id: "gulp",   kind: "goo", rarity: "common", max: 2, icon: "drop@wild", name: "큰 입",     desc: "웅덩이 1개당 충전 +30%",          fx: { goo: 0.3 } },
+    { id: "burnBoom", kind: "syn", rarity: "epic", max: 1, icon: "drop@red",  req: { card: "red" },  name: "화염 터짐", desc: "화상 중인 적이 쓰러지면 폭발",       fx: { burnBoom: 1 } },
+    { id: "shatter",  kind: "syn", rarity: "epic", max: 1, icon: "drop@blue", req: { card: "blue" }, name: "얼음 깨기", desc: "둔화된 적이 받는 피해 +30%",        fx: { shatter: 0.3 } },
+    { id: "zap",      kind: "syn", rarity: "epic", max: 1, icon: "drop@yellow", req: { card: "yellow" }, name: "과충전", desc: "노랑이 켜져 있으면 이동 +15%·피해 +15%", fx: { zap: 0.15 } },
+    { id: "rainbow",  kind: "syn", rarity: "epic", max: 1, icon: "drop@wild", req: { goos: 2 }, name: "무지개 점액", desc: "세 색이 모두 켜지면 피해 +40%",   fx: { rainbow: 0.4 } },
+    { id: "tasty",    kind: "syn", rarity: "rare", max: 1, icon: "icoDevour", req: { skill: "devour" }, name: "맛있는 웅덩이", desc: "포식하면 삼킨 적 색 게이지 +2", fx: { tasty: 2 } },
+    { id: "splash",   kind: "syn", rarity: "rare", max: 1, icon: "icoDash",   req: { skill: "dash" },   name: "물보라 돌진",  desc: "돌진 중엔 웅덩이를 3배 넓게 흡수", fx: { splash: 3 } },
+  ],
+};
+
+// 기준 그림: 팔레트 인덱스 그리드(16진 1글자 = 1도트, '.' = 투명). 광원은 왼쪽 위.
+export const SPRITES = {
+  slime: [
+    "................","................","................",
+    "......1111......",
+    "....11888811....",
+    "...1889999981...",
+    "..188999999991..",
+    ".18991991999991.",
+    ".18991991999AA1.",
+    ".1899999999AAA1.",
+    ".199999999AAAA1.",
+    "..1999999AAAA1..",
+    "...1111111111...",
+    "................","................","................",
+  ],
+  // 바라보는 방향별 눈 위치(7·8행만 교체). 광원은 그대로 왼쪽 위 — 좌우 반전 대신 직접 그림
+  slimeFace: {
+    R: [".18999991991991.", ".18999991991AA1."],
+    L: [".18919919999991.", ".18919919999AA1."],
+    U: [".18999999999991.", ".18999999999AA1."],
+  },
+  mini: ["..1111..", ".188881.", "18999991", "19191991", "199999A1", "19999AA1", ".111111.", "........"],
+  bug0: ["..2222..",".2C3332.","2C313132","23333332",".233322.","2.2..2.2","........","........"],
+  // 신규 적 임시 도트(2 = 그늘, 3 = 몸 → 적 색으로 교체, 1 = 외곽선, C = 크림, D·E = 라일락)
+  spit0: ["..2222..", ".233332.", "23C33332", "23111132", "23133132", ".233332.", "..2..2..", ".22..22."],
+  spit1: ["........", "..2222..", ".233332.", "23C33332", "23111132", ".233332.", "..2..2..", ".22..22."],
+  ant0: ["...22...", "..2332..", ".2C3132.", ".233332.", "..2332..", ".2.22.2.", "........", "........"],
+  ant1: ["...22...", "..2332..", ".2C3132.", ".233332.", "..2332..", "2..22..2", "........", "........"],
+  snail0: ["....1111..", "...1EDDE1.", "..1EDEEDE1", "..1EDDDEE1", "2.1EEEEEE1", "C32111111.", "333333332.", ".22222222."],
+  snail1: ["....1111..", "...1EDDE1.", "..1EDEEDE1", "..1EDDDEE1", ".21EEEEEE1", "2C3111111.", "333333332.", ".22222222."],
+  frog0: ["........", ".1C11C1.", "13333331", "13111131", "13333331", ".333333.", "2.2..2.2", "........"],
+  frog1: ["........", ".1C11C1.", "13333331", "13111131", "13333331", ".333333.", "22....22", "........"],
+  shroom0: ["..2222..", ".23C332.", "233333C2", "22222222", "..1CC1..", "..1CC1..", "..1111..", "........"],
+  shroom1: [".222222.", "233C3332", "23333C32", "22222222", ".1CCCC1.", "..1CC1..", "..1111..", "........"],
+  uiPause: ["........", ".111.111", ".1C1.1C1", ".1C1.1C1", ".1C1.1C1", ".1C1.1C1", ".111.111", "........"],
+  thief0: ["........", "..2222..", ".233332.", "23C33332", "21333312", "23311332", ".222222.", "........"],
+  thief1: ["........", "........", ".222222.", "23C33332", "21333312", "23311332", ".222222.", "........"],
+  bug1: ["..2222..",".2C3332.","2C313132","23333332",".233322.",".2.22.2.","........","........"],
+  beetle: [
+    "....1111....",
+    "..11DDDD11..",
+    ".1DCDDDDDE1.",
+    "1DDDEDDEDDE1",
+    "1DDDEDDEDDE1",
+    "1EDDEDDEDEE1",
+    "1E1EEEEEE1E1",
+    ".1EEEEEEEE1.",
+    "..11111111..",
+    "..1.1..1.1..",
+    "............",
+    "............",
+  ],
+  stone: ["..11..", ".1C61.", "1C6651", "165541", ".1541.", "..11.."],
+  // UI 아이콘 (픽셀)
+  uiGear:  ["...11...", ".1.EE.1.", "..1EE1..", "1EE11EE1", "1EE11EE1", "..1EE1..", ".1.EE.1.", "...11..."],
+  uiClose: ["1......1", ".1....1.", "..1..1..", "...11...", "...11...", "..1..1..", ".1....1.", "1......1"],
+  uiSound: ["...1....", "..11..1.", "1111.1..", "1CC1.1.1", "1CC1.1.1", "1111.1..", "..11..1.", "...1...."],
+  uiMute:  ["...1....", "..11....", "1111.1.1", "1CC1..1.", "1CC1..1.", "1111.1.1", "..11....", "...1...."],
+  uiPlus:  ["........", "...11...", "...11...", ".111111.", ".111111.", "...11...", "...11...", "........"],
+  uiKey:   ["........", ".111111.", "1CCCCCC1", "1C1CC1C1", "1CCCCCC1", "1C1111C1", "1CCCCCC1", ".111111."],
+  uiPhone: ["..1111..", ".1CCCC1.", ".1C55C1.", ".1C55C1.", ".1C55C1.", ".1CCCC1.", ".1C11C1.", "..1111.."],
+  heart: [".11...11.", "1331.1331", "13C333331", "133333321", ".1333321.", "..13321..", "...121...", "....1...."],   // 외곽선 = 게임 외곽선색
+  // UI 아이콘 8×8 (스킬)
+  icoShot:   ["........", "....1111", "...18891", ".D.19991", "D..19991", ".D.11991", "....1111", "........"],
+  icoDevour: ["..1111..", ".133331.", "1C1C1C31", "11111131", "11111131", "1C1C1C31", ".133331.", "..1111.."],
+  icoSplit:  ["........", ".111....", "18881...", "199911..", "11111881", "...19991", "...19991", "....1111"],
+  icoGlob:   ["..1111..", ".188881.", "18899991", "18999991", "1999A9A1", "199AAAA1", ".1AAAA1.", "..1111.."],
+  icoAcid:   ["...1....", "..161...", "..161...", ".16661..", "1665561.", "1655551.", ".15551..", "..111..."],
+  uiArrow: ["..1111..", "..1771..", "..1771..", "1117711.", "17777771", ".177771.", "..1771..", "...11..."],   // 아래를 가리키는 화살표(새 버튼 눌러요)
+  // 회전 안내: 폰 세로(10×16) → 가로(16×10)
+  phoneV: ["1111111111", "1CCCCCCCC1", "1C555555C1", "1C555555C1", "1C555555C1", "1C555555C1", "1C555555C1", "1C555555C1", "1C555555C1", "1C555555C1", "1C555555C1", "1C555555C1", "1C555555C1", "1CCC1111C1", "1CCCCCCCC1", "1111111111"],
+  // 카드 아이콘(임시 도트): 물방울(3·2 = 빨강 → 아틀라스에서 색 교체) · 발 · 주먹 · 시계
+  drop:    ["...1....", "..131...", ".13331..", ".13C31..", "1333321.", "1333221.", ".12221..", "..111..."],
+  icoSpd:  ["........", "...1111.", "..19991.", ".D199991", "D.199991", ".D111111", "........", "........"],
+  icoAtk:  ["..1111..", ".133331.", "13131331", "13333331", "13333321", ".133221.", "..1111..", "........"],
+  icoCd:   ["..1111..", ".1CCCC1.", "1CC1CCC1", "1CC1CCC1", "1CC111C1", "1CCCCCC1", ".1CCCC1.", "..1111.."],
+  icoDash:   ["........", "..1111..", "D188881.", ".1899991", "D1999991", ".1999AA1", "D.11111.", "........"],
+};
+
+// ── 핵심 시스템: 웅덩이 색 흡수 ── 적마다 색이 있고, 처치 자리에 같은 색 웅덩이. 밟으면 게이지 충전,
+// need 이상인 색은 모든 스킬 피해에 효과가 붙음. 게이지는 서서히 줄어 계속 밟아야 유지. Unity: GooColorDef
+export const GOO = {
+  r: 9, max: 10, need: 5, decay: 0.12,        // 흡수 반경(도트) · 게이지 최대 · 발동 기준 · 초당 감소
+  splatGain: { bug: 1, beetle: 2 },           // 웅덩이 1개당 충전량(엘리트 = 전 색 +2)
+  spawn: { red: 1, blue: 1, yellow: 1 },      // 일반 적 색 비율
+  colors: {
+    red:    { name: "빨강", fx: "화상", pal: [3, 2],   burn: { dps: 3, t: 2 } },
+    blue:   { name: "파랑", fx: "둔화", pal: [5, 4],   slow: { k: 0.55, t: 1.2 } },
+    yellow: { name: "노랑", fx: "공속", pal: [17, 18], cdRate: 1.3 },
+    wild:   { name: "보라", fx: "전체", pal: [14, 15] },          // 엘리트: 흡수 시 모든 색 충전
+  },
+  sprite: { red: {}, blue: { 3: 5, 2: 4 }, yellow: { 3: 17, 2: 18 } },   // 벌레 색 교체(원본 = 빨강)
+};
+
+// 연출(쥬스) 튜닝값 — 모든 수치 여기 한 곳. on = 디버그 키(1~7)로 하나씩 끄고 켜기. Unity: FeelSettings + JuiceManager
+export const JUICE = {
+  spring: { k: 420, d: 16 },
+  dashStretch: 0.45, landSquash: 0.3, hopH: 2, hopRate: 11, gulp: 9,
+  ghostEvery: 2,
+  priority: { kill: 3, dash: 2, hit: 1 },                                    // 한 프레임에 몰리면 가장 높은 단계만 연출
+  hitstop:  { on: true, key: "1", name: "히트 스톱", hit: 0.04, dash: 0.08, kill: 0.1, max: 0.12, hitGap: 0.12, killGap: 0.3,   // 간격: 연사·연쇄 처치 때 계속 멈추지 않게
+              noStop: { glob: 1, crit: 1, acid: 1, pool: 1, burn: 1, chain: 1, aura: 1, spit: 1, split: 1, burnboom: 1 } },                    // 광역·지속 피해 처치는 스톱 없음(폭탄 렉 체감 방지)
+  flash:    { on: true, key: "2", name: "흰 번쩍임", dur: 0.06, color: 12, blinks: 2, blinkStep: 0.06, invRing: 13 },
+  knockback:{ on: true, key: "3", name: "넉백", dur: 0.1, px: { shot: 4, dash: 12, glob: 6, crit: 6, king: 10, chain: 6, split: 2, devour: 4, spit: 8, default: 4 } },
+  sound:    { on: true, key: "4", name: "효과음 피치·합치기", pitch: 0.08, merge: 0.05 },
+  shake:    { on: true, key: "5", name: "화면 흔들림", dash: [2, 0.1], kill: [3, 0.15], hurt: [4, 0.2], elite: [4, 0.25], big: [2, 0.12], dead: [5, 0.3], boss: [5, 0.45], bossSlam: [3, 0.2] },
+  debris:   { on: true, key: "6", name: "파편·숫자", n: [4, 6], size: 2, life: 0.3, speed: 70, merge: 0.35 },
+  killFx:   { on: true, key: "7", name: "쇼크웨이브·슬로", ring: 10, ringBig: 30, bossDie: { t: 0.8, k: 0.25 }, slow: { t: 0.3, k: 0.3 }, perfect: { t: 0.35, k: 0.3 }, multi: { t: 0.25, k: 0.3 } },
+};

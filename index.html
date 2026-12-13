@@ -539,6 +539,19 @@ const SKINS = {
 const SLIME_BASE = BG_PALETTE.length;                          // 슬라임 팔레트 시작 인덱스
 Object.values(SKINS).forEach((K, i) => { const b = SLIME_BASE + i * 3; K.idx = [b, b + 1, b + 2]; K.map = { 8: b, 9: b + 1, 10: b + 2 }; });
 const PALETTE = [...BG_PALETTE, ...Object.values(SKINS).flatMap(K => K.cols)];
+// 로비 숲 전용 색(코드 그림 캐시 전용, 스프라이트 팔레트와 별개): 방에서 멀수록 어둡게 → 방이 또렷이 보임
+const FOREST = {
+  depth: [   // 깊이별 나무 색 [외곽선, 몸통, 그늘, 하이라이트, 반짝]
+    ["#3b2d4f", "#55d27a", "#2fa79a", "#8ff0c0", "#fff7ec"],
+    ["#3b2d4f", "#2fa79a", "#23807a", "#55d27a", "#8ff0c0"],
+    ["#1b2838", "#23807a", "#1d5560", "#2fa79a", "#55d27a"],
+    ["#1b2838", "#1d5560", "#163746", "#23807a", "#2fa79a"],
+  ],
+  floor: "#163746", grassShade: "#97dd6a", grassTuft: "#55d27a", edgeShade: "#7cc85e",
+  bark: ["#3b2d4f", "#8a3f6b", "#b25d86"], wood: ["#5a2f3a", "#b8734a", "#e6a36a", "#ffd97a"],
+};
+// 붉은 공격 범위 색(바닥 예고)
+const DANGER = { fill: "#ff2a4a", edge: "#ff5a6e", hot: "#fff7ec", dark: "#8a1030" };
 // 로비: 무한 확장 없는 작은 네모 숲 공간(도트). 오브젝트는 E키(모바일 버튼)로 상호작용
 const LOBBY = {
   w: 256, h: 192, spawn: { x: 128, y: 156 },
@@ -851,7 +864,7 @@ const JUICE = {
   killFx:   { on: true, key: "7", name: "쇼크웨이브·슬로", ring: 10, ringBig: 30, bossDie: { t: 0.8, k: 0.25 }, slow: { t: 0.3, k: 0.3 }, perfect: { t: 0.35, k: 0.3 }, multi: { t: 0.25, k: 0.3 } },
 };
 
-return { get CFG() { return CFG; }, get DIFFS() { return DIFFS; }, get SKINS() { return SKINS; }, get SLIME_BASE() { return SLIME_BASE; }, get PALETTE() { return PALETTE; }, get LOBBY() { return LOBBY; }, get META() { return META; }, get STAGES() { return STAGES; }, get ENEMIES() { return ENEMIES; }, get SLOT_N() { return SLOT_N; }, get SKILL_COST() { return SKILL_COST; }, get SKILLS() { return SKILLS; }, get CARDS() { return CARDS; }, get SPRITES() { return SPRITES; }, get GOO() { return GOO; }, get JUICE() { return JUICE; } };
+return { get CFG() { return CFG; }, get DIFFS() { return DIFFS; }, get SKINS() { return SKINS; }, get SLIME_BASE() { return SLIME_BASE; }, get PALETTE() { return PALETTE; }, get FOREST() { return FOREST; }, get DANGER() { return DANGER; }, get LOBBY() { return LOBBY; }, get META() { return META; }, get STAGES() { return STAGES; }, get ENEMIES() { return ENEMIES; }, get SLOT_N() { return SLOT_N; }, get SKILL_COST() { return SKILL_COST; }, get SKILLS() { return SKILLS; }, get CARDS() { return CARDS; }, get SPRITES() { return SPRITES; }, get GOO() { return GOO; }, get JUICE() { return JUICE; } };
 })();
 __M.atlas = (() => {
 // 그리드/플레이스홀더 → 런타임 아틀라스. 팔레트 밖 색은 생성 단계에서 차단.
@@ -1987,7 +2000,7 @@ return { get tileKey() { return tileKey; }, get createGame() { return createGame
 })();
 __M.render = (() => {
 // 렌더 어댑터: core 상태는 읽기만. 카메라·연출(스프링·파티클·흔들림·체력바)은 시각 전용 상태. Unity: Camera + SpriteRenderer + FeelController
-const { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, SKILLS: SK0 } = __M.data;
+const { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, FOREST, DANGER, SKILLS: SK0 } = __M.data;
 const SK = { devour: SK0.devour.base };
 
 const T = CFG.tile, J = JUICE, SP = J.spring;
@@ -2030,43 +2043,111 @@ function buildGround(cx, cy) {
 }
 // ── 로비: 정적인 숲 바닥·테두리 나무는 한 번만 그려 캐시(뒤 레이어 / 앞 레이어) ──
 const LM = 230;                                                    // 방 바깥 숲 여백(도트): 세로 폰(화면 437도트)에서도 위아래가 숲으로 꽉 차게
-function gCircle(g, x, y, r, c, ry = 1) { g.fillStyle = PALETTE[c]; const h = Math.round(r * ry);
+const hex = c => typeof c === "string" ? c : PALETTE[c];
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function gCircle(g, x, y, r, c, ry = 1) { g.fillStyle = hex(c); const h = Math.round(r * ry);
   for (let dy = -h; dy <= h; dy++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (dy / (h + 0.5)) ** 2))); g.fillRect(Math.round(x - w), Math.round(y + dy), w * 2 + 1, 1); } }
-function gTree(g, x, y, k = 1) {                                     // 숲 나무: 그림자 → 줄기 → 수관(외곽선·그늘·하이라이트)
-  gCircle(g, x + 1, y + 1, 8 * k, 11, 0.35);
-  g.fillStyle = PALETTE[1]; g.fillRect(x - 3, y - 8 * k, 6, 9 * k);
-  g.fillStyle = PALETTE[2]; g.fillRect(x - 2, y - 8 * k, 4, 8 * k);
-  const cy = y - 14 * k, r = 10 * k;
-  gCircle(g, x, cy, r + 1, 1, 0.9); gCircle(g, x, cy, r, 10, 0.9); gCircle(g, x - 1, cy - 2, r - 2, 9, 0.85); gCircle(g, x - 4 * k, cy - 5 * k, 3 * k, 8, 0.9);
-}
+// 숲 = 나무 도장 반복이 아니라 하나의 수관(樹冠) 덩어리. 보로노이(Worley) 칸 = 잎 뭉치:
+// 칸마다 크기 제각각 · 왼쪽 위 빛/오른쪽 아래 그늘 · 칸 경계 = 어두운 틈. 방에서 멀수록 어두워져(깊이 4단 + 디더) 방이 또렷하게 보임.
+// 방 가장자리는 뭉치 중심이 안으로 둥글게 튀어나와 자연스러운 숲 가장자리. 아래쪽 숲은 앞 레이어(슬라임보다 앞)
 function buildLobby(L) {
-  const W = L.w + LM * 2, H = L.h + LM * 2, mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
+  const W = L.w + LM * 2, H = L.h + LM * 2, ox = LM, oy = LM, mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
   const back = mk(), front = mk(), g = back.getContext("2d"), f = front.getContext("2d");
-  g.fillStyle = PALETTE[10]; g.fillRect(0, 0, W, H);                // 숲 바닥(짙은 청록)
-  for (let i = 0; i < 900; i++) { const x = hash(i, 1) * W | 0, y = hash(i, 2) * H | 0; g.fillStyle = PALETTE[hash(i, 3) > 0.5 ? 9 : 4]; g.fillRect(x, y, 1, 1); }
-  // 방 안 잔디 + 둥근 모서리 + 테두리 턱
-  const ox = LM, oy = LM;
-  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
-    const cx = Math.min(x, L.w - 1 - x), cy = Math.min(y, L.h - 1 - y); if (cx + cy < 6 && Math.hypot(6 - cx, 6 - cy) > 6) continue;
-    const h = hash(x + 999, y + 77); g.fillStyle = PALETTE[h < 0.03 ? 9 : h > 0.995 ? 12 : 8]; g.fillRect(ox + x, oy + y, 1, 1);
+  const D = FOREST.depth.map(r => r.map(rgbOf)), FL = rgbOf(FOREST.floor);
+  const G = 15, pts = (cx, cy) => { const j = hash(cx * 7 + 3, cy * 13 + 1); return [cx * G + 2 + hash(cx, cy + 50) * (G - 4), cy * G + 2 + hash(cx + 90, cy) * (G - 4), 0.7 + j * 0.55]; };
+  const roomD = (x, y) => { const dx = Math.max(-x, x - L.w, 0), dy = Math.max(-y, y - L.h, 0);   // 방 밖 거리(+), 안쪽은 가장자리까지 거리(-)
+    return dx || dy ? Math.hypot(dx, dy) : -Math.min(x, L.w - x, y, L.h - y); };
+  const mask = new Uint8Array(W * H), bi = g.createImageData(W, H), fi = f.createImageData(W, H);
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    const x = X - ox, y = Y - oy, d = roomD(x, y);
+    if (d < -14) continue;
+    const cx = Math.floor(X / G), cy = Math.floor(Y / G);
+    let bx = 0, by = 0, bs = 0, n = 2, gap = 9;                                  // 겹친 둥근 잎 뭉치 중 가장 앞(중심 y 큰 것)
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const [px0, py0, sc] = pts(cx + i, cy + j), rr = G * 0.78 * sc, dd = Math.hypot((X - px0) * 0.95, (Y - py0) * 1.08) / rr;
+      if (dd < 1 && (bs === 0 || py0 > by)) { bx = px0; by = py0; bs = sc; n = dd; }
+      gap = Math.min(gap, dd);
+    }
+    const cd = roomD(bx - ox, by - oy), edge = d + (1 - Math.min(1, n)) * 10 * bs - 3;
+    if (!bs) { if (d > 2) { mask[Y * W + X] = 1; const o = (Y * W + X) * 4, im = y > L.h - 12 ? fi : bi; im.data[o] = FL[0]; im.data[o + 1] = FL[1]; im.data[o + 2] = FL[2]; im.data[o + 3] = 255; } continue; }
+    if (cd < -2 || edge < 0) continue;
+    mask[Y * W + X] = 1;
+    const k = Math.min(3, Math.max(0, Math.floor((cd + hash(X, Y) * 10 - 4) / 26)));   // 깊이 단계(디더 경계)
+    const P = D[k], lx = (X - bx) / (G * 0.78 * bs), ly = (Y - by) / (G * 0.78 * bs), lit = -(lx * 0.7 + ly);
+    let c;
+    if (n > 0.9 || edge < 1.2) c = k < 2 && edge >= 1.2 ? D[Math.min(3, k + 1)][2] : P[0];   // 뭉치 테두리(뒤 뭉치와 구분)
+    else if (lit > 0.5 && n < 0.72) c = lit > 0.8 && hash(X, Y + 7) > 0.5 ? P[4] : P[3];
+    else if (lit > 0.25 && (X + Y) & 1 && n < 0.8) c = P[3];                      // 빛 디더
+    else if (lit < -0.4 || n > 0.8) c = P[2];
+    else if (lit < -0.15 && (X + Y) & 1) c = P[2];
+    else c = P[1];
+    const im = y > L.h - 12 ? fi : bi, o = (Y * W + X) * 4;
+    im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255;
   }
-  g.fillStyle = PALETTE[9]; g.fillRect(ox + 4, oy + L.h, L.w - 8, 2);
+  // 방 바닥(잔디) + 숲 그늘(수관 아래 오른쪽·아래로 드리움)
+  const gr = [PALETTE[8], FOREST.grassShade, FOREST.edgeShade].map(rgbOf);
+  for (let y = -2; y < L.h + 2; y++) for (let x = -2; x < L.w + 2; x++) {
+    const X = x + ox, Y = y + oy, o = (Y * W + X) * 4; if (mask[Y * W + X]) continue;
+    let sh = 0; for (let t = 1; t <= 5; t++) if (mask[(Y - t) * W + X - (t >> 1)]) { sh = t <= 3 ? 2 : (X + Y) & 1 ? 2 : 1; break; }
+    const nn = noise(x / 22, y / 22) * 0.7 + noise(x / 7 + 30, y / 7) * 0.3;
+    const c = sh === 2 ? gr[2] : sh || (nn > 0.62 && (x + y) & 1) || nn > 0.7 ? gr[1] : gr[0];
+    bi.data[o] = c[0]; bi.data[o + 1] = c[1]; bi.data[o + 2] = c[2]; bi.data[o + 3] = 255;
+  }
+  for (let i = 0; i < bi.data.length; i += 4) if (!bi.data[i + 3]) { bi.data[i] = FL[0]; bi.data[i + 1] = FL[1]; bi.data[i + 2] = FL[2]; bi.data[i + 3] = 255; }
+  g.putImageData(bi, 0, 0); f.putImageData(fi, 0, 0);
+  // 잔디 포기(ㅅ 모양)
+  for (let i = 0; i < 70; i++) { const x = ox + 6 + hash(i, 41) * (L.w - 12) | 0, y = oy + 6 + hash(i, 42) * (L.h - 12) | 0; if (mask[y * W + x]) continue;
+    g.fillStyle = FOREST.grassTuft; g.fillRect(x, y, 1, 1); g.fillRect(x - 1, y - 1, 1, 1); g.fillRect(x + 1, y - 1, 1, 1); g.fillRect(x + 2, y - 2, 1, 1); }
+  // 위쪽 숲 가장자리 줄기(수관 아래로 드러난 나무 기둥)
+  for (let x = 10; x < L.w - 8; x += 20 + (hash(x, 5) * 10 | 0)) {
+    const X = ox + x; let Y = oy + 30; while (Y > oy - 20 && !mask[Y * W + X]) Y--; if (!mask[Y * W + X] || Y < oy - 8) continue;
+    g.fillStyle = FOREST.bark[0]; g.fillRect(X - 3, Y - 1, 7, 6); g.fillStyle = FOREST.bark[1]; g.fillRect(X - 2, Y - 1, 5, 5); g.fillStyle = FOREST.bark[2]; g.fillRect(X - 2, Y - 1, 1, 4);
+    g.fillStyle = FOREST.edgeShade; g.fillRect(X - 2, Y + 5, 6, 1);
+  }
   // 워프 게이트로 가는 흙길(징검돌)
-  for (let y = L.spawn.y - 8, i = 0; y > 66; y -= 12, i++) { const x = L.w / 2 + Math.round(Math.sin(i * 1.3) * 6); gCircle(g, ox + x, oy + y, 5, 15, 0.55); gCircle(g, ox + x, oy + y - 1, 4, 7, 0.5); g.fillStyle = PALETTE[12]; g.fillRect(ox + x - 2, oy + y - 2, 2, 1); }
-  // 꽃·버섯 장식
-  for (let i = 0; i < 26; i++) { const x = ox + 10 + hash(i, 9) * (L.w - 20), y = oy + 10 + hash(i, 10) * (L.h - 20);
-    if (Math.abs(x - ox - L.w / 2) < 20) continue;
-    if (i % 3) { g.fillStyle = PALETTE[[3, 12, 5, 7][i % 4]]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.fillStyle = PALETTE[7]; g.fillRect(x, y, 1, 1); }
-    else { g.fillStyle = PALETTE[1]; g.fillRect(x - 2, y - 3, 5, 3); g.fillStyle = PALETTE[3]; g.fillRect(x - 1, y - 3, 3, 2); g.fillStyle = PALETTE[12]; g.fillRect(x, y - 3, 1, 1); g.fillRect(x - 1, y, 3, 2); } }
-  // 테두리 숲(여러 겹): 아래쪽 줄은 앞 레이어(슬라임보다 앞)
-  const trees = [];
-  const RW = Math.ceil((LM + 30) / 15);                                // 숲 줄 수: 여백 끝까지(화면 밖 빈 바닥 없음)
-  for (let x = -LM + 6; x < L.w + LM; x += 13) for (let row = 0; row < RW; row++) { trees.push([x + hash(x, row) * 6, -6 - row * 15 + hash(row, x) * 4]); trees.push([x + hash(x, row + 9) * 6, L.h + 22 + row * 15]); }
-  for (let y = -10; y < L.h + 20; y += 13) for (let row = 0; row < RW; row++) { trees.push([-8 - row * 15 + hash(y, row) * 4, y + hash(row, y) * 6]); trees.push([L.w + 8 + row * 15, y + hash(row + 9, y) * 6]); }
-  trees.sort((a, b) => a[1] - b[1]).forEach(([x, y]) => gTree(y > L.h ? f : g, Math.round(ox + x), Math.round(oy + y), 1 + (hash(x | 0, y | 0) > 0.7 ? 0.25 : 0)));
+  for (let y = L.spawn.y - 8, i = 0; y > 66; y -= 12, i++) { const x = L.w / 2 + Math.round(Math.sin(i * 1.3) * 6); gCircle(g, ox + x, oy + y + 1, 5, 15, 0.55); gCircle(g, ox + x, oy + y, 5, 15, 0.55); gCircle(g, ox + x, oy + y - 1, 4, 7, 0.5); g.fillStyle = PALETTE[12]; g.fillRect(ox + x - 2, oy + y - 2, 2, 1); }
+  // 꽃·버섯·덤불·돌 장식(숲 가장자리 쪽에 더 모임)
+  for (let i = 0; i < 40; i++) { const x = ox + 8 + hash(i, 9) * (L.w - 16), y = oy + 10 + hash(i, 10) * (L.h - 18), X = x | 0, Y = y | 0;
+    if (Math.abs(x - ox - L.w / 2) < 20 || mask[Y * W + X] || mask[(Y + 3) * W + X]) continue;
+    const near = -roomD(x - ox, y - oy) < 30;
+    if (i % 5 === 0 && near) { gCircle(g, x + 1, y + 1, 6, FOREST.depth[0][2], 0.6); gCircle(g, x, y, 6, FOREST.depth[0][0], 0.6); gCircle(g, x, y - 1, 5, FOREST.depth[0][1], 0.55); gCircle(g, x - 2, y - 2, 2, FOREST.depth[0][3], 0.7);   // 덤불
+      g.fillStyle = PALETTE[3]; g.fillRect(x + 2, y - 2, 1, 1); g.fillRect(x - 3, y, 1, 1); }
+    else if (i % 5 === 1) { g.fillStyle = PALETTE[1]; g.fillRect(x - 3, y - 1, 6, 3); g.fillStyle = PALETTE[15]; g.fillRect(x - 2, y - 1, 4, 2); g.fillStyle = PALETTE[13]; g.fillRect(x - 2, y - 1, 2, 1); }   // 돌
+    else if (i % 5 === 2) { g.fillStyle = PALETTE[1]; g.fillRect(x - 2, y - 3, 5, 3); g.fillStyle = PALETTE[3]; g.fillRect(x - 1, y - 3, 3, 2); g.fillStyle = PALETTE[12]; g.fillRect(x, y - 3, 1, 1); g.fillRect(x - 1, y, 3, 2); }   // 버섯
+    else { g.fillStyle = PALETTE[[3, 12, 5, 7][i % 4]]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.fillStyle = PALETTE[7]; g.fillRect(x, y, 1, 1); } }
   return { back, front };
 }
-
+// 옷장 나무: 뿌리 뻗은 굵은 고목 줄기에 두짝 옷장 문 + 잎 뭉치 수관 (한 번 그려 캐시, 흔들리는 모자·목도리만 매 프레임)
+let wardC = null;
+function buildWardrobe() {
+  const c = document.createElement("canvas"); c.width = 72; c.height = 84; const g = c.getContext("2d"), X = 36, Y = 76, B = FOREST.bark, Wd = FOREST.wood, P = FOREST.depth[0];
+  const R = (x, y, w, h, col) => { g.fillStyle = hex(col); g.fillRect(x, y, w, h); };
+  gCircle(g, X + 2, Y + 2, 22, "#7cc85e", 0.3);                                                     // 그림자
+  // 뿌리
+  [[-15, 2, 10], [10, 2, 9], [-6, 4, 6], [5, 4, 5]].forEach(([dx, dy, w]) => { R(X + dx - 1, Y + dy - 3, w + 2, 4, B[0]); R(X + dx, Y + dy - 3, w, 2, B[1]); R(X + dx, Y + dy - 3, w >> 1, 1, B[2]); });
+  // 줄기(아래로 넓어짐)
+  for (let y = Y - 40; y < Y; y++) { const t = (y - (Y - 40)) / 40, w = Math.round(11 + t * t * 6);
+    R(X - w - 1, y, w * 2 + 2, 1, B[0]); R(X - w, y, w * 2, 1, B[1]); R(X - w, y, 3, 1, B[2]); R(X + w - 3, y, 3, 1, "#6a2f58");
+    if (hash(y, 3) > 0.8) R(X - w + 4 + (hash(y, 4) * 4 | 0), y, 2, 1, B[0]); }                          // 나무결
+  // 옷장(문틀 → 두짝 문 → 판넬 → 손잡이 → 위 간판 옷걸이)
+  const dx = X - 9, dy = Y - 30;
+  R(dx - 2, dy - 2, 22, 30, B[0]); R(dx - 1, dy - 1, 20, 28, Wd[0]);
+  R(dx, dy, 9, 26, Wd[1]); R(dx + 9, dy, 9, 26, Wd[1]); R(dx + 8, dy, 2, 26, Wd[0]);
+  R(dx, dy, 8, 1, Wd[2]); R(dx + 10, dy, 8, 1, Wd[2]); R(dx, dy, 1, 26, Wd[2]); R(dx + 10, dy, 1, 26, Wd[2]);
+  [[dx + 2, dy + 3], [dx + 12, dy + 3], [dx + 2, dy + 15], [dx + 12, dy + 15]].forEach(([x, y]) => { R(x, y, 5, 9, Wd[0]); R(x + 1, y + 1, 4, 8, Wd[2]); R(x + 1, y + 1, 3, 7, Wd[1]); });
+  R(dx + 6, dy + 12, 2, 2, Wd[3]); R(dx + 11, dy + 12, 2, 2, Wd[3]); R(dx + 6, dy + 12, 1, 1, "#fff7ec"); R(dx + 11, dy + 12, 1, 1, "#fff7ec");
+  R(dx - 1, dy + 26, 20, 2, Wd[0]);                                                                     // 문턱
+  R(X - 4, dy - 7, 9, 5, B[0]); R(X - 3, dy - 6, 7, 3, Wd[3]); R(X - 1, dy - 6, 3, 1, Wd[0]); R(X - 2, dy - 5, 5, 1, Wd[0]);   // 옷걸이 간판
+  // 수관: 잎 뭉치 7개(외곽선 → 그늘 → 몸통 → 빛)
+  const cl = [[0, -60, 16], [-17, -53, 12], [17, -53, 12], [-9, -68, 11], [10, -67, 11], [-24, -45, 8], [24, -45, 8], [0, -48, 12]];
+  cl.forEach(([cx, cy, r]) => gCircle(g, X + cx, Y + cy, r + 1, P[0], 0.85));
+  cl.forEach(([cx, cy, r]) => { gCircle(g, X + cx, Y + cy, r, P[2], 0.85); gCircle(g, X + cx - 1, Y + cy - 2, r - 2, P[1], 0.8); });
+  cl.forEach(([cx, cy, r]) => { gCircle(g, X + cx - r * 0.35, Y + cy - r * 0.45, r * 0.38, P[3], 0.8); R(X + cx - (r * 0.5 | 0), Y + cy - (r * 0.6 | 0), 2, 1, P[4]); });
+  [[-12, -50], [8, -58], [18, -48], [-4, -66], [-20, -44]].forEach(([x, y]) => { R(X + x, Y + y, 3, 3, PALETTE[1]); R(X + x, Y + y, 2, 2, PALETTE[3]); R(X + x, Y + y, 1, 1, "#fff7ec"); });   // 열매
+  // 오른쪽 가지
+  R(X + 10, Y - 42, 14, 3, B[0]); R(X + 10, Y - 41, 13, 1, B[1]);
+  c._x = X; c._y = Y; return c;
+}
 const NOJ = { shake: () => ({ x: 0, y: 0 }), flash: () => false, hidden: () => false, blinking: () => false };
 function createRenderer(ctx, atlas, hooks = {}) {
   const R = atlas.rects, img = atlas.canvas;
@@ -2106,16 +2187,13 @@ function createRenderer(ctx, atlas, hooks = {}) {
   let lobbyC = null;
   // 옷장 나무: 큰 나무 줄기에 옷장 문 · 가지에 걸린 모자
   function drawWardrobe(o, t) {
-    const x = o.x, y = o.y;
-    disc(x + 1, y + 2, 18, 11, 11, 0.3);
-    px(x - 10, y - 26, 1, 20, 28); px(x - 9, y - 26, 2, 18, 27);
-    px(x - 7, y - 22, 1, 14, 19); px(x - 6, y - 21, 14, 12, 17); px(x - 6, y - 21, 13, 12, 1); px(x, y - 21, 1, 1, 17);   // 옷장 문
-    px(x - 2, y - 13, 7); px(x + 1, y - 13, 7);                                                                            // 손잡이
-    const sway = Math.round(Math.sin(t * 1.5));
-    disc(x, y - 40, 23, 1, 1, 0.72); disc(x, y - 40, 22, 10, 10, 0.7); disc(x - 2, y - 43, 19, 9, 9, 0.66); disc(x - 7, y - 46, 6, 16, 16, 0.8);
-    px(x + 12, y - 30, 1, 10, 2); px(x + 18 + sway, y - 29, 1, 1, 4);                                                    // 가지 + 옷걸이 줄
-    px(x + 15 + sway, y - 25, 1, 7, 4); px(x + 16 + sway, y - 24, 3, 5, 2); px(x + 16 + sway, y - 22, 12, 5, 1);        // 걸린 모자
-    px(x - 18, y - 30, 3); px(x - 17, y - 29, 3); px(x + 6, y - 50, 3); px(x - 4, y - 34, 16);                           // 열매·반짝
+    if (!wardC) wardC = buildWardrobe();
+    ctx.drawImage(wardC, Math.round(o.x - ox) - wardC._x, Math.round(o.y - oy) - wardC._y);
+    const x = o.x, y = o.y, sw = Math.round(Math.sin(t * 1.6) * 1.2);
+    px(x + 20, y - 39, 1, 1, 4 + (sw > 0 ? 1 : 0));                                                            // 끈
+    px(x + 16 + sw, y - 35, 1, 9, 4); px(x + 17 + sw, y - 34, 3, 7, 2); px(x + 17 + sw, y - 34, 12, 7, 1); px(x + 15 + sw, y - 32, 1, 11, 2); px(x + 16 + sw, y - 32, 3, 9, 1);   // 걸린 모자
+    px(x - 22, y - 42, 1, 4, 1); for (let i = 0; i < 9; i++) px(x - 22 + Math.round(Math.sin(t * 2 + i * 0.5) * (i / 9) * 1.5), y - 41 + i, i % 3 ? 5 : 12, 3, 1);   // 목도리
+    if (((t * 2) | 0) % 5 === 0) px(x - 8 + ((t * 7) % 16), y - 26, 12);                                    // 문 반짝
   }
   // 워프 게이트: 무너진 폐허 속 이끼 낀 아치 + 파랑·남색이 일렁이는 포털
   function drawGate(o, t, frame) {
@@ -2458,24 +2536,71 @@ function createRenderer(ctx, atlas, hooks = {}) {
     for (const q of s.epools) if (q.tele > 0) Z.push({ at: q.at ?? 0, k: 1 - q.tele / q.max, circ: [q.x, q.y, q.r] });
     if (!Z.length) return;
     Z.sort((a, b) => a.at - b.at);
-    for (const z of Z) z.k = Math.max(0, Math.min(1, z.k));
-    ctx.save(); ctx.fillStyle = PALETTE[3]; ctx.strokeStyle = PALETTE[3]; ctx.lineWidth = 1;
+    const T = s.t || 0;
+    ctx.save();
     for (const z of Z) {
-      if (z.path) {
-        const [x, y, dx, dy, len, w] = z.path, L = Math.round(len), W = Math.max(3, Math.round(w));
-        ctx.setTransform(1, 0, 0, 1, Math.round(x - ox), Math.round(y - oy)); ctx.rotate(Math.atan2(dy, dx));
-        ctx.globalAlpha = 0.22; ctx.fillRect(0, -W / 2, L, W);
-        ctx.globalAlpha = 0.45; ctx.fillRect(0, -W / 2, Math.round(L * z.k), W);
-        ctx.globalAlpha = 0.95; ctx.fillRect(0, -W / 2, L, 1); ctx.fillRect(0, W / 2 - 1, L, 1); ctx.fillRect(L - 2, -W / 2, 2, W);
-      } else {
-        const [x, y, r] = z.circ;
-        ctx.setTransform(1, 0, 0, 1, Math.round(x - ox), Math.round(y - oy));
-        if (!z.thin) { ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.ellipse(0, 0, Math.max(1, r * z.k), Math.max(1, r * 0.7 * z.k), 0, 0, Math.PI * 2); ctx.fill(); }
-        ctx.globalAlpha = 0.95; ctx.beginPath(); ctx.ellipse(0, 0, r - 0.5, r * 0.7 - 0.5, 0, 0, Math.PI * 2); ctx.stroke();
-      }
+      z.k = Math.max(0, Math.min(1, z.k));
+      const fade = Math.min(1, z.k * 8), hot = z.k > 0.72 && ((T * 14) | 0) % 2;           // 막바지 = 테두리 흰색 깜빡
+      if (z.path) zPath(z, fade, hot, T); else zCirc(z, fade, hot, T);
     }
-    ctx.restore();
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  // 줄무늬 패턴(사선 경고 줄무늬): 한 번 만들어 재사용
+  let stripe = null;
+  const stripePat = () => { if (!stripe) { const c = document.createElement("canvas"); c.width = c.height = 6; const g = c.getContext("2d");
+    g.fillStyle = DANGER.fill; for (let i = 0; i < 6; i++) { g.fillRect(i, (6 - i) % 6, 1, 1); g.fillRect(i, (7 - i) % 6, 1, 1); } stripe = ctx.createPattern(c, "repeat"); } return stripe; };
+  // 원(착지·폭발·내려찍기·독 장판): 도트 타원 줄 단위. 옅은 바탕 → 흐르는 사선 → 가운데서 차오르는 진한 원 → 차오름 앞선 밝은 테 → 바깥 도트 테두리 + 십자 조준
+  function zCirc(z, fade, hot, T) {
+    const [wx, wy, r0] = z.circ, R0 = Math.max(3, Math.round(r0)), H = Math.max(2, Math.round(R0 * 0.7)), cx = Math.round(wx - ox), cy = Math.round(wy - oy);
+    const row = (dy, rr, hh) => Math.round(rr * Math.sqrt(Math.max(0, 1 - (dy / (hh + 0.5)) ** 2)));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!z.thin) {
+      ctx.globalAlpha = 0.24 * fade; ctx.fillStyle = DANGER.fill;
+      for (let dy = -H; dy <= H; dy++) { const w = row(dy, R0, H); ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
+      ctx.globalAlpha = 0.32 * fade; ctx.fillStyle = stripePat(); const sh = (T * 10 | 0) % 6;
+      ctx.save(); ctx.translate(sh, 0); for (let dy = -H; dy <= H; dy++) { const w = row(dy, R0, H); ctx.fillRect(cx - w - sh, cy + dy, w * 2 + 1, 1); } ctx.restore();
+      const r = Math.max(1, Math.round(R0 * z.k)), h = Math.max(1, Math.round(H * z.k));
+      ctx.globalAlpha = (0.35 + z.k * 0.3) * fade; ctx.fillStyle = DANGER.fill;
+      for (let dy = -h; dy <= h; dy++) { const w = row(dy, r, h); ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
+      ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = DANGER.edge; dotRing(cx, cy, r, h, 1);   // 차오르는 앞선
+    }
+    ctx.fillStyle = DANGER.dark; ctx.globalAlpha = 0.75 * fade; dotRing(cx, cy, R0 + 1, H + 1, z.thin ? 2 : 1);   // 바깥 어두운 테(모래·풀 위에서도 또렷)
+    ctx.globalAlpha = fade; ctx.fillStyle = hot ? DANGER.hot : DANGER.fill; dotRing(cx, cy, R0, H, z.thin ? 2 : 1);
+    if (!z.thin) { ctx.globalAlpha = fade; ctx.fillStyle = hot ? DANGER.hot : DANGER.edge; ctx.fillRect(cx - 2, cy, 5, 1); ctx.fillRect(cx, cy - 1, 1, 3); }
+  }
+  // 도트 타원 테두리(빈틈 없는 1px 외곽선). step 2 = 점선
+  function dotRing(cx, cy, r, h, step) {
+    const W = dy => Math.abs(dy) > h ? -1 : Math.round(r * Math.sqrt(Math.max(0, 1 - (dy / (h + 0.5)) ** 2)));
+    for (let dy = -h; dy <= h; dy++) {
+      if (step > 1 && (dy + h) % 2) continue;
+      const w = W(dy), wn = W(dy + (dy < 0 ? -1 : 1)), n = Math.max(1, w - wn);   // 바깥쪽 이웃 줄과 이어지게
+      if (Math.abs(dy) === h) { ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1); continue; }
+      ctx.fillRect(cx - w, cy + dy, n, 1); ctx.fillRect(cx + w - n + 1, cy + dy, n, 1);
+    }
+  }
+  // 직선(돌진·조준): 옅은 띠 + 시전자에서 끝까지 차오름 + 방향으로 흐르는 쐐기(›) + 끝 화살촉 + 도트 가장자리
+  function zPath(z, fade, hot, T) {
+    const [wx, wy, dx, dy, len, w] = z.path, L = Math.max(6, Math.round(len)), Wd = Math.max(3, Math.round(w)), hw = Wd >> 1;
+    const a = Math.atan2(dy, dx), c = Math.cos(a), sn = Math.sin(a), X0 = wx - ox, Y0 = wy - oy;
+    const P = (u, v, col, al) => { ctx.globalAlpha = al * fade; ctx.fillStyle = col; ctx.fillRect(Math.round(X0 + c * u - sn * v), Math.round(Y0 + sn * u + c * v), 1, 1); };
+    // 띠 바탕·차오름(회전 사각형, 반투명이라 가장자리 번짐은 아래 도트 테두리가 덮음)
+    ctx.setTransform(1, 0, 0, 1, Math.round(X0), Math.round(Y0)); ctx.rotate(a);
+    ctx.globalAlpha = 0.24 * fade; ctx.fillStyle = DANGER.fill; ctx.fillRect(0, -hw, L, Wd);
+    ctx.globalAlpha = (0.35 + z.k * 0.3) * fade; ctx.fillStyle = DANGER.fill; ctx.fillRect(0, -hw, Math.round(L * z.k), Wd);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const thin = Wd <= 4, edgeC = hot ? DANGER.hot : DANGER.fill;
+    if (!thin) for (let u = 0; u <= L; u++) { P(u, -hw - 1, DANGER.dark, 0.75); P(u, hw + 1, DANGER.dark, 0.75); P(u, -hw, edgeC, 1); P(u, hw, edgeC, 1); }
+    else for (let u = 0; u <= L; u++) { P(u, -1, DANGER.dark, 0.5); P(u, 1, DANGER.dark, 0.5); P(u, 0, DANGER.fill, 0.7); }
+    // 흐르는 쐐기: 간격 9도트, 시간에 따라 앞으로. 차오른 구간은 밝게
+    const gap = thin ? 6 : 9, off = (T * (thin ? 30 : 22)) % gap, ch = thin ? 1 : Math.min(hw - 1, 4);
+    for (let u = off; u < L - 4; u += gap) {
+      const al = u < L * z.k ? 1 : 0.65, col = DANGER.hot;
+      if (thin) { P(u, 0, col, al); P(u + 1, 0, col, al); continue; }
+      for (let v = -ch; v <= ch; v++) { P(u - Math.abs(v), v, col, al); P(u - Math.abs(v) - 1, v, col, al * 0.6); }
+    }
+    // 끝 화살촉
+    const ah = thin ? 3 : hw + 2;
+    for (let v = -ah; v <= ah; v++) for (let u = 0; u <= ah - Math.abs(v); u++) P(L - 2 + u, v, u === ah - Math.abs(v) ? edgeC : DANGER.fill, u === ah - Math.abs(v) ? 1 : 0.55);
   }
   // 예고 표시: 원거리 = 조준 점선(짧게) · 돌격 = 돌격 경로 점선 · 도둑 = 웅덩이에서 빨려 드는 방울
   function teleMark(e, K, frame) {
