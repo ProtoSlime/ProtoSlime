@@ -1,7 +1,7 @@
 // 단일 파일 빌드: dev.html + js/*.js(ES 모듈) → index.html 한 장 (GitHub Pages·폴더 구조가 깨져도 동작)
 // 사용: node tools/build.mjs   (의존성 없음)
 import { readFileSync, writeFileSync } from "node:fs";
-const ORDER = ["data", "atlas", "pixelui", "core", "render", "input", "sfx", "juice", "meta", "main"];
+const ORDER = ["data", "atlas", "pixelui", "core", "render", "input", "sfx", "juice", "meta", "i18n", "main"];
 const mods = ORDER.map(name => {
   let src = readFileSync(`js/${name}.js`, "utf8"), names = [];
   src = src.replace(/^import \* as (\w+) from "\.\/(\w+)\.js";$/gm, (_, a, m) => `const ${a} = __M.${m};`)

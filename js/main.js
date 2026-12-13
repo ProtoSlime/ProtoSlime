@@ -8,6 +8,7 @@ import { createInput } from "./input.js";
 import { installPixelUI, blobURL } from "./pixelui.js";
 import * as sfx from "./sfx.js";
 import { createJuice } from "./juice.js";
+import { installI18n, setLang, getLang, LANGS, tr } from "./i18n.js";
 
 const $ = id => document.getElementById(id), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const cv = $("cv"), stage = $("stage"), fx = $("fx"), ov = $("ov"), ctx = cv.getContext("2d", { alpha: false });   // 불투명 캔버스 = 합성 가벼움(60프레임 안정화)
@@ -89,7 +90,7 @@ function icon(id, k = 4) {
   return blobURL(c);
 }
 const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "uiClose", "uiSound", "uiMute", "uiKey", "uiPhone",
-  "heartT", "mana", "icoSpd", "icoAtk", "uiArrow", "phoneV", "phoneH", "slimeUp", "uiPause", "icoCd", ...Object.keys(HATS).map(k => "hat_" + k), "drop@red", "drop@blue", "drop@yellow", "drop@wild",
+  "heartT", "mana", "uiGlobe", "icoSpd", "icoAtk", "uiArrow", "phoneV", "phoneH", "slimeUp", "uiPause", "icoCd", ...Object.keys(HATS).map(k => "hat_" + k), "drop@red", "drop@blue", "drop@yellow", "drop@wild",
   ...Object.values(SKILLS).map(k => k.icon), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)].map(id => [id, icon(id)]));
 const trophyIco = (a, b, got) => {                                     // 슬라임 모양 트로피(픽셀, 팔레트 색)
   const G = ["..1111..", ".1aabb1.", "1abbbbb1", "1b1bb1b1", "1bbbbbb1", ".111111.", "..1771..", "...77...", "..1771..", ".111111."];
@@ -103,7 +104,7 @@ const css = document.documentElement.style;
   css.setProperty("--dith", d("#7a64a8")); css.setProperty("--dithInk", d("#3b2d4f")); }   // 반투명 대신 체크무늬(도트) 어둡게
 css.setProperty("--heart", `url(${ICO.heart})`); css.setProperty("--heartE", `url(${ICO.heartE})`); css.setProperty("--heartT", `url(${ICO.heartT})`); css.setProperty("--mana", `url(${ICO.mana})`);
 $("slimeIco").src = ICO.slimeUp; $("gearIco").src = ICO.uiGear; $("stoneIco").src = ICO.stone; $("pStoneIco").src = ICO.stone;
-$$(".i-close").forEach(i => (i.src = ICO.uiClose)); $$(".i-key").forEach(i => (i.src = ICO.uiKey)); $$(".i-phone").forEach(i => (i.src = ICO.uiPhone));
+$$(".i-globe").forEach(i => (i.src = ICO.uiGlobe)); $$(".i-close").forEach(i => (i.src = ICO.uiClose)); $$(".i-key").forEach(i => (i.src = ICO.uiKey)); $$(".i-phone").forEach(i => (i.src = ICO.uiPhone));
 
 // ---- 말캉 버튼: 누르면 눌린 채 · 떼면 출렁 · 길게 누르면 뽀잉 커짐 ----
 const jellies = new Map();
@@ -208,6 +209,7 @@ function warmPopups() {
   requestAnimationFrame(() => requestAnimationFrame(() => ds.forEach(d => { if (!open.includes(d.id)) d.hidden = true; d.style.visibility = ""; })));
 }
 function screen(title, sub, btn) {
+  title = tr(title);                                                  // 제목은 글자마다 나눠 그리므로 먼저 번역
   ov.hidden = false; ov.classList.remove("in"); void ov.offsetWidth; ov.classList.add("in");
   ov.querySelector("h1").style.setProperty("--len", [...title].length);       // 글자 수에 맞춰 크기 → 아이폰에서도 한 줄
   ov.querySelector("h1").innerHTML = [...title].map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : ch}</span>`).join("");
@@ -455,7 +457,7 @@ $$(".sk").forEach(b => {
 
 // ---- 팝업 스택 (열려 있으면 일시정지) ----
 function openDim(id) {
-  if (!s && id !== "setDim" && id !== "guideDim") return;
+  if (!s && id !== "setDim" && id !== "guideDim" && id !== "langDim") return;
   if (id === "slimeDim" && scene !== "game") return;
   if (!open.includes(id)) open.push(id);
   $(id).hidden = false; input.ui.paused = true; sfx.play("open");
@@ -486,7 +488,7 @@ jelly($("resumeBtn"), () => closeDim(), "click");
 jelly($("restartBtn"), () => { if (scene !== "game" || busy) return; while (open.length) closeDim(true); doSettle(true); iris(start); }, "click");   // 빠른 다시 시작(같은 난이도·시작 기술)
 jelly($("slimeBtn"), () => openDim("slimeDim"), "click");
 jelly($("guideBtn"), () => openDim("guideDim"), "click");
-jelly($("fleeBtn"), () => { if (scene !== "game" || busy) return; while (open.length) closeDim(true); doSettle(true); goLobby(); }, "click");   // 도망가기 → 로비
+jelly($("fleeBtn"), () => { if (scene !== "game" || busy) return; while (open.length) closeDim(true); doSettle(true); const got = `${META.name} +${settled ? settled.earned : 0} · 마나석 +${s.manaGot || 0}`; goLobby(); setTimeout(() => banner("로비로 돌아왔어요", `도망: ${got}`), 900); }, "click");   // 도망가기 → 진행도만 잃고 전리품은 정산 → 로비
 $$("[data-close]").forEach(b => jelly(b, () => closeDim(), "click"));
 $$(".dim").forEach(d => d.addEventListener("pointerdown", e => { if (e.target === d) closeDim(); }));
 // ---- 강화 카드: 3장 중 1장 (희귀도 = 테두리 색 · 시너지 표시) ----
@@ -913,3 +915,10 @@ document.addEventListener("touchmove", e => {
 fit();
 requestAnimationFrame(loop);
 window.__goo = { get state() { return s; }, get scene() { return scene; }, start, goLobby, openDim, closeDim, interact };   // 디버그 훅
+
+// ── 언어(기본 영어) · 타이틀 언어 버튼 · 설정 언어 버튼 ──
+function drawLang() { $("langState").textContent = LANGS[getLang()]; $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === getLang())); }
+jelly($("langBtn"), () => openDim("langDim"), "click");
+jelly($("setLangBtn"), () => openDim("langDim"), "click");
+$$("[data-lang]").forEach(b => jelly(b, () => { setLang(b.dataset.lang); drawLang(); kick(b, 0.4); }, "tab"));
+drawLang(); installI18n();
