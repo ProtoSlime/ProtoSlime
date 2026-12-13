@@ -28,7 +28,11 @@ function mediaSession() {
   if (!mediaEl) { mediaEl = new Audio(silentWav()); mediaEl.loop = true; mediaEl.setAttribute("playsinline", ""); mediaEl.preload = "auto"; }
   if (mediaEl.paused) mediaEl.play().catch(() => {});
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && ac) { mediaEl && mediaEl.paused && mediaEl.play().catch(() => {}); if (ac.state !== "running") ac.resume(); } });
+// 앱을 내리거나 다른 앱으로 가면 소리 완전히 멈춤(백그라운드에서 타이머가 느려져 음악이 끊기며 재생되던 문제) → 돌아오면 다시 재생
+function bgOff() { try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch {} if (mediaEl && !mediaEl.paused) mediaEl.pause(); if (ac && ac.state === "running") ac.suspend(); }
+function bgOn() { if (!ac) return; mediaSession(); if (ac.state !== "running") ac.resume().then(() => { bgmNext = Math.max(bgmNext, now() + 0.05); }).catch(() => {}); }
+document.addEventListener("visibilitychange", () => (document.hidden ? bgOff() : bgOn()));
+addEventListener("pagehide", bgOff); addEventListener("blur", () => { if (document.hidden) bgOff(); }); addEventListener("focus", () => { if (!document.hidden) bgOn(); });
 export function unlock() {
   mediaSession();
   if (!ac) {
@@ -126,6 +130,10 @@ const SFX = {
   miniDie: () => tone({ type: "triangle", f0: 700, f1: 150, t: 0.08, v: 0.12 }),
   slam: () => { tone({ type: "sawtooth", f0: 110, f1: 30, t: 0.3, v: 0.3 }); noise({ t: 0.2, v: 0.25, f0: 700, f1: 80 }); },
   stone: () => arp([1047, 1568], 0.03, { type: "triangle", v: 0.12 }),
+  mine: () => { tone({ type: "square", f0: 1400, f1: 700, t: 0.05, v: 0.12 }); tone({ type: "triangle", f0: 2200, f1: 1900, t: 0.12, v: 0.08, at: 0.01 }); noise({ t: 0.05, v: 0.16, f0: 3500, f1: 1200, q: 1.2 }); },   // 곡괭이 '깡'
+  mineBreak: () => { noise({ t: 0.18, v: 0.22, f0: 1600, f1: 300, q: 0.7 }); arp([1568, 2093, 2637], 0.04, { type: "triangle", v: 0.1 }); },
+  manaPick: () => arp([1319, 1760, 2349], 0.035, { type: "triangle", v: 0.13 }),
+  manaBounce: () => tone({ type: "triangle", f0: 2600, f1: 2400, t: 0.04, v: 0.05 }),
   heal: () => arp([659, 784, 988, 1318], 0.05, { type: "triangle" }),
   block: () => tone({ type: "triangle", f0: 1200, f1: 800, t: 0.08, v: 0.12 }),
   hurt: () => { tone({ type: "sawtooth", f0: 300, f1: 60, t: 0.25, v: 0.18, vib: 40 }); noise({ t: 0.12, v: 0.2, f0: 1200, f1: 200 }); },
@@ -152,7 +160,7 @@ const SFX = {
   step: () => { const t = now(); if (t - lastStep < 0.09) return; lastStep = t; tone({ type: "square", f0: r(90, 110), f1: r(160, 200), t: 0.03, v: 0.03 }); },
 };
 // 같은 소리가 한 프레임에 몰리면(연사·연쇄 처치) 겹쳐서 날카로워짐 → 소리별 최소 간격(초)
-const GAP = { eshoot: 0.08, warn: 0.25, steal: 0.15, globLand: 0.14, globDrop: 0.12, globThrow: 0.1, bombLand: 0.1, kill: 0.06, hitSoft: 0.06, spit: 0.08, shoot: 0.05, hit: 0.035, killBig: 0.08, boom: 0.04, stone: 0.06, miss: 0.1, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04, split: 0.1 };
+const GAP = { mine: 0.05, manaBounce: 0.05, manaPick: 0.08, eshoot: 0.08, warn: 0.25, steal: 0.15, globLand: 0.14, globDrop: 0.12, globThrow: 0.1, bombLand: 0.1, kill: 0.06, hitSoft: 0.06, spit: 0.08, shoot: 0.05, hit: 0.035, killBig: 0.08, boom: 0.04, stone: 0.06, miss: 0.1, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04, split: 0.1 };
 const lastAt = {};
 let pitchMul = 1;
 const mix = { jitter: 0.08, merge: 0.05 };                          // JuiceManager가 설정(JUICE.sound)
@@ -267,6 +275,7 @@ function startBgm() {
   setInterval(() => {
     if (!ac || ac.state !== "running") return;
     if (!echo) echo = makeEcho();
+    if (bgmNext < now() - 0.25) bgmNext = now() + 0.05;               // 멈췄다 돌아오면 밀린 음 몰아치기 방지
     while (bgmNext < now() + 0.2) {
       if (pending) { mode = pending; pending = null; bgmStep = 0; pass = 0; }
       const S = SONGS[mode], C = compile(mode);

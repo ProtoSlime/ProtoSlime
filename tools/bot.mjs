@@ -47,7 +47,7 @@ function escape(z, p) {
   const sg = v >= 0 ? 1 : -1; return { x: -uy * sg, y: ux * sg };
 }
 function brain(cfg, rng) {
-  const q = [], seen = new Map();
+  const q = [], seen = new Map(); let pd = false;
   return s => {
     const p = s.p;
     if (s.offer) pickCard(s, choose(cfg, s.offer, rng));   // 카드 제시 → 바로 고름
@@ -71,7 +71,8 @@ function brain(cfg, rng) {
     const a = (rng() * 2 - 1) * cfg.err * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
     const rot = (x, y) => [x * c - y * sn, x * sn + y * c];
     const [mx, my] = rot(o.mx, o.my), [ax, ay] = rot(o.ax || 0, o.ay || 0);
-    q.push({ mx, my, ax, ay, skill: s.slots.map(id => (id === "dash" ? o.dash : !!id)) });   // 돌진은 판단해서, 나머지는 준비되면 바로
+    const tap = o.dash && !pd; pd = tap;                     // 돌진 = 누르는 순간만 입력(사람처럼 눌렀다 뗌)
+    q.push({ mx, my, ax, ay, skill: s.slots.map(id => (id === "dash" ? tap : !!id)) });   // 돌진은 판단해서, 나머지는 준비되면 바로
     return q.length > cfg.delay ? q.shift() : { mx: 0, my: 0, skill: [] };
   };
 }

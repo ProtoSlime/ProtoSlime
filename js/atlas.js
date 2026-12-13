@@ -46,6 +46,8 @@ export function buildAtlas() {
     
     miniW: allTo(S.mini, 12),
     heartE: recolor(S.heart, { 3: 14, 12: 13, 2: 15 }),
+    heartT: recolor(S.heart, { 3: 17, 2: 18 }),                     // 임시 하트(금빛)
+    manaW: allTo(S.mana, 12), manaSW: allTo(S.manaS, 12),          // 맞을 때 흰 번쩍
     shadow16: ellipse(13, 3, 11), shadow8: ellipse(7, 2, 11), shadow12: ellipse(12, 3, 11),   // 그림자 = 라벤더(파스텔)
     // 지형은 render.js 청크 캐시에서 도트 단위로 생성(타일 이음새 없음)
     joyBase: circle(16, 0, 13), joyKnob: circle(6, 14, 12),

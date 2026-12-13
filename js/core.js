@@ -1,6 +1,6 @@
 // 순수 게임 로직: DOM·렌더 의존 없음. 같은 seed + 같은 입력 → 같은 결과 (Unity C# 1:1 포팅 대상).
 // 오픈월드(무한 맵) · 적 고정 HP · 스킬 슬롯 3칸(버튼 3개, 처음엔 돌진) · 강화석으로 강화 · 처치 자리에 적 색 웅덩이
-import { CFG, ENEMIES, SKILLS, SKILL_COST, SLOT_N, DIFFS, LOBBY, GOO, JUICE, STAGES, CARDS } from "./data.js";
+import { CFG, ENEMIES, SKILLS, SKILL_COST, SLOT_N, DIFFS, LOBBY, GOO, JUICE, STAGES, CARDS, MANA } from "./data.js";
 
 const P = CFG.player, T = CFG.tile, SPN = CFG.spawn, FE = CFG.feel;
 const rand = s => { // mulberry32, 상태는 s.rs
@@ -17,7 +17,7 @@ export function createGame(seed = 1, opt = {}) {
     rs: seed | 0, t: 0, mode: "play", nid: 1,
     p: { x: 8, y: 8, vx: 0, vy: 0, fx: 1, fy: 0, dx: 1, dy: 0, hp: P.hp, max: P.hp, inv: 0, dashT: 0, buf: 0, bax: 0, bay: 0,
          hitIds: [], flash: 0, size: 1, castT: 0, satedT: 0, shieldT: 0, auraT: 0, auraAcc: 0, trailAcc: 0 },
-    en: [], shots: [], bombs: [], pools: [], minis: [], king: null, kingCd: 0, drops: [], items: [], gen: new Set(),
+    en: [], shots: [], bombs: [], pools: [], minis: [], king: null, kingCd: 0, drops: [], items: [], gen: new Set(), ores: [], mana: [], manaGot: 0, atkN: 0,
     splats: [], view: null, dashCh: 1, globs: [], splitT: 0, atkMul: 1, freeStones: !!opt.freeStones,
     stones: 0, slots: Array(SLOT_N).fill(null), slotOpen: 1, preset: opt.preset || ["dash", null, null], lv: {}, branch: {}, cd: {}, stacks: 0, acidAcc: 0,
     spawnT: 1.5, eliteT: SPN.eliteEvery, spawnR: opt.spawnR || SPN.r, ev: [],
@@ -43,6 +43,7 @@ export function createGame(seed = 1, opt = {}) {
   const D = DIFFS[s.diff], M = s.mods; s.p.max = s.p.hp = P.hp + D.hearts + M.hp; s.eliteT = D.elite;
   if (M.dash) s.dashCh = 2;                                          // 돌진 2회 충전: 시작부터 2회
   s.atkMul = 1 + M.atk; s.stones = M.stones; s.cm.magnet += M.magnet; s.revives = M.revive;
+  s.mineK = opt.unlocks && opt.unlocks.includes("pick2") ? 2 : 1; s.manaMagnet = !!(opt.unlocks && opt.unlocks.includes("magnet"));   // 마나석 해금
   s.knight = !!opt.knight; s.knightCd = 3; s.hat = opt.hat || null;   // 명예 보상: 기사 패시브 · 치장                    // 지난 판 프리셋 이어쓰기(열린 칸만)
   s.ev.length = 0;
   return s;
@@ -121,7 +122,7 @@ function globP(s) {
 function acidP(s) {
   const l = s.lv.acid, br = s.branch.acid, b = SKILLS.acid.base;
   const k = l >= 1 ? 1.3 : 1, kl = l >= 1 ? 1.5 : 1;
-  const o = { ...b, trail: { r: b.trail.r * k, life: b.trail.life * kl }, pool: { r: b.pool.r * k, life: b.pool.life * kl }, bomb: { ...b.bomb } };
+  const o = { ...b, trail: { r: b.trail.r * k, life: b.trail.life * kl, spread: b.trail.spread || 1 }, pool: { r: b.pool.r * k, life: b.pool.life * kl }, bomb: { ...b.bomb } };
   o.n = l >= 3 ? 2 : 1;
   if (br === "A") { o.dps *= 2.5; o.slow = 0.3; }
   if (br === "B") { o.cd *= 0.4; o.range = 200; o.direct = 25; }
@@ -143,7 +144,8 @@ function hurtPlayer(s, n) {
   if (p.shieldT > 0) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (p.castT > 0 && s.lv.devour >= 1 && rand(s) < 0.5) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (s.splitT > 0) return;                                        // 분열 중: 본체 없음(미니가 대신 맞음)
-  const H = STAGES[s.stage]?.hit || 1; n = Math.max(n, Math.floor(H) + (rand(s) < H % 1 ? 1 : 0));   // 3단계 1.5 = 절반 확률로 하트 2개                        // 후반 단계: 한 번에 하트 2개
+  const H = STAGES[s.stage]?.hit || 1; n = Math.max(n, Math.floor(H) + (rand(s) < H % 1 ? 1 : 0));   // 3단계 1.5 = 절반 확률로 하트 2개
+  if (p.tmp > 0) { const a = Math.min(p.tmp, n); p.tmp -= a; n -= a; if (n <= 0) { p.inv = P.iframes; s.stats.hurt++; s.ev.push({ type: "hurt", x: p.x, y: p.y, hp: p.hp, tmp: true }); return; } }   // 임시 하트가 먼저 막음                        // 후반 단계: 한 번에 하트 2개
   p.hp -= n; p.inv = P.iframes; s.stats.hurt++;
   s.ev.push({ type: "hurt", x: p.x, y: p.y, hp: p.hp });
   if (p.hp <= 0 && s.revives > 0) { s.revives--; p.hp = Math.ceil(p.max / 2); p.inv = 2.5; s.ev.push({ type: "revive", x: p.x, y: p.y, hp: p.hp }); return; }   // 영구 강화: 다시 말랑(부활)
@@ -234,6 +236,7 @@ function kill(s, e, eaten, src = "") {
 }
 
 function aoe(s, x, y, r, dmg, slow = 0, slowK = 0.5, src = "") {
+  if (src !== "burnboom" && src !== "aura") oreHit(s, x, y, r);   // 광역 공격은 돌더미도 캠
   for (const e of s.en) if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + ENEMIES[e.kind].r) {
     if (slow) { e.slowT = Math.max(e.slowT, slow); e.slowK = slowK; }
     const d = Math.hypot(e.x - x, e.y - y) || 1;
@@ -255,6 +258,25 @@ function killMini(s, m) {
   s.ev.push({ type: "miniDie", x: m.x, y: m.y });
 }
 
+// 동시 공격 제한: 예고·돌진 중인 일반 적이 maxAtk 이상이면 다음 공격을 잠깐 미룸(여러 마리가 한꺼번에 덮쳐 어지럽던 문제)
+function atkFree(s, e) {
+  if (ENEMIES[e.kind].tier === "boss" || s.atkN < SPN.maxAtk) { s.atkN++; return true; }
+  e.cd = 0.25 + rand(s) * 0.35; return false;
+}
+// ---------- 마나석 돌더미 (필드 채굴) ----------
+// 공격(돌진·탄·광역)이 닿으면 한 번에 mineK개씩 튀어나와 바닥에 떨어짐 → F(줍기)로 주움. 다 캐면 부서짐
+function oreStrike(s, o, x, y) {
+  if (o.dead || o.cd > 0) return false;
+  o.cd = MANA.hitCd;
+  const k = Math.min(o.n, s.mineK || 1);
+  for (let i = 0; i < k; i++) { const a = rand(s) * Math.PI * 2, v = 30 + rand(s) * 30; s.mana.push({ id: s.nid++, x: o.x, y: o.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, z: 6, vz: 70 + rand(s) * 40, t: 0 }); }
+  o.n -= k; const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy) || 1;
+  s.ev.push({ type: "oreHit", id: o.id, x: o.x, y: o.y, left: o.n, nx: dx / d, ny: dy / d });
+  if (o.n <= 0) { o.dead = true; s.ev.push({ type: "oreBreak", id: o.id, x: o.x, y: o.y }); }
+  return true;
+}
+function oreHit(s, x, y, r) { for (const o of s.ores) if (!o.dead && Math.hypot(o.x - x, o.y - y) < r + MANA.r) oreStrike(s, o, x, y); }
+
 // ---------- 적 AI (ai 종류별). 모두 예고(tele) 상태를 거쳐 행동 → 플레이어가 피하거나 카운터할 시간 ----------
 const AI = {
   // 추적 + 돌진(벌레·딱정벌레·돌격개미). packSync: 무리 한 마리가 예고하면 무리 전체가 같은 방향으로
@@ -262,7 +284,7 @@ const AI = {
     const L = K.lunge;
     if (e.st === "walk") {
       e.x += (tgt.x - e.x) / d * sp * dt; e.y += (tgt.y - e.y) / d * sp * dt;
-      if (e.lunge && d < L.range && e.cd <= 0) {
+      if (e.lunge && d < L.range && e.cd <= 0 && atkFree(s, e)) {
         const dx = (tgt.x - e.x) / d, dy = (tgt.y - e.y) / d;
         for (const o of K.packSync && e.pack ? s.en.filter(o => o.pack === e.pack && o.st === "walk" && !o.dead) : [e]) { o.st = "tele"; o.tm = L.tele; o.dx = dx; o.dy = dy; }
         if (K.packSync) s.ev.push({ type: "rushTele", x: e.x, y: e.y });
@@ -284,14 +306,14 @@ const AI = {
     const k = d > R.keep + 8 ? 1 : d < R.keep - 8 ? -1 : 0, side = e.id % 2 ? 1 : -1;
     e.x += ((tgt.x - e.x) / d * k - (tgt.y - e.y) / d * 0.5 * side) * sp * dt;
     e.y += ((tgt.y - e.y) / d * k + (tgt.x - e.x) / d * 0.5 * side) * sp * dt;
-    if (e.cd <= 0 && d < R.range && inView(s, e)) { e.st = "tele"; e.tm = R.tele; e.dx = (tgt.x - e.x) / d; e.dy = (tgt.y - e.y) / d; }
+    if (e.cd <= 0 && d < R.range && inView(s, e) && atkFree(s, e)) { e.st = "tele"; e.tm = R.tele; e.dx = (tgt.x - e.x) / d; e.dy = (tgt.y - e.y) / d; }
   },
   // 장판: 다가오다 사거리 안이면 멈춰서 플레이어 자리에 예고 원 → 독 장판
   layer(s, e, K, tgt, d, sp, dt) {
     const L = K.layer;
     if (e.st === "tele") { if (e.tm <= 0) { e.st = "walk"; e.cd = L.cd; } return; }
     if (d > L.range * 0.6) { e.x += (tgt.x - e.x) / d * sp * dt; e.y += (tgt.y - e.y) / d * sp * dt; }
-    if (e.cd <= 0 && d < L.range) {
+    if (e.cd <= 0 && d < L.range && atkFree(s, e)) {
       e.st = "tele"; e.tm = L.tele;
       s.epools.push({ x: tgt.x, y: tgt.y + 2, r: L.r, tele: L.tele, max: L.tele, life: L.life, col: e.col, at: s.t });
       s.ev.push({ type: "layTele", x: tgt.x, y: tgt.y });
@@ -486,7 +508,8 @@ export function step(s, inp, dt) {
 
   // ── 돌진(스킬): 버퍼 + 조준(마우스) ──
   const DP = has(s, "dash") ? dashP(s) : null;
-  if (DP && pressed("dash")) { const al = Math.hypot(inp.ax || 0, inp.ay || 0); p.buf = P.buffer; p.bax = al ? inp.ax / al : 0; p.bay = al ? inp.ay / al : 0; }
+  const dPress = DP && pressed("dash"), dEdge = dPress && !s.dashPrev; s.dashPrev = dPress;   // 누르는 순간에만 입력 버퍼(꾹 누르고 있으면 쿨타임 끝나자마자 한 번 더 나가던 문제)
+  if (dEdge) { const al = Math.hypot(inp.ax || 0, inp.ay || 0); p.buf = P.buffer; p.bax = al ? inp.ax / al : 0; p.bay = al ? inp.ay / al : 0; }
   if (DP && p.buf > 0 && s.cd.dash <= 0 && p.dashT <= 0) {
     if (p.bax || p.bay) { p.fx = p.bax; p.fy = p.bay; }
     else {                                                           // 조준 보정: 바라보는 방향 부채꼴 안의 가장 가까운 적 쪽으로 살짝 꺾음
@@ -499,6 +522,7 @@ export function step(s, inp, dt) {
     if (DP.charges > 1 && s.dashCh > 1) { s.dashCh--; s.cd.dash = 0.12; } else { s.dashCh = DP.charges; s.cd.dash = DP.cd; }
     s.ev.push({ type: "dash", dx: p.dx, dy: p.dy });
   }
+  if (p.tmp > 0 && (p.tmpT -= dt) <= 0) { p.tmp = 0; s.ev.push({ type: "tmpGone" }); }   // 임시 하트 10초
   p.buf -= dt; p.inv -= dt; p.flash -= dt; p.castT -= dt; p.satedT -= dt; p.shieldT -= dt; p.auraT -= dt;
   const ox = p.x, oy = p.y;
   if (p.dashT > 0) {
@@ -549,6 +573,11 @@ export function step(s, inp, dt) {
       b.hitIds.push(e.id); b.hits++;
       if (b.hits > b.pierce) { if (b.boom) shotBoom(s, b); if (b.spit) spitLand(s, b); b.life = 0; break; }
     }
+    if (b.life > 0) for (const o of s.ores) {                                  // 탄이 돌더미에 맞으면 캐고 소모
+      if (o.dead || (b.oreIds && b.oreIds.includes(o.id)) || Math.hypot(o.x - b.x, o.y - 4 - b.y) > b.r + MANA.r) continue;
+      (b.oreIds || (b.oreIds = [])).push(o.id); oreStrike(s, o, b.x - b.vx * 0.02, b.y - b.vy * 0.02); b.hits++;
+      if (b.hits > b.pierce) { if (b.boom) shotBoom(s, b); b.life = 0; } break;
+    }
     if (b.life <= 0 && b.hits <= b.pierce && b.boom) shotBoom(s, b);
     if (b.life <= 0 && b.hits <= b.pierce && b.spit) spitLand(s, b);
   }
@@ -582,12 +611,13 @@ export function step(s, inp, dt) {
       for (const q of s.en) if (q !== e && !q.dead && Math.hypot(q.x - ex, q.y - ey) < o.area.r + ENEMIES[q.kind].r) {   // 주변 모두 피해
         const qd = Math.hypot(q.x - ex, q.y - ey) || 1; dmgEnemy(s, q, o.area.dmg * cmul, (q.x - ex) / qd, (q.y - ey) / qd, "devour");
       }
+      oreHit(s, ex, ey, o.area.r);
       if (l >= 2) aoe(s, ex, ey, o.spray.r, o.spray.dmg * cmul, o.spray.slow, 0.5, "devour");
       if (gain) {                                                       // 포식 = 영구 공격력 소폭 증가 + 회복 스택
         const add = gain > 1 ? CFG.devourAtk.elite : CFG.devourAtk.normal;
         s.atkMul = Math.round((s.atkMul + add) * 1000) / 1000; s.ev.push({ type: "atkUp", mul: s.atkMul });
         if (s.cm.tasty) gooAdd(s, e.col, s.cm.tasty, ex, ey, true);     // 시너지: 맛있는 웅덩이
-        s.stacks += gain; say(s, p.x, p.y - 14, `포식 ${Math.min(s.stacks, o.need)}/${o.need}`, "#55d27a");
+        s.stacks += gain; say(s, p.x, p.y - 14, `포식 ${Math.min(s.stacks, o.need)}/${o.need}`, "#3fd06c");
         if (s.stacks >= o.need) {
           s.stacks = 0; if (s.t >= (s.devHealAt || 0) && p.hp < p.max) { p.hp++; s.devHealAt = s.t + (o.healCd || 0); s.ev.push({ type: "heal", hp: p.hp }); }
           if (l >= 4) p.satedT = o.sated;
@@ -686,6 +716,7 @@ export function step(s, inp, dt) {
         const a = i / G.drops.n * Math.PI * 2 + Math.PI / 4, x = g.tx + Math.cos(a) * G.drops.d, y = g.ty + Math.sin(a) * G.drops.d * 0.75;
         aoe(s, x, y, G.drops.r, G.drops.dmg * (g.mul || 1), 0, 0, "glob"); s.ev.push({ type: "globDrop", x, y, sx: g.tx, sy: g.ty, first: i === 0 });
       }
+      oreHit(s, g.tx, g.ty, G.r);
       s.ev.push({ type: "globLand", x: g.tx, y: g.ty, r: G.r, mega: g.mega });
     }
     s.globs = s.globs.filter(g => !g.done);
@@ -694,7 +725,7 @@ export function step(s, inp, dt) {
   // ── 산성액 ──
   if (has(s, "acid")) {
     const A = acidP(s);
-    if ((s.acidAcc += moved) >= A.every) { s.acidAcc = 0; addPool(s, p.x, p.y + 2, A.trail.r, A.trail.life); }
+    if ((s.acidAcc += moved) >= A.every) { s.acidAcc = 0; for (let i = 0; i < A.trail.spread; i++) { const a = rand(s) * Math.PI * 2, d = i ? A.trail.r * (0.6 + rand(s) * 0.6) : 0; addPool(s, p.x + Math.cos(a) * d, p.y + 2 + Math.sin(a) * d * 0.6, A.trail.r * (i ? 0.75 : 1), A.trail.life * (0.85 + rand(s) * 0.3)); } }   // 지나간 자리 사방으로 뿌림
     if (want("acid")) {
       s.cd.acid = A.cd;
       for (const c of casters) {
@@ -738,6 +769,7 @@ export function step(s, inp, dt) {
   // 겹침 밀어내기용 격자(16도트 칸): 적끼리 전부 비교(n²) 대신 주변 9칸만 → 적이 많아도 일정
   const GRID = new Map(), gk = (x, y) => ((x >> 4) & 0xffff) * 65536 + ((y >> 4) & 0xffff);
   for (const e of s.en) if (!e.dead) { const k = gk(e.x, e.y); let a = GRID.get(k); if (!a) GRID.set(k, (a = [])); a.push(e); }
+  s.atkN = 0; for (const e of s.en) if (!e.dead && (e.st === "tele" || e.st === "lunge") && ENEMIES[e.kind].tier !== "boss") s.atkN++;
   let miniDead = false;
   for (const e of s.en) {
     if (e.dead) continue;
@@ -755,7 +787,7 @@ export function step(s, inp, dt) {
       if (o === e || o.dead || o.tcd > 0 || dist(e, o) > C.r + K.r * 0.5) continue;
       o.tcd = 0.3; o.chain = e.chain + 1; s.stats.maxChain = Math.max(s.stats.maxChain, o.chain + 1);
       dmgEnemy(s, o, C.dmg, e.kb.dx * C.keep, e.kb.dy * C.keep, "chain");
-      if (o.chain >= 1) say(s, o.x, o.y - 10, `연쇄 ×${o.chain + 1}`, "#ffd97a");
+      if (o.chain >= 1) say(s, o.x, o.y - 10, `연쇄 ×${o.chain + 1}`, "#ffd55a");
       e.kb.dist *= 0.5;
     } else if (!e.kb) e.chain = 0;
     if (e.burnT > 0) { e.burnT -= dt; if ((e.burnAcc += dt) >= 0.5) { e.burnAcc = 0; dmgEnemy(s, e, GOO.colors.red.burn.dps * 0.5 * (1 + s.cm.burn), 0, 0, "burn"); if (e.dead) continue; } }
@@ -799,7 +831,7 @@ export function step(s, inp, dt) {
       if (p.hitIds.includes(e.id)) continue;
       p.hitIds.push(e.id);
       const ctr = e.st === "tele" || e.st === "lunge" && (p.armor || e.tm > ENEMIES[e.kind].lunge.time - 0.12);   // 예고 + 돌진 막 시작한 적도 카운터(관대)
-      if (ctr) say(s, e.x, e.y - 12, "카운터!", "#7fe7f2");
+      if (ctr) say(s, e.x, e.y - 12, "카운터!", "#5ff0e8");
       s.ev.push({ type: "hit", id: e.id, x: e.x, y: e.y, nx, ny, counter: ctr });
       const D = DP || SKILLS.dash.base;
       const kx = nx * 0.5 + p.dx, ky = ny * 0.5 + p.dy, kl = Math.hypot(kx, ky) || 1, km = D.knock / SKILLS.dash.base.knock;
@@ -833,9 +865,31 @@ export function step(s, inp, dt) {
     const k = tileKey(x, y); if (s.gen.has(k)) continue; s.gen.add(k);
     if ((x || y) && rand(s) < CFG.items.cellChance * (STAGES[s.stage]?.heartMul ?? 1)) s.items.push({ x: (x + 0.15 + rand(s) * 0.7) * IC, y: (y + 0.15 + rand(s) * 0.7) * IC, kind: "heart", pop: 0 });
   }
+  // 마나석 돌더미: 구역(MANA.cell 칸)마다 확률로 배치(처음 가까워질 때) · 돌진으로도 캠 · 멀어지면 정리
+  const MC = MANA.cell * T, mx0 = Math.floor(p.x / MC), my0 = Math.floor(p.y / MC), mr = Math.ceil(s.spawnR / MC);
+  for (let y = my0 - mr; y <= my0 + mr; y++) for (let x = mx0 - mr; x <= mx0 + mr; x++) {
+    const k = "m" + x + "," + y; if (s.gen.has(k)) continue; s.gen.add(k);
+    if ((x || y) && rand(s) < MANA.chance) s.ores.push({ id: s.nid++, x: (x + 0.2 + rand(s) * 0.6) * MC, y: (y + 0.2 + rand(s) * 0.6) * MC, n: MANA.min + Math.floor(rand(s) * (MANA.max - MANA.min + 1)), cd: 0, dead: false });
+  }
+  for (const o of s.ores) { o.cd -= dt; if (p.dashT > 0 && !o.dead && Math.hypot(o.x - p.x, o.y - 3 - p.y) < P.r * p.size + MANA.r && !p.hitIds.includes("o" + o.id)) { p.hitIds.push("o" + o.id); oreStrike(s, o, p.x, p.y); } }
+  s.ores = s.ores.filter(o => !o.dead && Math.abs(o.x - p.x) + Math.abs(o.y - p.y) < 1400);
+  s.manaNear = false;
+  for (const m of s.mana) {
+    m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= 1 - 3 * dt; m.vy *= 1 - 3 * dt;
+    if (m.z > 0 || m.vz > 0) { m.vz -= 300 * dt; m.z += m.vz * dt; if (m.z <= 0) { m.z = 0; m.vz = Math.abs(m.vz) > 40 ? -m.vz * 0.4 : 0; if (m.vz) s.ev.push({ type: "manaBounce", x: m.x, y: m.y }); } }
+    const d = dist(m, p);
+    if (s.manaMagnet && m.t > 0.5 && d < MANA.pick * 1.6) { m.x += (p.x - m.x) / (d || 1) * 120 * dt; m.y += (p.y - m.y) / (d || 1) * 120 * dt; if (d < 6) m.got = true; }   // 해금: 마나 자석
+    if (m.t > 0.3 && d < MANA.pick) s.manaNear = true;
+  }
+  if (inp && inp.interact && s.manaNear) for (const m of s.mana) if (m.t > 0.3 && dist(m, p) < MANA.pick * 1.5) m.got = true;   // F = 줍기(근처 전부)
+  if (s.mana.some(m => m.got)) { const n = s.mana.filter(m => m.got).length; s.manaGot += n; s.ev.push({ type: "manaPick", n, total: s.manaGot, x: p.x, y: p.y }); s.mana = s.mana.filter(m => !m.got); }
+  if (s.mana.length > 80) s.mana.splice(0, s.mana.length - 80);
   for (const it of s.items) {
     it.pop -= dt;
-    if (it.pop <= 0 && p.hp < p.max && dist(it, p) < 9) { it.got = true; p.hp++; s.ev.push({ type: "heal", hp: p.hp, x: it.x, y: it.y, item: true }); }
+    if (it.pop <= 0 && dist(it, p) < 9) {
+      if (p.hp < p.max) { it.got = true; p.hp++; s.ev.push({ type: "heal", hp: p.hp, x: it.x, y: it.y, item: true }); }
+      else if (!(p.tmp > 0)) { it.got = true; p.tmp = 1; p.tmpT = CFG.items.tmpHeart; s.ev.push({ type: "tmpHeart", x: it.x, y: it.y }); }   // 체력 가득: 임시 하트 1칸(10초)
+    }
   }
   s.items = s.items.filter(it => !it.got && Math.abs(it.x - p.x) + Math.abs(it.y - p.y) < 1400);
   // 적 점액탄: 미니가 대신 막음 · 돌진 중엔 튕겨냄 · 맞으면 피해

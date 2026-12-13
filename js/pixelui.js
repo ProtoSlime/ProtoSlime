@@ -60,7 +60,7 @@ function lockIcon() {
 export function installPixelUI() {
   const root = document.documentElement.style;
   const F = {   // 이름: [채움, 하이라이트, 두께]
-    cream: [12, 12, 13], mint: [9, 8, 10], pink: [3, 12, 2], butter: [7, 12, 14], lilac: [13, 12, 14], sky: [5, 6, 4], dim: [14, 13, 15],
+    cream: [12, 12, 13], mint: [9, 8, 10], pink: [3, 12, 2], butter: [7, 12, 14], lilac: [13, 12, 14], sky: [5, 6, 4], dim: [12, 12, 13], mana: [6, 12, 5],   // dim(잠김) = 크림 · mana = 마나석 줍기
   };
   for (const [k, [f, l, s]] of Object.entries(F)) {
     root.setProperty(`--fr-${k}`, frame(f, l, s));

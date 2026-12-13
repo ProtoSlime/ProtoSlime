@@ -29,6 +29,8 @@ export function createJuice(fx) {
       else if (e.type === "hurt") { shake(J.shake.hurt); st.blink = J.flash.blinks * 2 * J.flash.blinkStep; }
       else if (e.type === "perfect") slow(J.killFx.perfect);
       else if (e.type === "multi") slow(J.killFx.multi);
+      else if (e.type === "oreHit") { stop(0.045); shake([2, 0.1]); fx.sound("mine"); }      // 채굴: 짧은 멈춤 + 흔들림 + '깡'
+      else if (e.type === "oreBreak") { stop(0.07); shake([3, 0.18]); fx.sound("mineBreak"); }
       else if (e.type === "dead") shake(J.shake.dead);
       else if (e.type === "bossLand") shake(J.shake.boss);
       else if (e.type === "bossSlam") shake(J.shake.bossSlam);

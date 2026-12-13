@@ -1,13 +1,24 @@
 // 데이터 전용 모듈 (Unity: ScriptableObject / JSON 임포트 대상). 로직·렌더 코드 없음.
-// 고정 팔레트(16색 + 추가 1색)(채도 높인 캔디 톤). 1 = 외곽선(짙은 자두). 이 밖의 색은 아틀라스 생성 단계에서 차단.
+// 고정 팔레트(16색 + 추가색). 1 = 외곽선(짙은 자두). 이 밖의 색은 아틀라스 생성 단계에서 차단.
+// 배색: 120도 삼각 배색 — 분홍빨강(≈345°) · 연두초록(≈105~125°) · 파랑(≈225°)을 세 축으로, 채도는 높게·명도 단계는 고르게.
+//   보조축(노랑 45° · 아쿠아 175° · 보라 265°)이 그 사이를 채움. 중립(크림·라일락·보라회색)은 UI 바탕용으로 유지.
 //          0 투명     1 외곽선   2 베리     3 딸기     4 파랑     5 하늘     6 아쿠아   7 해바라기(모래)
-const BG_PALETTE = ["#00000000","#3b2d4f","#8a3f6b","#ff6b8b","#4a6fd8","#5ea8ff","#7fe7f2","#ffd97a",
+const BG_PALETTE = ["#00000000","#3b2d4f","#b02f6e","#ff4d7d","#3f63f0","#4aa8ff","#5ff0e8","#ffd55a",
 //  8 라임     9 그린     10 틸      11 라벤더  12 크림    13 라일락  14 보라     15 보라회색
-  "#b6f37a","#55d27a","#2fa79a","#9a7fd6","#fff7ec","#e8d8f5","#c2a8e0","#7a64a8",
-//  16 민트잎(나무 하이라이트: 라임 바닥과 구분) — 코드 그림 전용, 스프라이트 문자열(0~f)에선 미사용
-  "#8ff0c0",
+  "#b4f25c","#3fd06c","#1aa898","#9a6ff0","#fff7ec","#e8d8f5","#c2a8e0","#7a64a8",
+//  16 민트잎(나무 하이라이트) — 코드 그림 전용, 스프라이트 문자열(0~f)에선 미사용
+  "#8ff7b8",
 //  17 금빛(노랑 적 몸) 18 호박(노랑 적 그늘) — 모래 바닥(7)과 구분되는 진한 노랑
-  "#ffb02e", "#c9772a"];
+  "#ffb02e", "#c9772a",
+//  ── 추가색(코드 그림 전용) ── 필드 풀 · 로비 숲(연두) · 오브젝트 테마 그림자 · 금 · 나무(포장마차) · 마나석
+//  19 필드 풀  20 필드 풀 그늘  21 연두잎 빛  22 연두잎  23 잎 그늘(초록 그림자)  24 잎 깊은 그늘  25 숲 바닥(가장 어두운 초록)
+  "#5bbd3c", "#3a8f34", "#c4f050", "#86d63a", "#3f9a3a", "#22663a", "#163d2c",
+//  26 금 빛  27 금 그림자(갈색)  28 나무 빛  29 나무  30 나무 그늘  31 마나 빛  32 마나 그늘(남색)  33 물 그림자(짙은 청록)  34 돌 그림자(짙은 보라)
+  "#fff08a", "#8f4f1c", "#e0a463", "#a2683a", "#5c3726", "#a8ecff", "#2638b8", "#126a6a", "#4c3f74",
+//  35 모래 그늘(풀 아래 모래)  36 풀 테두리(필드 풀보다 한 단계 어둡게)
+  "#e3b444", "#4ca636",
+//  37 짙은 빨강(빨강 그림자)
+  "#6e1f45"];
 
 // ===== 시각 규격 (모든 스프라이트·코드 그림 공통, Unity 포팅 시 그대로 이관) =====
 // - 외곽선: 1px (팔레트 어두운 색, 안티앨리어싱 없음)
@@ -25,12 +36,12 @@ export const CFG = {
   chain: { minSpeed: 60, keep: 0.6, dmg: 3, r: 9 },          // 넉백으로 미끄러진 적이 다른 적과 부딪히면 연쇄 피해
   knight: { r: 30, n: 6, cd: 14, dmg: 40, swing: 52, kb: 46, show: 0.7 },   // 기사(명예 보상): 반경 r 안 적 n마리 이상 = 포위 → 반경 swing 휘두르기(피해·밀치기), 재사용 cd초
   bossFight: { minionHp: [1.3, 1.8, 2.2, 2.5, 2.5], chaseFrom: 110, chaseMax: 2.2 },     // 보스전: 소환 정예 체력 배수(단계별) · 이 거리부터 보스가 빨라짐(최대 +220%)
-  spawn: { r: 230, despawn: 420, every: 2.0, minEvery: 0.38, ramp: 0.007, cap: 28, capPerMin: 7, hpRamp: 212,   // 적 체력 ×(1 + (t/212)²): 초반은 거의 그대로, 5분 뒤 3배(구 150 = 5배)
+  spawn: { r: 230, despawn: 420, every: 1.5, minEvery: 0.55, ramp: 0.0045, cap: 22, capPerMin: 5, maxAtk: 5, hpRamp: 212,   // 초반 더 자주(2.0→1.5) · 후반 상한 낮춤(최소 간격 0.38→0.55, 분당 +7→+5) · 동시 공격 최대 5마리   // 적 체력 ×(1 + (t/212)²): 초반은 거의 그대로, 5분 뒤 3배(구 150 = 5배)
           
            groupChance: 0.2, group: [3, 4], eliteEvery: 45, lungeAfter: 12,
           bossSpawnMul: 2.5 },                         // 보스전 중 일반 스폰 간격 배수(덜 나옴)
   targetRange: 150,                                        // 화면 정보가 없을 때(봇) 자동 타겟 거리
-  items: { heartDrop: 0.02, cell: 12, cellChance: 0.25 },  // 하트: 적 드랍 확률 · 맵 배치(12×12칸 구역마다 25%)
+  items: { heartDrop: 0.02, cell: 12, cellChance: 0.25, tmpHeart: 10 },   // tmpHeart = 체력 가득일 때 하트를 먹으면 생기는 임시 하트 유지 시간(초, 마지막 5초 깜빡)  // 하트: 적 드랍 확률 · 맵 배치(12×12칸 구역마다 25%)
   stoneMagnet: 40,
   feel: { dashIframes: 0.1, armorIframes: 0.4, stagger: 0.4, comboWindow: 2.5, comboMarks: [10, 25, 50, 100, 200], comboGuard: { at: 50, inv: 1, heal: 1 },
           multiWindow: 0.4, multiMin: 3, slowmo: 0.35, slowK: 0.3, perfectR: 6 },   // 컨트롤 체감 보정(조준 보정·퍼펙트 회피·슬로모션·콤보)
@@ -54,58 +65,90 @@ export const SKINS = {
   lilac: { name: "라벤더",    cols: ["#f4e4ff", "#b993ee", "#7a58bd"] },
   mint:  { name: "청록",      cols: ["#a4f6ee", "#22b9a9", "#2a7c9c"] },
   hero:  { name: "용사",      cols: ["#d8e6ff", "#5470ff", "#2b2f9e"], gear: "helm" },   // 명예의 전당 '용사' 보상(금빛 투구 기본 장착)
+  peach: { name: "복숭아",    cols: ["#ffe3cf", "#ff9a6b", "#c95a45"], mana: 15 },   // mana = 마나석 가격(슬라임 연못에서 구매)
+  night: { name: "밤하늘",    cols: ["#c9c4ff", "#5b4bd6", "#2c2380"], mana: 25 },
+  lemon: { name: "레몬",      cols: ["#fbffc4", "#e2f23a", "#8fa31c"], mana: 35 },
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
-export const UPDATE = { ver: "12", notes: [
-  "옷장 나무 → 슬라임 연못: 스킨과 치장을 연못에서 골라요",
-  "명예의 전당: 난이도별 첫 클리어 트로피 (용사 스킨 · 기사 패시브 · 밀짚모자)",
-  "보스전은 1:1! 일반 몬스터가 사라지고 보스가 부르는 정예(왕관)만 나와요",
-  "후반 난이도 조정: 3단계부터 한 번에 하트 2개 · 회복 감소",
-  "새 배경음악 4곡 · 영구 강화 10종으로 확장",
-  "강화 카드 '추천' 표시 · 장착 슬롯을 누르면 바로 설명",
-  "콤보 숫자 흔들림 · 모바일 화면이 튀는 문제 · 이어하기 오류 수정",
+// 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
+export const UPDATE = { ver: "0.121", label: "beta", notes: [
+  "산성액 오류(화면이 초록색만 보이던 문제) · 돌진이 두 번 나가던 문제 수정 · 프레임 안정화",
+  "진행도 자동 저장 + 클라우드 저장(다른 기기에서도 이어서)",
+  "체력이 가득할 때 하트 = 10초 임시 하트 · 하트 표시 오류 수정",
+  "결과 화면 아이템 결산 · 은은한 조명 · 마나석 결정 그림",
+  "마나석: 필드 곳곳 돌더미를 공격해 캐고 F(줍기)로 주워요",
+  "떠돌이 상인: 매일 바뀌는 치장 3개 · 마나석 5개로 즉시 새로고침",
+  "치장 12종 추가(왕관·티아라·털모자·캡모자 등) · 마나석 스킨 3종",
+  "로비 새 배치 · 명예의 전당 황금 트로피 · 숲과 풀 색 정리",
+  "적 등장 곡선 완화: 초반 더 많이, 후반 동시 공격 줄임",
 ] };
 // 치장(모자): only = 장착 가능한 스킨. Unity: CosmeticDef
-export const HATS = { straw: { name: "밀짚모자", only: ["base"] } };
+// mana = 상인 가격(마나석) · only 없으면 모든 스킨. shop:false = 상점에 안 나옴(명예 보상 등)
+export const HATS = {
+  straw:   { name: "밀짚모자", only: ["base"], shop: false },
+  crown:   { name: "왕관",       mana: 14, rar: "common" },
+  tiara:   { name: "티아라",     mana: 12, rar: "common" },
+  ushanka: { name: "털모자",     mana: 10, rar: "common" },
+  cap:     { name: "캡모자",     mana: 8,  rar: "common" },
+  beret:   { name: "베레모",     mana: 8,  rar: "common" },
+  wizard:  { name: "마법사 모자", mana: 12, rar: "common" },
+  flowers: { name: "꽃 머리띠",  mana: 9,  rar: "common" },
+  pirate:  { name: "해적 모자",  mana: 11, rar: "common" },
+  bow:     { name: "리본",       mana: 7,  rar: "common" },
+  viking:  { name: "바이킹 투구", mana: 13, rar: "common" },
+  chef:    { name: "요리사 모자", mana: 9,  rar: "common" },
+  frog:    { name: "개구리 모자", mana: 10, rar: "common" },
+};
+// 떠돌이 상인(로비 포장마차): 하루마다 치장 최대 3개 · 마나석 refresh개로 즉시 새로고침. Unity: ShopDef
+export const SHOP = { name: "떠돌이 상인", slots: 3, refresh: 5 };
+// 마나석(필드 채굴): 돌더미에 1~7개 · 공격으로 한 번 칠 때마다 1개씩 튀어나옴 · F(줍기)로 주움. 판이 끝나면 영구 보관
+export const MANA = { cell: 15, chance: 0.22, min: 1, max: 7, r: 9, hitCd: 0.14, pick: 18, unlocks: [
+  { id: "pick2",  name: "광부의 곡괭이", desc: "돌더미를 칠 때 마나석 2개씩 튀어나옴", cost: 30 },
+  { id: "magnet", name: "마나 자석",     desc: "가까운 마나석을 자동으로 주움",       cost: 45 },
+] };
 export const SLIME_BASE = BG_PALETTE.length;                          // 슬라임 팔레트 시작 인덱스
 Object.values(SKINS).forEach((K, i) => { const b = SLIME_BASE + i * 3; K.idx = [b, b + 1, b + 2]; K.map = { 8: b, 9: b + 1, 10: b + 2 }; });
 export const PALETTE = [...BG_PALETTE, ...Object.values(SKINS).flatMap(K => K.cols)];
 // 로비 숲·나무·공격 범위 색 = 고정 팔레트 번호만 사용(픽셀 원칙: 팔레트 밖 색 금지 · 디더/외톨이 점 없음)
 export const FOREST = {
-  depth: [   // 깊이별 수관 [외곽선, 몸통, 그늘, 빛, 반짝] — 방에서 멀수록 어둡게
-    [1, 9, 10, 16, 12],
-    [1, 10, 15, 9, 16],
-    [1, 15, 1, 10, 9],
-    [1, 1, 1, 15, 10],
+  depth: [   // 깊이별 수관 [외곽선, 몸통, 그늘, 빛, 반짝] — 방에서 멀수록 어둡게(연두 → 초록 그림자, 보라 그림자 없음)
+    [25, 22, 23, 21, 8],
+    [25, 23, 24, 22, 21],
+    [25, 24, 25, 23, 22],
+    [25, 25, 25, 24, 23],
   ],
-  floor: 1, grassShade: 9, grassTuft: 9, edgeShade: 9,
-  // 단독 나무(레퍼런스: 잎 뭉치 수십 개 · 아래는 보라 그늘 · 왼쪽 위 빛) [외곽선, 속 그늘, 그늘, 몸통, 빛, 반짝] / 줄기 [외곽선, 어둠, 몸통, 빛]
+  floor: 25, grassShade: 23, grassTuft: 22, edgeShade: 23,
+  field: { grass: 19, dark: 20, edge: 36, sandShade: 35 },   // 판 필드 풀(로비보다 진한 초록) · 테두리·그림자 = 같은 색의 어두운 단계
+  shadow: { pond: 33, gate: 32, hall: 27, altar: 23, cart: 30, tree: 23 },   // 오브젝트 바닥 그림자 = 테마 색에 맞춘 짙은 색
+  // 단독 나무(레퍼런스: 잎 뭉치 수십 개 · 아래는 초록 그늘 · 왼쪽 위 빛) [외곽선, 속 그늘, 그늘, 몸통, 빛, 반짝] / 줄기 [외곽선, 어둠, 몸통, 빛]
   trees: {
-    green:  { crown: [1, 15, 10, 9, 8, 12], bark: [1, 2, 15, 13] },
-    teal:   { crown: [1, 15, 4, 10, 16, 12], bark: [1, 2, 15, 13] },
-    autumn: { crown: [1, 2, 3, 7, 12, 12], bark: [1, 2, 15, 13] },
+    green:  { crown: [25, 24, 23, 22, 21, 8], bark: [30, 30, 29, 28] },
+    teal:   { crown: [25, 24, 10, 22, 16, 21], bark: [30, 30, 29, 28] },
+    autumn: { crown: [1, 2, 3, 7, 12, 12], bark: [30, 30, 29, 28] },
   },
 };
 export const DANGER = { fill: 3, edge: 3, hot: 12, dark: 2 };   // 붉은 공격 범위(바닥 예고)
 // 로비: 무한 확장 없는 작은 네모 숲 공간(도트). 오브젝트는 E키(모바일 버튼)로 상호작용
 export const LOBBY = {
-  w: 256, h: 192, spawn: { x: 128, y: 156 },
+  w: 256, h: 192, spawn: { x: 128, y: 112 },
   objs: [
     { id: "gate", name: "워프 게이트", x: 128, y: 52, box: [-30, -14, 30, 4], reach: 34 },
-    { id: "pond", name: "슬라임 연못", x: 56, y: 122, box: [-26, -7, 26, 6], reach: 34 },
-    { id: "hall", name: "명예의 전당", x: 200, y: 64, box: [-25, -8, 25, 3], reach: 30 },
-    { id: "altar", name: "점액 제단", x: 204, y: 118, box: [-12, -8, 12, 4], reach: 28 },   // 판 밖 성장(영구 강화·스킬 해금·도전 과제)
+    { id: "hall", name: "명예의 전당", x: 208, y: 64, box: [-16, -8, 16, 3], reach: 28 },      // 게이트 기준 오른쪽 위
+    { id: "altar", name: "점액 제단", x: 208, y: 114, box: [-12, -8, 12, 4], reach: 28 },     // 전당 아래
+    { id: "pond", name: "슬라임 연못", x: 50, y: 92, box: [-26, -7, 26, 6], reach: 34 },       // 왼쪽 중상단
+    { id: "cart", name: "떠돌이 상인", x: 214, y: 178, box: [-24, -7, 20, 4], reach: 30 },     // 점액 제단에서 조금 떨어진 아래(나무 포장마차, 움직이지 않음)
   ],
-  deco: [{ id: "tree", v: "autumn", x: 26, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 240, y: 168, box: [-5, -4, 5, 2] }],   // 장식 나무(상호작용 없음, 충돌만)
-  // 세로 화면(폰 세로): 좁고 긴 방 — 폭 176도트 = 아이폰 세로(2배율 ≈ 190~220도트)에 방 전체가 들어감
-  port: { w: 176, h: 248, spawn: { x: 88, y: 214 },
+  deco: [{ id: "tree", v: "autumn", x: 26, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 30, y: 168, box: [-5, -4, 5, 2] }],   // 장식 나무(상호작용 없음, 충돌만)
+  // 세로 화면(폰 세로): 좁고 긴 방
+  port: { w: 176, h: 248, spawn: { x: 88, y: 150 },
     objs: [
       { id: "gate", name: "워프 게이트", x: 88, y: 56, box: [-30, -14, 30, 4], reach: 34 },
-      { id: "pond", name: "슬라임 연못", x: 42, y: 156, box: [-26, -7, 26, 6], reach: 34 },
-      { id: "hall", name: "명예의 전당", x: 146, y: 100, box: [-25, -8, 25, 3], reach: 30 },
-      { id: "altar", name: "점액 제단", x: 138, y: 150, box: [-12, -8, 12, 4], reach: 28 },
+      { id: "hall", name: "명예의 전당", x: 146, y: 102, box: [-16, -8, 16, 3], reach: 28 },
+      { id: "altar", name: "점액 제단", x: 146, y: 150, box: [-12, -8, 12, 4], reach: 28 },
+      { id: "pond", name: "슬라임 연못", x: 40, y: 126, box: [-26, -7, 26, 6], reach: 34 },
+      { id: "cart", name: "떠돌이 상인", x: 136, y: 220, box: [-24, -7, 20, 4], reach: 30 },
     ],
-    deco: [{ id: "tree", v: "autumn", x: 20, y: 38, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 160, y: 226, box: [-5, -4, 5, 2] }] },
+    deco: [{ id: "tree", v: "autumn", x: 22, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 28, y: 222, box: [-5, -4, 5, 2] }] },
 };
 
 // ── 판 밖 성장 ── 판이 끝나면 젤리(재화) 정산 → 점액 제단에서 영구 강화·스킬 해금. 도전 과제는 스킬·스킨·젤리 보상.
@@ -139,7 +182,7 @@ export const META = {
     { id: "combo100",  name: "멈추지 않는 손", desc: "콤보 100 달성",                 test: { run: { k: "maxCombo", gte: 100 } },  reward: { jelly: 50 } },
     { id: "hard1",     name: "단단한 각오",   desc: "어려움에서 왕딱정벌레 처치",       test: { run: { k: "hardBoss", gte: 3 } },    reward: { jelly: 60 } },
   ],
-  lockedSkins: ["sun", "lilac", "mint", "hero"],    // 과제·명예 보상 스킨(나머지는 처음부터)
+  lockedSkins: ["sun", "lilac", "mint", "hero", "peach", "night", "lemon"],    // 과제·명예 보상 스킨 + 마나석 스킨(SKINS[].mana) · 나머지는 처음부터
   // 명예의 전당: 난이도별 첫 클리어 트로피(슬라임 색) → 보상. col = 트로피 [빛, 몸통] 팔레트 번호
   honors: [
     { id: "hero",       name: "용사",   diff: "hard",   desc: "어려움 난이도 첫 클리어", reward: "용사 슬라임 스킨(슬라임 연못)", col: [6, 4] },
@@ -152,15 +195,15 @@ export const META = {
 // Unity: StageDef(ScriptableObject) 배열
 // unlock = 이 단계 보스를 처음 잡으면 영구 해금되는 스킬(보스 1 = 스킬 1). 초반은 짧게 → 새 기술이 빨리 열림
 export const STAGES = [
-  { name: "말랑 들판", dur: 75, boss: "bossBug", clearHeal: 2, unlock: "shot", spawnMul: 1.3, capMul: 0.7, softContact: true,   // 첫 단계: 적이 천천히·적게 · 몸통 접촉은 밀치기만(예고된 공격만 아픔 → 예고 읽는 법을 배움)
+  { name: "말랑 들판", dur: 75, boss: "bossBug", clearHeal: 2, unlock: "shot", spawnMul: 1.15, capMul: 0.85, softContact: true,   // 첫 단계: 적이 천천히·적게 · 몸통 접촉은 밀치기만(예고된 공격만 아픔 → 예고 읽는 법을 배움)
     table: [{ kind: "bug", w: 10 }, { kind: "frog", from: 15, w: 2.2 }, { kind: "thief", from: 35, w: 1.4 }] },
   { name: "웅덩이 언덕", dur: 90, boss: "bossThief", clearHeal: 2, unlock: "devour", spawnMul: 1.0, capMul: 1.0,
     table: [{ kind: "bug", w: 10 }, { kind: "frog", w: 2 }, { kind: "thief", w: 1.8 }, { kind: "shroom", from: 15, w: 1.6 }, { kind: "spitter", from: 40, w: 1.4 }] },
-  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.72, capMul: 1.25, heartMul: 0.45, hit: 1.5,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
+  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.8, capMul: 1.05, heartMul: 0.45, hit: 1.5,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
     table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 60, w: 1.2, pack: [4, 5] }] },
-  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.75, capMul: 1.2, hit: 2, heartMul: 0.2,   // 4단계부터 맞으면 하트 2개
+  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.8, capMul: 1.05, hit: 2, heartMul: 0.2,   // 4단계부터 맞으면 하트 2개
     table: [{ kind: "bug", w: 8 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.4 }, { kind: "ant", w: 1.6, pack: [4, 6] }] },
-  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split", spawnMul: 0.75, capMul: 1.2, hit: 2, heartMul: 0.15,
+  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split", spawnMul: 0.8, capMul: 1.05, hit: 2, heartMul: 0.15,
     table: [{ kind: "bug", w: 7 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.2 }, { kind: "ant", w: 1.6, pack: [4, 6] }, { kind: "snail", from: 10, w: 1.5 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }] },
 ];
 
@@ -263,7 +306,7 @@ export const SKILLS = {
     branch: { A: { name: "집속탄", desc: "한 번에 3발 부채꼴 투척 (탄당 피해 소폭 감소)" },
               B: { name: "메가톤 점액탄", desc: "거대 투사체 · 범위와 피해 2배 · 폭발 지점으로 강하게 끌어당김 · 쿨타임 소폭 증가" } } },
   acid: { name: "산성액", icon: "icoAcid", color: 6, tag: "장판·투척",
-    base: { cd: 2.6, range: 120, every: 12, trail: { r: 5, life: 2.2 }, bomb: { r: 16, dmg: 8, flight: 0.5 }, pool: { r: 12, life: 3 }, dps: 3.5,
+    base: { cd: 2.6, range: 120, every: 12, trail: { r: 6.5, life: 1.3, spread: 3 }, bomb: { r: 16, dmg: 8, flight: 0.5 }, pool: { r: 12, life: 3 }, dps: 3.5,   // 흔적: 짧게(2.2→1.3초) 대신 지나간 자리 사방 3방울(반경 5→6.5)
             vuln: 1.2, drops: { n: 6, r: 30, dmg: 3 } },
     lv: ["이동 경로에 산성 장판(지속 피해) + 주기적 산성 폭탄 투척", "장판 지속시간·크기 증가", "장판 위 적이 받는 피해 20% 증가",
          "폭탄 2연속 + 착탄 시 산성 방울 튐", "장판 위에서 죽은 적 자리에 새 장판(연쇄 확장)"],
@@ -373,7 +416,9 @@ export const SPRITES = {
   ],
   stone: ["..11..", ".1C61.", "1C6651", "165541", ".1541.", "..11.."],
   // UI 아이콘 (픽셀)
-  uiGear:  ["...11...", ".1.EE.1.", "..1EE1..", "1EE11EE1", "1EE11EE1", "..1EE1..", ".1.EE.1.", "...11..."],
+  uiGear:  [".....111.....", "..11.1d1.11..", ".1d11ddd11e1.", ".1ddddddeee1.", "..1dd111ee1..", "11dd1...1ee11", "1ddd1...1eee1", "11de1...1ee11", "..1ee111ee1..", ".1eeeeeeeee1.", ".1e11eee11e1.", "..11.1e1.11..", ".....111....."],   // 톱니 8개 + 가운데 구멍(왼쪽 위 빛)
+  mana:    ["..111..", ".1c651.", "1c66551", "1665541", "1665441", "1655441", ".16541.", "..141..", "...1..."],   // 마나석 결정(육각 크리스탈, 왼쪽 위 빛)
+  manaS:   [".111.", "1c651", "16541", "16541", "16441", ".141.", "..1.."],                                        // 돌더미에 박힌 작은 결정
   uiClose: ["1......1", ".1....1.", "..1..1..", "...11...", "...11...", "..1..1..", ".1....1.", "1......1"],
   uiSound: ["...1....", "..11..1.", "1111.1..", "1CC1.1.1", "1CC1.1.1", "1111.1..", "..11..1.", "...1...."],
   uiMute:  ["...1....", "..11....", "1111.1.1", "1CC1..1.", "1CC1..1.", "1111.1.1", "..11....", "...1...."],
@@ -381,6 +426,18 @@ export const SPRITES = {
   uiKey:   ["........", ".111111.", "1CCCCCC1", "1C1CC1C1", "1CCCCCC1", "1C1111C1", "1CCCCCC1", ".111111."],
   uiPhone: ["..1111..", ".1CCCC1.", ".1C55C1.", ".1C55C1.", ".1C55C1.", ".1CCCC1.", ".1C11C1.", "..1111.."],
   // 치장·명예 보상(코드가 아닌 스프라이트 = 같은 이름 PNG로 교체 가능)
+  hat_crown: [".1...1...1.", "171.171.171", "17717c71771", "17777777771", "17377577371", ".111111111."],
+  hat_tiara: [".....1.....", "....161....", "..1.1c1.1..", ".1c1ddd1c1.", "1ddddddddd1", ".111111111."],
+  hat_ushanka: ["...1111111...", "..133333331..", ".13333333331.", "1ccccccccccc1", "1cc1.....1cc1", "1cc1.....1cc1", ".11.......11."],
+  hat_cap: ["...111111...", "..14555541..", ".1444444441.", ".1444c44441.", "144444444441", ".1111111111."],
+  hat_beret: ["....11.....", "..1133311..", ".133333331.", "13333333331", "12222222221", ".111111111."],
+  hat_wizard: [".......11..", "......1e1..", ".....1ee1..", "....1eee1..", "...1e7ee1..", "..1eeeee1..", "1bbbbbbbbb1", ".111111111."],
+  hat_flowers: [".1...1...1.", "131.171.151", "19919991991", ".111111111."],
+  hat_pirate: ["...11111...", "..1eeeee1..", ".1eeeceee1.", "1eeeeeeeee1", "1fffffffff1", ".111111111."],
+  hat_bow: ["11.....11", "1331.1331", "133313331", "133121331", "1331.1331", "11.....11"],
+  hat_viking: ["1.........1", "c1..111..1c", "1c11ddd11c1", ".1fdddddf1.", ".1fffffff1.", ".111111111."],
+  hat_chef: ["..11.11..", ".1cc1cc1.", "1ccccccc1", "1ccccccc1", ".1ccccc1.", ".1ddddd1.", ".1111111."],
+  hat_frog: [".11.....11.", "1c11...11c1", "19911111991", "19999999991", "18888888881", ".111111111."],
   hat_straw: ["....11111....", "...1c77771...", "...1333331...", ".117777777711", "17777777777c1", ".11111111111."],
   helm:      ["...33....", "..333....", "..11111..", ".1777771.", "177c77771", "171111171", "1.......1"],
   knight:    ["....33....", "...333....", "..111111..", ".1dddddd1.", ".1d1111d1.", ".1dddddd1.", "..111111..", ".14444441.", "1c144441c1", ".14444441.", "..11..11..", "..1e..e1..", "..11..11.."],

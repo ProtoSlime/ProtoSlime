@@ -1,13 +1,13 @@
 // 판 밖 성장 로직(순수 함수, 저장은 main.js). 데이터는 data.js의 META. Unity: MetaProgress(C#) + SaveData(JSON)
-import { META, SKILLS, STAGES } from "./data.js";
+import { META, SKILLS, STAGES, SKINS, HATS, SHOP, MANA } from "./data.js";
 
 export function newMeta() {
-  return { jelly: 0, skills: [...META.startSkills], perks: {}, ach: [], skins: [], honors: [], hats: [], fresh: {}, total: { runs: 0, kills: 0, absorbed: 0, clears: 0, bossKills: 0 } };
+  return { jelly: 0, mana: 0, unlocks: [], shop: null, skills: [...META.startSkills], perks: {}, ach: [], skins: [], honors: [], hats: [], fresh: {}, total: { runs: 0, kills: 0, absorbed: 0, clears: 0, bossKills: 0 } };
 }
 export function loadMeta(raw) {                                    // 저장본 + 새 필드 보충(버전이 올라도 깨지지 않게)
   const m = newMeta(); if (!raw) return m;
   try { const o = JSON.parse(raw); Object.assign(m, o); m.total = { ...newMeta().total, ...(o.total || {}) }; } catch {}
-  for (const k of ["honors", "hats"]) if (!Array.isArray(m[k])) m[k] = []; if (!m.fresh) m.fresh = {};
+  for (const k of ["honors", "hats", "unlocks"]) if (!Array.isArray(m[k])) m[k] = []; if (!m.fresh) m.fresh = {}; if (typeof m.mana !== "number") m.mana = 0;
   for (const id of META.startSkills) if (!m.skills.includes(id)) m.skills.push(id);
   return m;
 }
@@ -34,7 +34,7 @@ const ok = (t, o) => t && (t.eq !== undefined ? o[t.k] === t.eq : (o[t.k] || 0) 
 export function settle(m, run) {
   const E = META.earn, mul = (META.diffMul[run.diff] || 1) * (run.fled ? E.fleeMul : 1) * (1 + mods(m).jelly);
   const earned = Math.round((run.kills * E.kill + run.absorbed * E.absorbed + run.bossKills * E.boss + (run.elites || 0) * E.elite + (run.clear ? E.clear : 0) + run.minutes * E.minute) * mul);
-  m.jelly += earned;
+  m.jelly += earned; m.mana += run.mana || 0;                       // 마나석: 주운 만큼 그대로 보관(도망가도 유지)
   for (const id of run.newSkills || []) if (!m.skills.includes(id)) m.skills.push(id);   // 판에서 보스를 잡아 연 스킬 = 영구
   const T = m.total; T.runs++; T.kills += run.kills; T.absorbed += run.absorbed; T.bossKills += run.bossKills; if (run.clear) T.clears++;
   run.hardBoss = run.diff === "hard" ? run.bossKills : 0;
@@ -56,4 +56,32 @@ export function settle(m, run) {
 export const hasHonor = (m, id) => (m.honors || []).includes(id);
 export function rewardText(R) {
   return [R.jelly && `젤리 ${R.jelly}`, R.skill && `${SKILLS[R.skill].name} 해금`, R.skin && "스킨"].filter(Boolean).join(" · ");
+}
+
+// ── 마나석 ── 스킨 구매 · 기능 해금 · 떠돌이 상인
+export const skinPrice = k => SKINS[k] && SKINS[k].mana;                 // 마나석으로 사는 스킨(과제·명예 스킨은 없음)
+export function buySkin(m, k) { const c = skinPrice(k); if (!c || m.skins.includes(k) || m.mana < c) return false; m.mana -= c; m.skins.push(k); return true; }
+export function buyUnlock(m, id) { const U = MANA.unlocks.find(u => u.id === id); if (!U || m.unlocks.includes(id) || m.mana < U.cost) return false; m.mana -= U.cost; m.unlocks.push(id); return true; }
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;   // 기기 날짜 기준 하루
+function hashStr(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+// 상점 목록: 아직 없는 상점 치장 중 최대 slots개(같은 날·같은 새로고침 횟수면 같은 목록)
+export function rollShop(m, day, n = 0) {
+  const pool = Object.keys(HATS).filter(k => HATS[k].mana && HATS[k].shop !== false && !m.hats.includes(k));
+  let h = hashStr(day + "#" + n); const out = [];
+  while (pool.length && out.length < SHOP.slots) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; out.push(pool.splice(h % pool.length, 1)[0]); }
+  return { day, n, items: out, sold: [] };
+}
+export function shopToday(m) { const d = dayKey(); if (!m.shop || m.shop.day !== d) m.shop = rollShop(m, d, 0); return m.shop; }
+export function refreshShop(m) { if (m.mana < SHOP.refresh) return false; m.mana -= SHOP.refresh; const S = shopToday(m); m.shop = rollShop(m, S.day, S.n + 1); return true; }
+export function buyHat(m, k) { const S = shopToday(m), H = HATS[k]; if (!H || !S.items.includes(k) || m.hats.includes(k) || m.mana < H.mana) return false; m.mana -= H.mana; m.hats.push(k); S.sold.push(k); return true; }
+// 개발자: 모두 해금(기능·스킨·치장·업적·스킬·명예·마나석 기능)
+export function unlockAll(m) {
+  for (const id of Object.keys(SKILLS)) if (!m.skills.includes(id)) m.skills.push(id);
+  for (const k of Object.keys(SKINS)) if (!m.skins.includes(k)) m.skins.push(k);
+  for (const k of Object.keys(HATS)) if (!m.hats.includes(k)) m.hats.push(k);
+  for (const A of META.achievements) if (!m.ach.includes(A.id)) m.ach.push(A.id);
+  for (const H of META.honors || []) if (!m.honors.includes(H.id)) m.honors.push(H.id);
+  for (const U of MANA.unlocks) if (!m.unlocks.includes(U.id)) m.unlocks.push(U.id);
+  m.total.runs = Math.max(m.total.runs, 3); m.seen = ["altar", "goo", "ach"];
+  m.inf = true; m.jelly = m.mana = 999999;                            // 젤리·마나석 무제한(저장할 때마다 다시 채움)
 }
