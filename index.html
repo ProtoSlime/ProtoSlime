@@ -864,7 +864,8 @@ const SKINS = {
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
 // 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
-const UPDATE = { ver: "0.42", label: "beta", notes: [
+const UPDATE = { ver: "0.421", label: "beta", notes: [
+  "이어하기 후 게임이 멈추던 오류 수정",
   "첫 판 안내 · 잠긴 스킬 칸에 해금 조건 · 처음 3판은 카드 자동 선택 끔(설정에서 변경) · 웅덩이 처음부터 · 마나석 자동 줍기 · 모든 스킬로 채굴 · 포식: 삼킨 만큼 커짐(최대 7배·7마리) · 3단계 완화 · 보스 처치 렉 완화 · 타이틀 로고 통일",
   "타이틀 제목 글꼴을 모든 언어에서 같은 도트 글꼴로 통일 · 로비에 들어오면 슬라임이 앞을 바라봄 · 게임 중 숫자키를 누르면 연출이 꺼지던 문제 수정",
   "유물 상자: 한 번 누르면 개봉 시작 · 강화 카드 창 끊김 완화 · 점액 나무 노드는 꾹 눌러 설명·구매 · 정산 화면은 얻은 전리품만",
@@ -4554,6 +4555,7 @@ const getLang = () => lang;
 // [영어, 일본어]
 const D = {
   "첫 판 안내 · 잠긴 스킬 칸에 해금 조건 · 처음 3판은 카드 자동 선택 끔(설정에서 변경) · 웅덩이 처음부터 · 마나석 자동 줍기 · 모든 스킬로 채굴 · 포식: 삼킨 만큼 커짐(최대 7배·7마리) · 3단계 완화 · 보스 처치 렉 완화 · 타이틀 로고 통일": ["First-run guide · Locked skill slots show unlock condition · Card auto-pick off for first 3 runs (toggle in Settings) · Puddles from the start · Mana auto-collect · Every skill can mine · Devour: grow with each swallow (up to 7×, 7 enemies) · Stage 3 eased · Boss kill hitch reduced · Unified title logo", "初回ガイド・ロック中のスキル枠に解放条件・最初の3回はカード自動選択オフ(設定で変更)・水たまりは最初から・マナ石自動回収・全スキルで採掘可能・捕食:飲むほど大きく(最大7倍・7体)・3段階を緩和・ボス撃破時のカクつき軽減・タイトルロゴ統一"],
+  "이어하기 후 게임이 멈추던 오류 수정": ["Fixed the game freezing after Continue", "つづきから再開後に止まる不具合を修正"],
   "타이틀 제목 글꼴을 모든 언어에서 같은 도트 글꼴로 통일 · 로비에 들어오면 슬라임이 앞을 바라봄 · 게임 중 숫자키를 누르면 연출이 꺼지던 문제 수정": ["Title logo now uses the same pixel font in every language · Slime faces you when entering the lobby · Fixed number keys turning off effects in game", "タイトルロゴを全言語で同じドット字体に統一・ロビーに入るとスライムが正面を向く・ゲーム中に数字キーで演出が消える問題を修正"],
   "유물 상자: 한 번 누르면 개봉 시작 · 강화 카드 창 끊김 완화 · 점액 나무 노드는 꾹 눌러 설명·구매 · 정산 화면은 얻은 전리품만": ["Relic chests: tap once to start opening · smoother upgrade-card window · hold Goo Tree nodes for info/buy · results show only the loot you got", "遺物の箱:一度押すと開封開始・強化カード画面のカクつき軽減・粘液の木のノードは長押しで説明/購入・精算画面は獲得した戦利品のみ"],
   "새 기술": ["New skill", "新技術"],
@@ -5321,7 +5323,8 @@ function resumeRun() {
   const o = loadRun(); if (!o || busy) return;
   iris(() => {
     ov.hidden = true; setScene("game"); COMBO.hidden = true; diff = o.diff; startSkill = o.startSkill;
-    s = o.s; sfx.setBgm(s.boss ? "boss" : s.stage >= 2 ? "battle2" : "battle");   // (수정) s를 읽기 전에 호출해 타이틀 '이어하기'에서 TypeError 나던 문제 s.gen = new Set(s.gen); if (s.forage) s.forage.gen = new Set(s.forage.gen); else forageInit(s, seed); s.ev = []; s.skin = skin; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;
+    s = o.s; sfx.setBgm(s.boss ? "boss" : s.stage >= 2 ? "battle2" : "battle");
+    s.gen = new Set(s.gen); if (s.forage) s.forage.gen = new Set(s.forage.gen); else forageInit(s, seed); s.ev = []; s.skin = skin; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;
     document.body.classList.toggle("nogoo", !(s.feat && s.feat.goo));
     juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); openDim("setDim");
   });
