@@ -9,6 +9,12 @@ const BG_PALETTE = ["#00000000","#3b2d4f","#8a3f6b","#ff6b8b","#4a6fd8","#5ea8ff
 //  17 금빛(노랑 적 몸) 18 호박(노랑 적 그늘) — 모래 바닥(7)과 구분되는 진한 노랑
   "#ffb02e", "#c9772a"];
 
+// ===== 시각 규격 (모든 스프라이트·코드 그림 공통, Unity 포팅 시 그대로 이관) =====
+// - 외곽선: 1px (팔레트 어두운 색, 안티앨리어싱 없음)
+// - 광원: 왼쪽 위 → 하이라이트는 좌상단, 그림자는 우하단
+// - 최소 덩어리: 2도트 이상 (외톨이 1점·체크무늬 디더 금지)
+// - 앵커(피벗): 발밑 = 스프라이트 하단 중앙 (정렬·그림자·충돌 기준점)
+// - 색: PALETTE 번호만 사용(팔레트 밖 hex 금지) · 확대는 정수배만
 export const CFG = {
   tick: 1 / 60,
   tile: 16,
@@ -19,14 +25,14 @@ export const CFG = {
   chain: { minSpeed: 60, keep: 0.6, dmg: 3, r: 9 },          // 넉백으로 미끄러진 적이 다른 적과 부딪히면 연쇄 피해
   knight: { r: 30, n: 6, cd: 14, dmg: 40, swing: 52, kb: 46, show: 0.7 },   // 기사(명예 보상): 반경 r 안 적 n마리 이상 = 포위 → 반경 swing 휘두르기(피해·밀치기), 재사용 cd초
   bossFight: { minionHp: [1.3, 1.8, 2.2, 2.5, 2.5], chaseFrom: 110, chaseMax: 2.2 },     // 보스전: 소환 정예 체력 배수(단계별) · 이 거리부터 보스가 빨라짐(최대 +220%)
-  spawn: { r: 230, despawn: 420, every: 2.0, minEvery: 0.38, ramp: 0.007, cap: 28, capPerMin: 7, hpRamp: 150,   // 적 체력 ×(1 + (t/150)²): 초반은 거의 그대로, 2분 반 뒤 2배, 5분 뒤 5배
+  spawn: { r: 230, despawn: 420, every: 2.0, minEvery: 0.38, ramp: 0.007, cap: 28, capPerMin: 7, hpRamp: 212,   // 적 체력 ×(1 + (t/212)²): 초반은 거의 그대로, 5분 뒤 3배(구 150 = 5배)
           
            groupChance: 0.2, group: [3, 4], eliteEvery: 45, lungeAfter: 12,
           bossSpawnMul: 2.5 },                         // 보스전 중 일반 스폰 간격 배수(덜 나옴)
   targetRange: 150,                                        // 화면 정보가 없을 때(봇) 자동 타겟 거리
   items: { heartDrop: 0.02, cell: 12, cellChance: 0.25 },  // 하트: 적 드랍 확률 · 맵 배치(12×12칸 구역마다 25%)
   stoneMagnet: 40,
-  feel: { dashIframes: 0.1, armorIframes: 0.4, stagger: 0.4, comboWindow: 2.5, comboMarks: [10, 25, 50, 100, 200],
+  feel: { dashIframes: 0.1, armorIframes: 0.4, stagger: 0.4, comboWindow: 2.5, comboMarks: [10, 25, 50, 100, 200], comboGuard: { at: 50, inv: 1, heal: 1 },
           multiWindow: 0.4, multiMin: 3, slowmo: 0.35, slowK: 0.3, perfectR: 6 },   // 컨트롤 체감 보정(조준 보정·퍼펙트 회피·슬로모션·콤보)
   earlyStone: { t: 60, mul: 2 },                           // 첫 1분: 강화석 드랍 2배 → 첫 카드가 20~30초 안에
   devourAtk: { normal: 0.03, elite: 0.06 },                // 포식 1회당 공격력 영구 증가(이번 판)                                 // 스킬 칸 개방 처치 수: 1칸(시작) · 2칸 · 3칸
@@ -106,14 +112,14 @@ export const LOBBY = {
 // 조건(test): run = 이번 판 결과, total = 누적. { k: 키, gte: 이상 } / { k, eq }. Unity: MetaDef + SaveData
 export const META = {
   name: "젤리",
-  earn: { kill: 0.12, boss: 15, clear: 60, absorbed: 0.4, minute: 3, fleeMul: 0.5 },   // 도망가면 50%
+  earn: { kill: 0.12, boss: 20, clear: 60, absorbed: 0.4, minute: 1, elite: 0.24, fleeMul: 0.5 },   // 도망가면 50% · 분당 3→1, 줄인 만큼 보스 15→20 · 정예/엘리트 처치 = 일반의 약 3배(0.12+0.24)
   diffMul: { easy: 0.8, normal: 1, hard: 1.4 },
   startSkills: ["dash"],
   // 스킬 해금: 단계 보스를 처음 잡으면 그 단계의 unlock 스킬이 영구 해금(STAGES[].unlock). 그 판에서도 바로 사용 가능
   perks: [                                          // 영구 강화(단계별 비용) · 젤리 쓸 곳 = 기본 5종 + 특수 5종(합계 약 7,600젤리)
     { id: "hp",     name: "말랑 체력",     desc: "최대 하트 +1",                  cost: [60, 150, 320],           mod: { hp: 1 } },
     { id: "atk",    name: "단단한 점액",   desc: "공격력 +6%",                    cost: [50, 110, 200, 320, 480], mod: { atk: 0.06 } },
-    { id: "spd",    name: "미끄러운 발",   desc: "이동 속도 +5%",                 cost: [40, 100, 180],           mod: { spd: 0.05 } },
+    { id: "dash2",  name: "미끄러운 발",   desc: "돌진 2회 충전(연속 돌진)",      cost: [200],                    mod: { dash: 1 } },   // 행동 변화형(구 이동 속도 +5%)
     { id: "stone",  name: "강화석 주머니", desc: "시작 강화석 +5",                cost: [30, 70, 120, 190],       mod: { stones: 5 } },
     { id: "goo",    name: "흡수 체질",     desc: "웅덩이 충전량 +20%",            cost: [60, 140, 260],           mod: { goo: 0.2 } },
     { id: "magnet", name: "끈끈한 혀",     desc: "강화석·웅덩이 끌어오는 범위 +15%", cost: [40, 90, 170],         mod: { magnet: 0.15 } },
@@ -150,7 +156,7 @@ export const STAGES = [
     table: [{ kind: "bug", w: 10 }, { kind: "frog", from: 15, w: 2.2 }, { kind: "thief", from: 35, w: 1.4 }] },
   { name: "웅덩이 언덕", dur: 90, boss: "bossThief", clearHeal: 2, unlock: "devour", spawnMul: 1.0, capMul: 1.0,
     table: [{ kind: "bug", w: 10 }, { kind: "frog", w: 2 }, { kind: "thief", w: 1.8 }, { kind: "shroom", from: 15, w: 1.6 }, { kind: "spitter", from: 40, w: 1.4 }] },
-  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.72, capMul: 1.25, heartMul: 0.45, hit: 2,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
+  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.72, capMul: 1.25, heartMul: 0.45, hit: 1.5,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
     table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 60, w: 1.2, pack: [4, 5] }] },
   { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.75, capMul: 1.2, hit: 2, heartMul: 0.2,   // 4단계부터 맞으면 하트 2개
     table: [{ kind: "bug", w: 8 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.4 }, { kind: "ant", w: 1.6, pack: [4, 6] }] },

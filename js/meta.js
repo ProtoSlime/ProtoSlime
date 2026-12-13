@@ -18,7 +18,7 @@ export const perkCost = (m, P) => P.cost[perkLv(m, P.id)];        // 최대면 u
 
 // 판 시작에 넘길 보정값
 export function mods(m) {
-  const o = { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, magnet: 0, luck: 0, boss: 0, jelly: 0, revive: 0 };
+  const o = { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, magnet: 0, luck: 0, boss: 0, jelly: 0, revive: 0, dash: 0 };
   for (const P of META.perks) for (const k in P.mod) o[k] += P.mod[k] * perkLv(m, P.id);
   return o;
 }
@@ -33,7 +33,7 @@ const ok = (t, o) => t && (t.eq !== undefined ? o[t.k] === t.eq : (o[t.k] || 0) 
 // 판 정산: run = { kills, absorbed, bossKills, clear, maxChain, maxCombo, minutes, diff, fled } → 결과 요약
 export function settle(m, run) {
   const E = META.earn, mul = (META.diffMul[run.diff] || 1) * (run.fled ? E.fleeMul : 1) * (1 + mods(m).jelly);
-  const earned = Math.round((run.kills * E.kill + run.absorbed * E.absorbed + run.bossKills * E.boss + (run.clear ? E.clear : 0) + run.minutes * E.minute) * mul);
+  const earned = Math.round((run.kills * E.kill + run.absorbed * E.absorbed + run.bossKills * E.boss + (run.elites || 0) * E.elite + (run.clear ? E.clear : 0) + run.minutes * E.minute) * mul);
   m.jelly += earned;
   for (const id of run.newSkills || []) if (!m.skills.includes(id)) m.skills.push(id);   // 판에서 보스를 잡아 연 스킬 = 영구
   const T = m.total; T.runs++; T.kills += run.kills; T.absorbed += run.absorbed; T.bossKills += run.bossKills; if (run.clear) T.clears++;

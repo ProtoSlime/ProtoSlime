@@ -161,7 +161,7 @@ function featNews() {                                                // 새로 �
 }
 const lobbyFlags = () => ({ pond: !!meta.fresh.pond, hall: !!meta.fresh.hall, honors: [...meta.honors] });   // 로비 그림용: 새 항목 느낌표 · 트로피
 function goLobby() {
-  iris(() => { ov.hidden = true; s = createLobby({ skin, hat: hatOn(), flags: lobbyFlags(), portrait: VH > VW, hide: lobbyHide() }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; featNews(); });
+  iris(() => { ov.hidden = true; s = createLobby({ skin, hat: hatOn(), flags: lobbyFlags(), portrait: VH > VW, hide: lobbyHide() }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; if (!updNews()) featNews(); });   // 업데이트 공지 뜨면 기능 알림은 다음 로비로(겹침 금지)
 }
 function start() {
   redraw = true; ov.hidden = true; setScene("game"); COMBO.hidden = true; sfx.setBgm("battle");
@@ -253,7 +253,7 @@ if (!skinOpen(meta, skin)) skin = "base";                          // 잠긴 스
 const saveMeta = () => { try { localStorage.setItem("proto.meta", JSON.stringify(meta)); } catch {} };
 function doSettle(fled) {                                          // 판 정산(한 판에 한 번)
   if (!s || settled || scene !== "game") return;
-  settled = settle(meta, { newSkills: s.newSkills, kills: s.stats.kills, absorbed: s.stats.absorbed, bossKills: s.bossKills, clear: s.mode === "clear", maxChain: s.stats.maxChain,
+  settled = settle(meta, { newSkills: s.newSkills, kills: s.stats.kills, elites: s.stats.elites || 0, absorbed: s.stats.absorbed, bossKills: s.bossKills, clear: s.mode === "clear", maxChain: s.stats.maxChain,
                            maxCombo: s.stats.maxCombo || 0, minutes: Math.floor(s.t / 60), diff: s.diff, fled });
   saveMeta(); jellyHud(); clearRun();
 }
@@ -329,6 +329,7 @@ function showTip(msg) {
 const GOOB = [...$("goo").children];
 const SKB = $$(".sk"), RES = $("res"), STONES = $("stones"), ATK = $("atk"), JOY = $("joy"), JOYK = JOY.firstElementChild;
 function hud(force) {
+  if (!s || !STAGES[s.stage]) return;                              // (수정) 로비 상태에서 개발자 버튼 등으로 hud 호출 시 STAGES[undefined].dur TypeError
   stageHud(force);
   const st = stoneTxt(); if (force || STONES._v !== st) { STONES._v = st; STONES.textContent = st; }
   const need = gooNeed(s); if (force || GOOB._need !== need) { GOOB._need = need; $("goo").style.setProperty("--need", need / GOO.max * 100 + "%"); }   // 흰 눈금 = 발동 기준(카드로 낮아짐)
@@ -790,11 +791,17 @@ function loop(t) {
   joyUI(); tickJelly(dt);
   requestAnimationFrame(loop);
 }
-// 업데이트 안내: 버전이 바뀐 뒤 첫 실행에 한 번(처음 하는 사람은 건너뜀)
+// 업데이트 안내: 버전이 바뀐 뒤 처음 로비에 들어올 때 한 번(처음 하는 사람은 건너뜀) — 타이틀에서 띄우면 시작 화면과 겹쳐 넘어가 버리던 문제
+let updPending = false;
 { let v = null; try { v = localStorage.getItem("proto.ver"); } catch {}
   const old = v != null || !!localStorage.getItem("proto.meta");
-  if (v !== UPDATE.ver) { try { localStorage.setItem("proto.ver", UPDATE.ver); } catch {}
-    if (old) { $("updList").innerHTML = UPDATE.notes.map(n => `<li>${n}</li>`).join(""); setTimeout(() => { if (!open.length) { open.push("updDim"); $("updDim").hidden = false; input.ui.paused = true; } }, 400); } } }
+  if (v !== UPDATE.ver) { if (old) { updPending = true; $("updList").innerHTML = UPDATE.notes.map(n => `<li>${n}</li>`).join(""); } else { try { localStorage.setItem("proto.ver", UPDATE.ver); } catch {} } } }
+function updNews() {                                                 // 로비 진입 시 호출 · 띄웠으면 true
+  if (!updPending || open.length) return false;
+  updPending = false; try { localStorage.setItem("proto.ver", UPDATE.ver); } catch {}
+  setTimeout(() => { if (!open.length) { open.push("updDim"); $("updDim").hidden = false; input.ui.paused = true; } }, 500);
+  return true;
+}
 // 모바일 웹앱: 창 밖 끌기·스크롤 끝 튕김이 문서 전체를 끌어올렸다 되돌리던 문제 → 스크롤 가능한 목록 안이 아니면 터치 이동 막기
 document.addEventListener("touchmove", e => {
   let el = e.target;

@@ -26,7 +26,7 @@ export function createGame(seed = 1, opt = {}) {
     goo: { red: 0, blue: 0, yellow: 0 }, belly: [], eshots: [], epools: [],   // 적 탄 · 적 독 장판
     stage: 0, stageT: 0, boss: null, bossKills: 0,                         // 웨이브 단계 · 현재 보스 id
     unlocked: opt.unlocked || null,                                        // 판 밖에서 해금한 스킬(null = 전부: 봇·개발용)
-    mods: { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, magnet: 0, luck: 0, boss: 0, revive: 0, ...(opt.mods || {}) },   // 영구 강화 보정
+    mods: { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, magnet: 0, luck: 0, boss: 0, revive: 0, dash: 0, ...(opt.mods || {}) },   // 영구 강화 보정
     cards: {}, picks: 0, offer: null, newSkills: [], booms: [],            // 판 안 카드: 뽑은 횟수 · 현재 제시된 3장 · 이번 판 새로 해금한 스킬
     cm: { spd: 0, atk: 0, rate: 0, magnet: 0, burn: 0, chill: 0, haste: 0, need: 0, decay: 0, goo: 0, burnBoom: 0, shatter: 0, zap: 0, rainbow: 0, tasty: 0, splash: 0 },   // 카드 누적 효과
   };
@@ -41,6 +41,7 @@ export function createGame(seed = 1, opt = {}) {
   s.slotOpen = s.unlocked ? Math.min(SLOT_N, s.unlocked.length) : SLOT_N;
   if (!s.unlocked) s.preset.forEach((id, i) => { if (i && id && !s.slots.includes(id)) s.slots[i] = id; });
   const D = DIFFS[s.diff], M = s.mods; s.p.max = s.p.hp = P.hp + D.hearts + M.hp; s.eliteT = D.elite;
+  if (M.dash) s.dashCh = 2;                                          // 돌진 2회 충전: 시작부터 2회
   s.atkMul = 1 + M.atk; s.stones = M.stones; s.cm.magnet += M.magnet; s.revives = M.revive;
   s.knight = !!opt.knight; s.knightCd = 3; s.hat = opt.hat || null;   // 명예 보상: 기사 패시브 · 치장                    // 지난 판 프리셋 이어쓰기(열린 칸만)
   s.ev.length = 0;
@@ -78,6 +79,7 @@ function dashP(s) {
   if (l >= 2) o.dmg *= 1.5;
   o.armor = l >= 4;
   if (br === "A") o.charges = 2;
+  if (s.mods.dash) o.charges = (o.charges || 1) + 1;                 // 영구 강화: 돌진 2회 충전
   if (br === "B") { o.knock *= 2; o.wave = { r: 28, dmg: 9, slow: 1.5 }; }
   return o;
 }
@@ -141,7 +143,7 @@ function hurtPlayer(s, n) {
   if (p.shieldT > 0) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (p.castT > 0 && s.lv.devour >= 1 && rand(s) < 0.5) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (s.splitT > 0) return;                                        // 분열 중: 본체 없음(미니가 대신 맞음)
-  n = Math.max(n, STAGES[s.stage]?.hit || 1);                        // 후반 단계: 한 번에 하트 2개
+  const H = STAGES[s.stage]?.hit || 1; n = Math.max(n, Math.floor(H) + (rand(s) < H % 1 ? 1 : 0));   // 3단계 1.5 = 절반 확률로 하트 2개                        // 후반 단계: 한 번에 하트 2개
   p.hp -= n; p.inv = P.iframes; s.stats.hurt++;
   s.ev.push({ type: "hurt", x: p.x, y: p.y, hp: p.hp });
   if (p.hp <= 0 && s.revives > 0) { s.revives--; p.hp = Math.ceil(p.max / 2); p.inv = 2.5; s.ev.push({ type: "revive", x: p.x, y: p.y, hp: p.hp }); return; }   // 영구 강화: 다시 말랑(부활)
@@ -207,10 +209,12 @@ function kill(s, e, eaten, src = "") {
   if (e.dead) return;
   const K = ENEMIES[e.kind];
   e.dead = true; s.stats.kills++;
+  if (K.tier === "elite" || e.minion) s.stats.elites = (s.stats.elites || 0) + 1;   // 정예·엘리트 = 젤리 3배
   // 콤보·멀티킬: 별것 아닌 플레이도 화려하게
   s.combo++; s.comboT = FE.comboWindow; s.stats.maxCombo = Math.max(s.stats.maxCombo || 0, s.combo);
   const mk = FE.comboMarks.find(m => m > s.comboMark && s.combo >= m);
   if (mk) { s.comboMark = mk; s.ev.push({ type: "comboMark", n: mk }); }
+  const CG = FE.comboGuard; if (mk === CG.at) { const p = s.p; p.inv = Math.max(p.inv, CG.inv); if (p.hp < p.max) { p.hp = Math.min(p.max, p.hp + CG.heal); s.ev.push({ type: "heal", x: p.x, y: p.y, hp: p.hp }); } }   // 콤보 50: 1초 무적 + 하트 1
   s.recent = s.recent.filter(t => s.t - t < FE.multiWindow); s.recent.push(s.t);
   if (s.recent.length >= FE.multiMin && !s.multiShown) { s.multiShown = true; s.ev.push({ type: "multi", n: s.recent.length, x: e.x, y: e.y }); }
   if (s.recent.length === 1) s.multiShown = false;
