@@ -18,7 +18,7 @@ export function createGame(seed = 1, opt = {}) {
     p: { x: 8, y: 8, vx: 0, vy: 0, fx: 1, fy: 0, dx: 1, dy: 0, hp: P.hp, max: P.hp, inv: 0, dashT: 0, buf: 0, bax: 0, bay: 0,
          hitIds: [], flash: 0, size: 1, castT: 0, satedT: 0, shieldT: 0, auraT: 0, auraAcc: 0, trailAcc: 0 },
     en: [], shots: [], bombs: [], pools: [], minis: [], king: null, kingCd: 0, drops: [], items: [], gen: new Set(), ores: [], mana: [], manaGot: 0, atkN: 0,
-    splats: [], view: null, dashCh: 1, globs: [], splitT: 0, atkMul: 1, freeStones: !!opt.freeStones,
+    splats: [], view: null, dashCh: 1, globs: [], splitT: 0, gbombs: [], seeks: [], holes: [], blobs: [], cracks: [], rocks: [], qwaves: [], qbooms: [], doom: null, quake: null, pillars: [], later: [], splitGrow: 0, atkMul: 1, freeStones: !!opt.freeStones,
     stones: 0, slots: Array(SLOT_N).fill(null), slotOpen: 1, preset: opt.preset || ["dash", null, null], lv: {}, branch: {}, cd: {}, stacks: 0, acidAcc: 0,
     spawnT: 1.5, eliteT: SPN.eliteEvery, spawnR: opt.spawnR || SPN.r, ev: [],
     diff: DIFFS[opt.diff] ? opt.diff : "normal", combo: 0, comboT: 0, comboMark: 0, recent: [], skin: opt.skin || "base",
@@ -40,7 +40,7 @@ export function createGame(seed = 1, opt = {}) {
   s.slots[0] = s.unlocked ? s.unlocked[0] : s.preset[0] || "dash";
   s.slotOpen = s.unlocked ? Math.min(SLOT_N, s.unlocked.length) : SLOT_N;
   if (!s.unlocked) s.preset.forEach((id, i) => { if (i && id && !s.slots.includes(id)) s.slots[i] = id; });
-  const D = DIFFS[s.diff], M = s.mods; s.p.max = s.p.hp = P.hp + D.hearts + M.hp; s.eliteT = D.elite;
+  const D = DIFFS[s.diff], M = s.mods; s.p.max = s.p.hp = Math.min(CFG.items.maxHearts, P.hp + D.hearts + M.hp); s.eliteT = D.elite;
   if (M.dash) s.dashCh = 2;                                          // 돌진 2회 충전: 시작부터 2회
   s.atkMul = 1 + M.atk; s.stones = M.stones; s.cm.magnet += M.magnet; s.revives = M.revive;
   s.mineK = opt.unlocks && opt.unlocks.includes("pick2") ? 2 : 1; s.manaMagnet = !!(opt.unlocks && opt.unlocks.includes("magnet"));   // 마나석 해금
@@ -51,7 +51,7 @@ export function createGame(seed = 1, opt = {}) {
 
 // ---------- 스킬 관리 (UI 팝업에서 호출) ----------
 export const has = (s, id) => s.slots.includes(id);
-export const canUse = (s, id) => !s.unlocked || s.unlocked.includes(id);
+export const canUse = (s, id) => !s.unlocked || s.unlocked.includes(id) || !!(s.owned && s.owned.includes(id));   // 한 번 영구 해금한 기술은 판 중에도 강화 창에서 교체 가능
 export function equip(s, slot, id) {
   if (slot >= s.slotOpen || !canUse(s, id)) return false;   // 잠긴 칸 · 해금 안 된 스킬
   const at = s.slots.indexOf(id);
@@ -62,11 +62,13 @@ export function equip(s, slot, id) {
   return true;
 }
 export const unequip = (s, slot) => { s.slots[slot] = null; s.preset = [...s.slots]; };
-export const upgradeCost = (s, id) => (s.lv[id] >= 5 ? null : SKILL_COST[s.lv[id]]);
+const brAt = id => SKILLS[id].lv.length - 1;                      // 분기(최종 진화) 레벨: 5단계 트리 = 3 · 6단계(돌진·포식) = 4
+export const skillMax = id => brAt(id) + 1;
+export const upgradeCost = (s, id) => (s.lv[id] > brAt(id) ? null : SKILL_COST[s.lv[id]]);
 export function upgrade(s, id, branch) {
   const c = upgradeCost(s, id);
   if (c == null || (!s.freeStones && s.stones < c)) return false;   // 개발자 옵션: 강화석 무제한
-  if (s.lv[id] === 4) { if (!SKILLS[id].branch[branch]) return false; s.branch[id] = branch; }
+  if (s.lv[id] === brAt(id)) { if (!SKILLS[id].branch[branch]) return false; s.branch[id] = branch; }
   if (!s.freeStones) s.stones -= c;
   s.lv[id]++;
   s.ev.push({ type: "upgrade", id, lv: s.lv[id] });
@@ -86,12 +88,7 @@ function dashP(s) {
 }
 function shotP(s) {
   const l = s.lv.shot, br = s.branch.shot, o = { ...SKILLS.shot.base };
-  o.boom = l >= 4 ? o.boom : null;
-  if (l >= 1) { o.cd *= 0.7; o.speed *= 1.35; }
-  if (l >= 2) o.pierce = 1;
-  if (l >= 3) o.n = 3;
-  if (br === "A") { o.cd *= 0.3; o.pierce = 99; o.dmg *= 0.5; o.r = 1; }
-  if (br === "B") { o.cd *= 2; o.r = 6; o.dmg *= 3; o.pierce = 99; o.push = true; o.speed *= 0.8; o.n = 1; }
+  o.goop = l >= 1; o.fuseOn = l >= 2; o.poolOn = l >= 3; o.inf = br === "A"; o.condOn = br === "B";
   return o;
 }
 function devP(s) {
@@ -101,31 +98,32 @@ function devP(s) {
   return o;
 }
 function splitP(s) {
-  const l = s.lv.split, br = s.branch.split, b = SKILLS.split.base, o = { ...b, shot: { ...b.shot } };
-  o.count = Math.min(b.max, b.n[Math.min(4, l)]);
-  if (l >= 3) o.shot.cd *= 0.65;
-  if (l >= 4) o.dur += 3;
-  o.boomOn = l >= 2;
-  if (br === "A") { o.dur *= 2; o.shot.pierce = 2; }
-  o.kingMode = br === "B";
+  const l = s.lv.split, br = s.branch.split, b = SKILLS.split.base, o = { ...b };
+  o.twinOn = br === "B"; o.rushOn = br === "A";
+  o.max = br === "A" ? 8 : o.twinOn ? b.twin.max : l >= 1 ? 4 : b.max;
+  o.n = o.twinOn ? b.twin.max : b.n;
+  o.dur = b.dur + (l >= 1 ? 3 : 0) + (o.twinOn ? b.twin.dur * 4 : 0);
+  o.mul = l >= 2 ? 0.4 : b.mul;
+  o.breed = l >= 1 ? (o.rushOn ? 0.35 : 0.25) : 0; o.breedN = o.rushOn ? 2 : 1;
+  o.mirror = l >= 2; o.swarm = l >= 3;
   return o;
 }
 function globP(s) {
-  const l = s.lv.glob, br = s.branch.glob, b = SKILLS.glob.base, o = { ...b };
-  if (l >= 1) o.r *= 1.25;
-  o.slowOn = l >= 1; o.dropsOn = l >= 2; o.rootOn = l >= 3; o.critOn = l >= 4;
-  o.n = 1;
-  if (br === "A") { o.n = 3; o.dmg *= 0.8; }
-  if (br === "B") { o.r *= 2; o.dmg *= 2; o.cd *= 1.2; o.mega = true; }
+  const l = s.lv.glob, br = s.branch.glob, o = { ...SKILLS.glob.base };
+  o.dropsOn = l >= 1; o.poolOn = l >= 2; o.seekOn = l >= 3; o.hole = br === "A"; o.blobOn = br === "B";
   return o;
 }
 function acidP(s) {
-  const l = s.lv.acid, br = s.branch.acid, b = SKILLS.acid.base;
-  const k = l >= 1 ? 1.3 : 1, kl = l >= 1 ? 1.5 : 1;
-  const o = { ...b, trail: { r: b.trail.r * k, life: b.trail.life * kl, spread: b.trail.spread || 1 }, pool: { r: b.pool.r * k, life: b.pool.life * kl }, bomb: { ...b.bomb } };
-  o.n = l >= 3 ? 2 : 1;
-  if (br === "A") { o.dps *= 2.5; o.slow = 0.3; }
-  if (br === "B") { o.cd *= 0.4; o.range = 200; o.direct = 25; }
+  const l = s.lv.acid, br = s.branch.acid, b = SKILLS.acid.base, o = { ...b };
+  o.armOn = l >= 1; o.dur = b.dur + (l >= 1 ? 2 : 0); o.popOn = l >= 2; o.poolOn = l >= 3; o.plague = br === "A" ? b.plague : null; o.melt = br === "B" ? b.melt : null;
+  o.dps = b.atk * b.dotMul; o.poolR = b.pool.r * (o.plague ? b.plague.pool : 1);
+  return o;
+}
+function slamP(s) {
+  const l = s.lv.slam, br = s.branch.slam, b = SKILLS.slam.base, o = { ...b };
+  if (l >= 1) o.r = 34;
+  if (l >= 2) { o.air *= 1.45; o.dmg *= 1.5; o.leap = 44; }
+  o.crackOn = l >= 1; o.rocksOn = l >= 2; o.crossOn = l >= 3; o.doom = br === "A"; o.spikeOn = br === "B";
   return o;
 }
 
@@ -154,7 +152,7 @@ function hurtPlayer(s, n) {
 
 function dmgEnemy(s, e, n, kx = 0, ky = 0, src = "") {
   if (e.dead) return;
-  if (e.acidT > 0 && has(s, "acid") && s.lv.acid >= 2) n *= SKILLS.acid.base.vuln;
+  n *= 1 + Math.min(SKILLS.acid.base.armMax, (e.acidT > 0 ? e.arm || 0 : 0) + (e.poolArmT > 0 ? e.poolArm || 0 : 0));   // 산성 = 방어력 감소(받는 피해 증가, 합계 최대 30%)
   n *= s.atkMul * (1 + s.cm.atk);                                   // 포식으로 쌓인 영구 공격력 · 카드
   if (s.cm.shatter && e.slowT > 0) n *= 1 + s.cm.shatter;          // 시너지: 얼음 깨기
   if (s.cm.zap && gooOn(s, "yellow")) n *= 1 + s.cm.zap;           // 시너지: 과충전
@@ -167,7 +165,8 @@ function dmgEnemy(s, e, n, kx = 0, ky = 0, src = "") {
   e.hp -= n; e.hurtT = 2.5;
   if (kx || ky) knock(e, kx, ky, src);
   if (src in COLOR_SRC) gooHit(s, e);                              // 흡수한 색 효과(화상·둔화)를 스킬 피해에 얹음
-  if (src === "dash" || src === "glob" || src === "crit" || src === "chain" || src === "devour" || src === "king")
+  if (e.pinT > 0 && !NOPIN[src]) pillarPop(s, e);                  // 천공의 쐐기: 속박된 적을 때리면 기둥 폭발
+  if (src === "dash" || src === "glob" || src === "crit" || src === "chain" || src === "devour" || src === "king" || src === "slam" || src === "spike" || src === "pop")
     e.atkCd = Math.max(e.atkCd, FE.stagger);                       // 큰 타격만 경직(지속 피해·약한 탄은 제외)
   s.ev.push({ type: "dmg", id: e.id, x: e.x, y: e.y, n, src, col: e.col, elite: ENEMIES[e.kind].tier === "elite" });
   if (e.hp <= 0) kill(s, e, false, src);
@@ -184,7 +183,8 @@ function knock(e, kx, ky, src) {
 }
 const ease = u => 1 - (1 - u) * (1 - u);                            // ease-out 감속 곡선
 // 웅덩이 색 효과
-const COLOR_SRC = { shot: 1, dash: 1, glob: 1, crit: 1, chain: 1, devour: 1, split: 1, king: 1, aura: 1, acid: 1, pool: 1, spit: 1 };
+const NOPIN = { spike: 1, pool: 1, acid: 1, burn: 1, aura: 1, burnboom: 1 };   // 지속 피해는 기둥을 터뜨리지 않음
+const COLOR_SRC = { shot: 1, dash: 1, glob: 1, crit: 1, chain: 1, devour: 1, split: 1, king: 1, aura: 1, acid: 1, pool: 1, spit: 1, slam: 1, blob: 1 };
 export const gooNeed = s => GOO.need - ((s.cm && s.cm.need) || 0);
 const gooOn = (s, c) => s.goo && s.goo[c] >= gooNeed(s);
 function gooHit(s, e) {
@@ -211,7 +211,9 @@ function kill(s, e, eaten, src = "") {
   if (e.dead) return;
   const K = ENEMIES[e.kind];
   e.dead = true; s.stats.kills++;
-  if (K.tier === "elite" || e.minion) s.stats.elites = (s.stats.elites || 0) + 1;   // 정예·엘리트 = 젤리 3배
+  if (e.evo > 0 && !e.evolved) for (let i = 0; i < CFG.evo.bonus; i++) { const a = rand(s) * Math.PI * 2; s.drops.push({ x: e.x, y: e.y, vx: Math.cos(a) * 50, vy: Math.sin(a) * 50, v: 1 }); }   // 진화 전에 막음 = 보너스 강화석
+  if (e.evo > 0 && !e.evolved) s.ev.push({ type: "evoStop", x: e.x, y: e.y });
+  if (K.tier === "elite" || e.minion || e.evolved) s.stats.elites = (s.stats.elites || 0) + 1;   // 정예·엘리트 = 젤리 3배
   // 콤보·멀티킬: 별것 아닌 플레이도 화려하게
   s.combo++; s.comboT = FE.comboWindow; s.stats.maxCombo = Math.max(s.stats.maxCombo || 0, s.combo);
   const mk = FE.comboMarks.find(m => m > s.comboMark && s.combo >= m);
@@ -230,9 +232,14 @@ function kill(s, e, eaten, src = "") {
     s.drops.push({ x: e.x, y: e.y, vx: Math.cos(a) * 50, vy: Math.sin(a) * 50, v: 1 });
   }
   if (s.cm.burnBoom && e.burnT > 0) s.booms.push({ x: e.x, y: e.y });   // 시너지: 화염 터짐(연쇄 재귀 방지: 틱 끝에 처리)
-  if (e.acidT > 0 && has(s, "acid") && s.lv.acid >= 4) { const A = acidP(s); addPool(s, e.x, e.y, A.pool.r, A.pool.life); }
+  if (e.goopT > 0 && has(s, "shot") && s.lv.shot >= 1 && !e.inf) s.later.push({ k: "splash", x: e.x, y: e.y });   // 점액탄 2단계
+  if (e.inf && has(s, "shot")) s.later.push({ k: "inf", x: e.x, y: e.y });                                          // 점액 재앙
+  if (e.acidT > 0 && has(s, "acid") && s.branch.acid === "A") s.later.push({ k: "acidDie", x: e.x, y: e.y });        // 부식성 재앙
+  if (src === "split" && has(s, "split")) { const SPL = splitP(s); if (SPL.rushOn) s.splitGrow = (s.splitGrow || 0) + SPL.grow;   // 무한 증식: 처치할수록 강해짐
+    if (SPL.breed && rand(s) < SPL.breed) for (let i = 0; i < SPL.breedN && s.minis.length < SPL.max; i++) addMini(s, SPL, e.x, e.y); }
+  if (src === "blob" && has(s, "glob")) { const G = globP(s); if (G.blobOn && s.blobs.length < G.blob.max && rand(s) < G.blob.again) addBlob(s, G, e.x, e.y); }
   if (rand(s) < CFG.items.heartDrop * (STAGES[s.stage]?.heartMul ?? 1)) s.items.push({ x: e.x, y: e.y, kind: "heart", pop: 0.3 });
-  s.ev.push({ type: "kill", id: e.id, x: e.x, y: e.y, kind: e.kind, col: e.col, eaten, src, elite: K.tier !== "normal", boss: K.tier === "boss" });
+  s.ev.push({ type: "kill", id: e.id, x: e.x, y: e.y, kind: e.kind, col: e.col, eaten, src, elite: K.tier !== "normal" || !!e.evolved, boss: K.tier === "boss" });
 }
 
 function aoe(s, x, y, r, dmg, slow = 0, slowK = 0.5, src = "") {
@@ -248,14 +255,13 @@ const nearest = (s, x, y, range, pred = () => true) => {
   for (const e of s.en) if (!e.dead && pred(e)) { const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = e; } }
   return best;
 };
-function addPool(s, x, y, r, life) {
-  s.pools.push({ x, y, r, life, max: life });
+function addPool(s, x, y, r, life, kind = "acid", src = "acid") {
+  s.pools.push({ x, y, r, life, max: life, kind, src });
   if (s.pools.length > 80) s.pools.shift();
 }
-function killMini(s, m) {
-  m.dead = true;
-  if (s.lv.split >= 2) { const B = SKILLS.split.base.boom; aoe(s, m.x, m.y, B.r, B.dmg, 0, 0, "split"); s.ev.push({ type: "boom", x: m.x, y: m.y }); }
-  s.ev.push({ type: "miniDie", x: m.x, y: m.y });
+function killMini(s, m) {                                            // 분열체가 적 공격을 맞음: 체력이 남으면 버팀
+  if ((m.hp || 1) > 1) { m.hp--; m.dead = false; s.ev.push({ type: "fx", k: "miniHurt", x: m.x, y: m.y }); return; }
+  m.dead = true; if (has(s, "split")) miniGone(s, m, splitP(s)); else s.ev.push({ type: "miniDie", x: m.x, y: m.y });
 }
 
 // 동시 공격 제한: 예고·돌진 중인 일반 적이 maxAtk 이상이면 다음 공격을 잠깐 미룸(여러 마리가 한꺼번에 덮쳐 어지럽던 문제)
@@ -485,6 +491,196 @@ function knightStep(s, dt) {
   for (const e of s.en) { const d = dist(e, p); if (e.dead || d > C.swing || e.st === "enter") continue; dmgEnemy(s, e, C.dmg, (e.x - p.x) / (d || 1), (e.y - p.y) / (d || 1), "knight"); }
   s.ev.push({ type: "knight", x: p.x, y: p.y, a: Math.atan2(sy, sx), n });
 }
+// ---------- 스킬 보조(5단계 트리) ----------
+// 점액탄 적중: 둔화 → 점액 묻힘(2) → 3초 뒤 폭발 예약(3) → 웅덩이(4) · A 감염 · B 응축
+function gooShotHit(s, b, e) {
+  const o = shotP(s), v = Math.hypot(b.vx, b.vy) || 1;
+  e.slowT = Math.max(e.slowT, o.slow.t); e.slowK = Math.min(e.slowK < 1 && e.slowT > 0 ? e.slowK : 1, o.slow.k);
+  if (o.condOn && !(e.encT > 0)) {                                    // B: 응축 중첩 → 최대면 점액 구체에 가둠(보스는 짧게 묶음)
+    { e.cond = Math.min(o.cond.max, (e.cond || 0) + 1); e.slowK = Math.min(e.slowK, Math.max(0.3, 1 - o.cond.slow * e.cond)); e.slowT = Math.max(e.slowT, 2.5);
+      if (e.cond >= o.cond.max) { e.cond = 0; e.encT = o.cond.hold; e.rootT = Math.max(e.rootT || 0, o.cond.hold * (ENEMIES[e.kind].tier === "boss" ? 0.35 : 1)); s.ev.push({ type: "fx", k: "encase", x: e.x, y: e.y, snd: "absorb" }); } }
+  }
+  if (o.goop) { e.goopT = o.goopT; if (o.fuseOn && !(e.fuseT > 0) && !e.popped) e.fuseT = o.fuse; }
+  if (o.inf && !e.inf) { e.inf = true; e.infCd = 0.3; }
+  dmgEnemy(s, e, b.dmg, b.vx / v, b.vy / v, "shot");
+  if (o.poolOn) addPool(s, e.x, e.y, o.pool.r, o.pool.life, "goo", "shot");
+  s.ev.push({ type: "fx", k: "goopHit", x: b.x, y: b.y, dx: b.vx / v, dy: b.vy / v });
+}
+// 산성 적중: 피해 + 산성(지속 피해·방어력 감소) · B 중첩 → 용해 폭발
+function acidShotHit(s, b, e) {
+  const A = acidP(s); dmgEnemy(s, e, b.dmg, 0, 0, "acid"); if (e.dead) { if (A.poolOn) addPool(s, b.x, b.y, A.poolR, A.pool.life, "acid"); return; }
+  acidOn(s, e, A, 0);
+  if (A.melt) {
+    e.melt = Math.min(A.melt.max, (e.melt || 0) + 1);
+    if (e.melt >= A.melt.max) { e.melt = A.melt.keep; s.later.push({ k: "melt", e, x: e.x, y: e.y }); }
+  }
+  if (A.poolOn) addPool(s, b.x, b.y, A.poolR, A.pool.life, "acid");
+  s.ev.push({ type: "fx", k: "acidSplat", x: b.x, y: b.y });
+}
+function acidOn(s, e, A, gen) {                                      // 산성 걸기(다시 맞으면 갱신)
+  e.acidT = A.dur; e.acidOn = true; e.acidDps = A.dps; e.acidGen = Math.min(e.acidGen ?? gen, gen); e.acidAcc = e.acidAcc || 0;
+  e.arm = A.armOn ? (A.melt ? A.arm + A.melt.arm * (e.melt || 0) : A.arm) : 0;
+}
+const cmOf = c => (c.twin ? SKILLS.split.base.twin.mul : 1);           // 시전자 피해 배수(본체 1 · 완전체 분신 0.7)
+function addMini(s, SPL, x, y) {
+  s.minis.push({ id: s.nid++, x, y, t: SPL.dur, cd: 0.2, dashT: 0, rush: 0, born: SPL.born, hp: SPL.twinOn ? SPL.twin.hp : 3, twin: SPL.twinOn, hop: rand(s) * 6, latch: null, focus: null });
+  s.ev.push({ type: "miniSpawn", x, y });
+}
+const miniMul = (s, SPL) => 1 + Math.min(SPL.growCap, s.splitGrow || 0);
+function miniGone(s, m, SPL) {                                       // 분열체가 사라질 때: 4단계 작은 폭발 · B 강력한 폭발
+  const B = m.twin ? SPL.twin.boom : SPL.swarm ? SPL.boom : null;
+  if (B) { aoe(s, m.x, m.y, B.r, B.dmg, 0, 0, "split"); s.ev.push({ type: "fx", k: m.twin ? "bigPop" : "pop", x: m.x, y: m.y, r: B.r, snd: m.twin ? "globLand" : "boom", big: m.twin }); }
+  else s.ev.push({ type: "miniDie", x: m.x, y: m.y });
+}
+// 점액 폭탄 폭발: 피해·둔화(1) · 파편 4(2) · 웅덩이(3) · 추적 폭탄 3(4) · A 블랙홀 · B 군락
+function globBoom(s, G, x, y, mul) {
+  aoe(s, x, y, G.r, G.dmg * mul, G.slow.t, G.slow.k, "glob");
+  s.ev.push({ type: "globLand", x, y, r: G.r, mega: false });
+  if (G.dropsOn) for (let i = 0; i < G.drops.n; i++) {
+    const a = i / G.drops.n * Math.PI * 2 + Math.PI / 4, dx = x + Math.cos(a) * G.drops.d, dy = y + Math.sin(a) * G.drops.d * 0.75;
+    aoe(s, dx, dy, G.drops.r, G.drops.dmg * mul, 0, 0, "glob"); s.ev.push({ type: "globDrop", x: dx, y: dy, sx: x, sy: y, first: i === 0 });
+  }
+  if (G.poolOn) addPool(s, x, y, G.pool.r, G.pool.life, "goo", "glob");
+  if (G.seekOn) for (let i = 0; i < G.seek.n; i++) { const a = i / G.seek.n * Math.PI * 2 + rand(s); s.seeks.push({ x, y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: G.seek.life, mul }); }
+  if (G.hole) s.holes.push({ x, y, t: G.hole.t, n: 0, ids: new Set(), mul });
+  if (G.blobOn) for (let i = 0; i < G.blob.n && s.blobs.length < G.blob.max; i++) addBlob(s, G, x + (rand(s) - 0.5) * 10, y + (rand(s) - 0.5) * 8, mul);
+}
+function addBlob(s, G, x, y, mul = 1) { s.blobs.push({ x, y, life: G.blob.life, hop: rand(s) * 6, mul }); s.ev.push({ type: "fx", k: "blobBorn", x, y }); }
+// 내려찍기 착지
+function slamLand(s, o, x, y) {
+  if (o.spikeOn) {                                                     // B: 암석 기둥 — 좁은 범위 단일 큰 피해 + 속박
+    const K = o.spike, e = s.en.find(q => q.id === s.p.slam.tgt && !q.dead && Math.hypot(q.x - x, q.y - y) < K.r + ENEMIES[q.kind].r + 8) || nearest(s, x, y, K.r + 12);
+    aoe(s, x, y, 14, o.dmg * 0.5, 0, 0, "slam");
+    if (e) {
+      const boss = ENEMIES[e.kind].tier === "boss"; dmgEnemy(s, e, K.dmg, 0, 0, "spike");
+      if (boss && !e.dead) { aoe(s, e.x, e.y, K.boss.r, K.boss.dmg, 0, 0, "spike"); s.ev.push({ type: "fx", k: "pillarBreak", x: e.x, y: e.y, r: K.boss.r, snd: "globLand", big: true }); }
+      else if (!e.dead) { e.pinT = K.pin; e.rootT = Math.max(e.rootT || 0, K.pin); s.pillars.push({ x: e.x, y: e.y, t: K.pin, e }); }
+      s.ev.push({ type: "fx", k: "pillar", x: e.x, y: e.y });
+    }
+  } else aoe(s, x, y, o.r, o.dmg, 0, 0, "slam");
+  if (o.crackOn) {                                                     // 2단계: 균열 — 경로상의 적도 피해
+    const a0 = rand(s) * Math.PI, hit = new Set(), C = o.crack;
+    for (let i = 0; i < C.n; i++) { const a = a0 + i / C.n * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a) * 0.75;
+      s.cracks.push({ x, y, ux, uy, len: C.len, t: 0.7 });
+      for (const e of s.en) { if (e.dead || hit.has(e.id)) continue; const rx = e.x - x, ry = e.y - y, u = rx * ux + ry * uy, v = Math.abs(-rx * uy + ry * ux);
+        if (u > 0 && u < C.len && v < C.w + ENEMIES[e.kind].r) { hit.add(e.id); dmgEnemy(s, e, C.dmg, ux * 0.5, uy * 0.5, "slam"); } } }
+  }
+  if (o.rocksOn) for (let i = 0; i < o.rocks.n; i++) { const a = rand(s) * Math.PI * 2, d = o.rocks.d[0] + rand(s) * (o.rocks.d[1] - o.rocks.d[0]); s.rocks.push({ sx: x, sy: y, tx: x + Math.cos(a) * d, ty: y + Math.sin(a) * d * 0.75, t: 0, dur: 0.28 + rand(s) * 0.12 }); }
+  if (o.crossOn) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) s.qwaves.push({ x, y, dx, dy, d: 0, last: 0 });
+  if (o.doom) { s.doom = { x, y, r: o.r, hit: new Set() }; s.ev.push({ type: "fx", k: "doom", x, y }); }
+  s.ev.push({ type: "slam", x, y, r: o.doom ? 40 : o.r, big: s.lv.slam >= 2 });
+}
+function slamStep(s, dt) {
+  const o = slamP(s);
+  for (const c of s.cracks) c.t -= dt; if (s.cracks.length) s.cracks = s.cracks.filter(c => c.t > 0);
+  for (const r of s.rocks) { r.t += dt; if (r.t >= r.dur && !r.done) { r.done = true; aoe(s, r.tx, r.ty, o.rocks.r, o.rocks.dmg, 0, 0, "slam"); s.ev.push({ type: "fx", k: "rock", x: r.tx, y: r.ty }); } }
+  if (s.rocks.length) s.rocks = s.rocks.filter(r => !r.done);
+  const X = o.cross;
+  for (const w of s.qwaves) { w.d += X.speed * dt; while (w.d - w.last >= X.every && w.last < X.len) { w.last += X.every; s.qbooms.push({ x: w.x + w.dx * w.last, y: w.y + w.dy * w.last * 0.75, t: X.delay }); } }
+  if (s.qwaves.length) s.qwaves = s.qwaves.filter(w => w.last < X.len);
+  for (const b of s.qbooms) if ((b.t -= dt) <= 0) { b.done = true; aoe(s, b.x, b.y, X.r, X.dmg, 0, 0, "slam"); s.ev.push({ type: "fx", k: "qboom", x: b.x, y: b.y, snd: "boom" }); }
+  if (s.qbooms.length) s.qbooms = s.qbooms.filter(b => !b.done);
+  if (s.doom) {                                                        // A: 화면 끝까지 퍼지는 충격파
+    const D = o.doom, w = s.doom; w.r += D.speed * dt;
+    for (const e of s.en) { if (e.dead || w.hit.has(e.id)) continue; const d = Math.hypot(e.x - w.x, (e.y - w.y) / 0.75); if (d > w.r) continue;
+      w.hit.add(e.id); const boss = ENEMIES[e.kind].tier === "boss"; dmgEnemy(s, e, D.dmg * (boss ? D.boss : 1), (e.x - w.x) / (d || 1), (e.y - w.y) / (d || 1), "slam");
+      if (!boss && !e.dead) { e.airT = D.lift; e.airMax = D.lift; e.rootT = Math.max(e.rootT || 0, D.lift); } }
+    if (w.r >= D.max) { s.quake = { x: w.x, y: w.y, r: D.max, t: D.quake.t, acc: 0 }; s.doom = null; }
+  }
+  if (s.quake) { const q = s.quake; q.t -= dt;
+    if ((q.acc += dt) >= 0.25) { q.acc = 0; for (const e of s.en) if (!e.dead && Math.hypot(e.x - q.x, (e.y - q.y) / 0.75) < q.r) dmgEnemy(s, e, o.doom.quake.dps * 0.25, 0, 0, "pool"); }
+    if (q.t <= 0) s.quake = null; }
+  for (const k of s.pillars) { k.t -= dt; if (k.e.dead || k.e.pinT <= 0) k.t = Math.min(k.t, 0); }
+  if (s.pillars.length) s.pillars = s.pillars.filter(k => k.t > 0);
+}
+function pillarPop(s, e) {                                           // B: 속박된 적을 때리면 기둥 폭발
+  const K = SKILLS.slam.base.spike.pop; e.pinT = 0; e.rootT = 0;
+  for (const k of s.pillars) if (k.e === e) k.t = 0;
+  s.booms.push({ x: e.x, y: e.y, r: K.r, dmg: K.dmg, src: "spike" }); s.ev.push({ type: "fx", k: "pillarPop", x: e.x, y: e.y, r: K.r, snd: "globLand", big: true });
+}
+// 적 상태(점액·감염·응축·산성·속박·공중) — 적 AI 루프에서 매 틱
+function statusStep(s, e, dt) {
+  if (e.goopT > 0) e.goopT -= dt;
+  if (e.airT > 0) e.airT -= dt;
+  if (e.pinT > 0) e.pinT -= dt;
+  if (e.fuseT > 0 && (e.fuseT -= dt) <= 0) { e.popped = true; s.later.push({ k: "pop", e, x: e.x, y: e.y }); }
+  if (e.encT > 0 && (e.encT -= dt) <= 0) s.later.push({ k: "cond", e, x: e.x, y: e.y });
+  if (e.inf && has(s, "shot") && (e.infCd -= dt) <= 0) {             // A 감염: 닿은 적에게 전염
+    const I = SKILLS.shot.base.inf; e.infCd = I.cd;
+    for (const o of s.en) if (o !== e && !o.dead && !o.inf && dist(o, e) < ENEMIES[e.kind].r + ENEMIES[o.kind].r + I.touch) { o.inf = true; o.infCd = I.cd; o.goopT = SKILLS.shot.base.goopT; s.ev.push({ type: "fx", k: "infect", x: o.x, y: o.y }); }
+  }
+  if (e.acidOn) {
+    if ((e.acidAcc += dt) >= 0.5 && e.acidT > 0) { e.acidAcc = 0; dmgEnemy(s, e, e.acidDps * 0.5, 0, 0, "acid"); if (e.dead) return; }
+    const A = has(s, "acid") ? acidP(s) : null;
+    if (A && A.plague && e.acidT > 0 && (e.plCd = (e.plCd || 0) - dt) <= 0) {   // A: 주변 자동 전염
+      e.plCd = A.plague.cd; const o = nearest(s, e.x, e.y, A.plague.r + 6, q => q !== e && !(q.acidT > 0)); if (o) { acidOn(s, o, A, (e.acidGen || 0)); s.ev.push({ type: "fx", k: "acidSpread", x: o.x, y: o.y, sx: e.x, sy: e.y }); }
+    }
+    if (e.acidT <= 0) {                                                // 산성 종료 → 3단계 작은 폭발·전염
+      e.acidOn = false; e.arm = 0;
+      if (A && A.popOn && (e.acidGen || 0) < A.pop.gen + (A.plague ? 1 : 0)) s.later.push({ k: "acidPop", e, x: e.x, y: e.y, dmg: e.acidDps * A.dur * A.pop.mul, gen: (e.acidGen || 0) + 1 });
+      e.acidGen = undefined;
+    }
+  }
+}
+// 웅덩이 진화: 오래 방치된 웅덩이를 근처 일반 몬스터가 흡수 → 게이지 need 도달 시 엘리트(빨강 = 공격력 · 파랑 = 체력 · 노랑 = 이동 속도)
+function evoStep(s) {
+  const E = CFG.evo;
+  for (const q of s.splats) {
+    if (q.got || !q.col || s.t - q.t < E.after || s.t - q.t > 40) continue;
+    let best = null, bd = E.r;
+    for (const e of s.en) { if (e.dead || e.evolved || ENEMIES[e.kind].tier !== "normal" || e.kind === "thief") continue; const d = Math.hypot(e.x - q.x, e.y - q.y); if (d < bd) { bd = d; best = e; } }
+    if (!best) continue;
+    const e = best; q.got = true; e.evo = (e.evo || 0) + (q.n || GOO.splatGain[q.kind] || 1);
+    if (q.col !== "wild") e.evoCol = q.col; else e.evoCol = e.evoCol || e.col;
+    s.ev.push({ type: "evoSip", x: q.x, y: q.y, id: e.id, col: e.evoCol, first: !s.evoSeen }); s.evoSeen = true;
+    if (e.evo >= E.need) {
+      e.evolved = true; const c = e.evoCol; e.col = c === "wild" ? e.col : c;
+      e.max = Math.round(e.max * E.hp * (c === "blue" ? E.blue : 1)); e.hp = e.max; e.size = (e.size || 1) * E.size;
+      if (c === "red") e.dmgAdd = E.red; if (c === "yellow") e.spdMul = E.yellow;
+      s.ev.push({ type: "evolve", x: e.x, y: e.y, id: e.id, col: e.col });
+    }
+  }
+}
+// 연쇄 효과는 틱 끝에 모아서 처리(재귀·무한 연쇄 방지, 틱당 최대 40개)
+function laterStep(s) {
+  for (let guard = 0; s.later.length && guard < 40; guard++) {
+    const L = s.later.shift(), e = L.e;
+    if (L.k === "pop") {                                               // 점액탄 3단계: 폭발 + 점액 확산
+      const o = shotP(s); aoe(s, L.x, L.y, o.pop.r, o.pop.dmg, 0, 0, "pop");
+      for (const q of s.en) if (!q.dead && !q.popped && Math.hypot(q.x - L.x, q.y - L.y) < o.pop.r + ENEMIES[q.kind].r) { q.goopT = o.goopT; if (!(q.fuseT > 0)) q.fuseT = o.fuse; }
+      s.ev.push({ type: "fx", k: "pop", x: L.x, y: L.y, r: o.pop.r, snd: "boom" });
+    } else if (L.k === "splash") {                                     // 점액탄 2단계: 죽으면 주변 2마리에게 튐
+      const o = shotP(s), near = s.en.filter(q => !q.dead && !(q.goopT > 0) && Math.hypot(q.x - L.x, q.y - L.y) < o.splash.r).sort((a, b) => dist(a, L) - dist(b, L)).slice(0, o.splash.n);
+      for (const q of near) { q.goopT = o.goopT; if (o.fuseOn && !(q.fuseT > 0) && !q.popped) q.fuseT = o.fuse; if (o.inf) { q.inf = true; q.infCd = 0.3; } s.ev.push({ type: "fx", k: "goopFly", x: q.x, y: q.y, sx: L.x, sy: L.y }); }
+    } else if (L.k === "inf") {                                        // A: 감염된 적 사망 → 감염 수만큼 강한 폭발 + 주변 감염 · 연쇄 8 = 거대 폭발
+      const I = SKILLS.shot.base.inf, n = s.en.filter(q => q.inf && !q.dead).length;
+      aoe(s, L.x, L.y, I.burst, Math.min(I.dmg + I.per * n, I.dmg + I.per * I.cap), 0.8, 0.7, "pop");
+      for (const q of s.en) if (!q.dead && Math.hypot(q.x - L.x, q.y - L.y) < I.burst + ENEMIES[q.kind].r) { q.inf = true; q.infCd = I.cd; q.goopT = SKILLS.shot.base.goopT; }
+      s.infN = s.t - (s.infT || -9) < I.chainWin ? (s.infN || 0) + 1 : 1; s.infT = s.t;
+      s.ev.push({ type: "fx", k: "infBoom", x: L.x, y: L.y, r: I.burst, snd: "boom" });
+      if (s.infN >= I.chainN) { s.infN = 0; aoe(s, L.x, L.y, I.giant.r, I.giant.dmg, 1.5, 0.5, "pop"); s.ev.push({ type: "fx", k: "giantGoo", x: L.x, y: L.y, r: I.giant.r, snd: "globLand", big: true }); say(s, L.x, L.y - 16, "점액 재앙!", "#b4f25c"); }
+    } else if (L.k === "cond") {                                       // B: 압축 폭발 — 단일 큰 피해 + 주변 끌어당김
+      const C = SKILLS.shot.base.cond; if (e && !e.dead) dmgEnemy(s, e, C.dmg, 0, 0, "pop");
+      for (const q of s.en) { if (q.dead || q === e) continue; const d = Math.hypot(q.x - L.x, q.y - L.y); if (d > C.r + ENEMIES[q.kind].r) continue; dmgEnemy(s, q, C.aoe, 0, 0, "pop"); if (!q.dead && d > 2) knock(q, (L.x - q.x) / d * 1.2, (L.y - q.y) / d * 1.2, "glob"); }
+      s.ev.push({ type: "fx", k: "condBoom", x: L.x, y: L.y, r: C.r, snd: "globLand", big: true });
+    } else if (L.k === "acidPop") {                                    // 산성 3단계: 종료 폭발 + 전염
+      const A = acidP(s); aoe(s, L.x, L.y, A.pop.r, L.dmg, 0, 0, "acidPop");
+      for (const q of s.en) if (!q.dead && q !== e && Math.hypot(q.x - L.x, q.y - L.y) < A.pop.r + ENEMIES[q.kind].r) acidOn(s, q, A, L.gen);
+      s.ev.push({ type: "fx", k: "acidPop", x: L.x, y: L.y, r: A.pop.r, snd: "bombLand" });
+    } else if (L.k === "acidDie") {                                    // A: 산성 걸린 적 사망 → 산성 폭발 · 10연쇄 = 거대 폭발
+      const A = acidP(s), P = A.plague; aoe(s, L.x, L.y, P.boom.r, P.boom.dmg, 0, 0, "acidPop");
+      for (const q of s.en) if (!q.dead && Math.hypot(q.x - L.x, q.y - L.y) < P.boom.r + ENEMIES[q.kind].r) acidOn(s, q, A, 0);
+      s.acN = s.t - (s.acT || -9) < 2.5 ? (s.acN || 0) + 1 : 1; s.acT = s.t;
+      s.ev.push({ type: "fx", k: "acidPop", x: L.x, y: L.y, r: P.boom.r, snd: "bombLand" });
+      if (s.acN >= P.chainN) { s.acN = 0; aoe(s, L.x, L.y, P.giant.r, P.giant.dmg, 0, 0, "acidPop"); s.ev.push({ type: "fx", k: "giantAcid", x: L.x, y: L.y, r: P.giant.r, snd: "globLand", big: true }); say(s, L.x, L.y - 16, "부식성 재앙!", "#5ff0e8"); }
+    } else if (L.k === "melt") {                                       // B: 최대 중첩 → 용해 폭발(보스 추가 피해)
+      const M = SKILLS.acid.base.melt; if (e && !e.dead) { dmgEnemy(s, e, M.dmg * (ENEMIES[e.kind].tier === "boss" ? M.boss : 1), 0, 0, "acidPop"); if (!e.dead) acidOn(s, e, acidP(s), 0); }
+      s.ev.push({ type: "fx", k: "melt", x: L.x, y: L.y, r: 20, snd: "bombLand", big: true });
+    }
+  }
+  if (s.later.length > 120) s.later.length = 120;
+}
+
 export function step(s, inp, dt) {
   if (s.mode !== "play") return;
   knightStep(s, dt);
@@ -495,7 +691,7 @@ export function step(s, inp, dt) {
 
   // 분열 페널티(크기·속도), 포만감 버프
   const SPL = has(s, "split") ? splitP(s) : null;
-  p.size = 1;
+  { const G = SKILLS.devour.grow; if ((s.growT = (s.growT || 0) - dt) <= 0 && s.grow > 0) s.grow = Math.max(0, s.grow - G.decay * dt); p.size = 1 + (s.grow || 0); }   // 포식 성장(최대 2배)
   const yOn = gooOn(s, "yellow"), CM = s.cm;
   const spdMul = (sated ? 1.3 : 1) * (1 + s.mods.spd + CM.spd + (yOn ? CM.zap : 0)), rate = (sated ? 1.5 : 1) * (1 + CM.rate) * (yOn ? GOO.colors.yellow.cdRate + CM.haste : 1);   // 노랑 = 공격 속도
 
@@ -504,13 +700,14 @@ export function step(s, inp, dt) {
   if (ml > 0.15) { p.fx = inp.mx / ml; p.fy = inp.my / ml; }
   for (const id of s.slots) if (id) s.cd[id] -= dt * rate;   // 스킬마다 독립 쿨타임(서로 막지 않음)
   const pressed = id => { const i = s.slots.indexOf(id); return i >= 0 && !!(inp.skill && inp.skill[i]); };
-  const want = id => pressed(id) && s.cd[id] <= 0;
+  s.castNow = false;
+  const want = id => { const w = pressed(id) && s.cd[id] <= 0 && !(p.slam && id !== "slam"); if (w && id !== "split") s.castNow = true; return w; };   // 내려찍기 도약 중엔 다른 스킬 대기
 
   // ── 돌진(스킬): 버퍼 + 조준(마우스) ──
   const DP = has(s, "dash") ? dashP(s) : null;
   const dPress = DP && pressed("dash"), dEdge = dPress && !s.dashPrev; s.dashPrev = dPress;   // 누르는 순간에만 입력 버퍼(꾹 누르고 있으면 쿨타임 끝나자마자 한 번 더 나가던 문제)
   if (dEdge) { const al = Math.hypot(inp.ax || 0, inp.ay || 0); p.buf = P.buffer; p.bax = al ? inp.ax / al : 0; p.bay = al ? inp.ay / al : 0; }
-  if (DP && p.buf > 0 && s.cd.dash <= 0 && p.dashT <= 0) {
+  if (DP && p.buf > 0 && s.cd.dash <= 0 && p.dashT <= 0 && !p.slam) {
     if (p.bax || p.bay) { p.fx = p.bax; p.fy = p.bay; }
     else {                                                           // 조준 보정: 바라보는 방향 부채꼴 안의 가장 가까운 적 쪽으로 살짝 꺾음
       const M = DP.magnet; let best = null, bd = M.r;
@@ -533,6 +730,12 @@ export function step(s, inp, dt) {
       p.inv = Math.max(p.inv, p.armor ? FE.armorIframes : FE.dashIframes);      // 돌진 직후 짧은 무적 → 박고 바로 맞지 않음
       if (DP && DP.wave) { aoe(s, p.x, p.y, DP.wave.r, DP.wave.dmg, DP.wave.slow || 0, 0.5, "dash"); s.ev.push({ type: "wave", x: p.x, y: p.y, r: DP.wave.r }); }
     }
+  } else if (p.slam) {                                              // 내려찍기: 웅크림(정지) → 도약(목표 지점으로 포물선, 무적) → 착지
+    const S = p.slam; S.t -= dt;
+    if (S.ph === 0 && S.t <= 0) { S.ph = 1; S.t = S.air; s.ev.push({ type: "fx", k: "leap", x: p.x, y: p.y, snd: "dash" }); }
+    else if (S.ph === 1) { const k = 1 - Math.max(0, S.t) / S.air; p.x = S.sx + (S.tx - S.sx) * k; p.y = S.sy + (S.ty - S.sy) * k; p.inv = Math.max(p.inv, 0.05);
+      if (S.t <= 0) { slamLand(s, slamP(s), p.x, p.y); p.slam = null; p.inv = Math.max(p.inv, 0.25); } }
+    p.vx = p.vy = 0;
   } else {
     const k = Math.min(1, ml), sp = P.speed * spdMul, tx = (ml ? inp.mx / ml : 0) * k * sp, ty = (ml ? inp.my / ml : 0) * k * sp;
     let a = tx || ty ? P.accel : P.decel;
@@ -543,25 +746,18 @@ export function step(s, inp, dt) {
   }
   if (p.lungeT > 0) { const L = p.lunge, k = Math.min(dt, p.lungeT); p.x += L.dx * k; p.y += L.dy * k; p.lungeT -= dt; }   // 포식 짧은 돌진
   const moved = Math.hypot(p.x - ox, p.y - oy);
-  // 시전자: 평소엔 본체 1, 분열 중엔 미니마다 따로(피해 castMul배, 최대 castCap마리)
-  const splitOn = SPL && !SPL.kingMode && s.splitT > 0 && s.minis.length;
-  const casters = splitOn ? s.minis.slice(0, SPL.castCap) : [p], cmul = splitOn ? SPL.castMul : 1;
+  const casters = SPL && SPL.twinOn && s.minis.length ? [p, ...s.minis.slice(0, SPL.twin.max)] : [p];   // 완전체 복제(B): 분신도 본체 스킬을 복제 시전
 
-
-
-  // ── 점액탄 ──
+  // ── 점액탄: 적중 = 둔화 · 점액(2단계) · 3초 뒤 폭발(3단계) · 웅덩이(4단계) · A 감염 / B 응축 ──
   if (want("shot")) {
     const o = shotP(s); s.cd.shot = o.cd; let base = 0;
     for (const c of casters) {                                         // 적이 없으면 바라보는 방향으로 발사
       const t = viewTarget(s, c.x, c.y);
       base = t ? Math.atan2(t.y - c.y, t.x - c.x) : Math.atan2(p.fy, p.fx);
-      for (let i = 0; i < o.n; i++) {
-        const a = base + (i - (o.n - 1) / 2) * o.spread;
-        s.shots.push({ x: c.x, y: c.y, vx: Math.cos(a) * o.speed, vy: Math.sin(a) * o.speed, life: o.life, r: o.r, dmg: o.dmg * cmul,
-                       pierce: o.pierce, pierceMul: o.pierceMul, hits: 0, hitIds: [], boom: o.boom, push: o.push });
-      }
+      s.shots.push({ x: c.x, y: c.y, vx: Math.cos(base) * o.speed, vy: Math.sin(base) * o.speed, life: o.life, r: o.r, dmg: o.dmg * cmOf(c),
+                     pierce: 0, pierceMul: 1, hits: 0, hitIds: [], goo: true });
     }
-    s.ev.push({ type: "shoot", dx: Math.cos(base), dy: Math.sin(base), big: !!o.push });
+    s.ev.push({ type: "shoot", dx: Math.cos(base), dy: Math.sin(base), big: false });
   }
   for (const b of s.shots) {
     b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
@@ -569,17 +765,19 @@ export function step(s, inp, dt) {
       if (e.dead || b.hits > b.pierce || b.hitIds.includes(e.id) || Math.hypot(e.x - b.x, e.y - b.y) > b.r + ENEMIES[e.kind].r) continue;
       const v = Math.hypot(b.vx, b.vy) || 1, kn = b.mini ? 0.5 : b.push ? 2.5 : 1;
       if (b.slow) { e.slowT = Math.max(e.slowT, b.slow); e.slowK = Math.min(e.slowT > b.slow ? e.slowK : 1, b.slowK); }
-      dmgEnemy(s, e, b.dmg * (b.hits >= 1 ? b.pierceMul : 1), b.vx / v * kn, b.vy / v * kn, b.spit ? "spit" : b.mini ? "split" : "shot");
+      if (b.goo) gooShotHit(s, b, e);
+      else if (b.acid) acidShotHit(s, b, e);
+      else dmgEnemy(s, e, b.dmg * (b.hits >= 1 ? b.pierceMul : 1), b.vx / v * kn, b.vy / v * kn, b.spit ? "spit" : b.mini ? "split" : "shot");
       b.hitIds.push(e.id); b.hits++;
-      if (b.hits > b.pierce) { if (b.boom) shotBoom(s, b); if (b.spit) spitLand(s, b); b.life = 0; break; }
+      if (b.hits > b.pierce) { if (b.spit) spitLand(s, b); b.life = 0; b.hitE = true; break; }
     }
     if (b.life > 0) for (const o of s.ores) {                                  // 탄이 돌더미에 맞으면 캐고 소모
       if (o.dead || (b.oreIds && b.oreIds.includes(o.id)) || Math.hypot(o.x - b.x, o.y - 4 - b.y) > b.r + MANA.r) continue;
       (b.oreIds || (b.oreIds = [])).push(o.id); oreStrike(s, o, b.x - b.vx * 0.02, b.y - b.vy * 0.02); b.hits++;
-      if (b.hits > b.pierce) { if (b.boom) shotBoom(s, b); b.life = 0; } break;
+      if (b.hits > b.pierce) b.life = 0; break;
     }
-    if (b.life <= 0 && b.hits <= b.pierce && b.boom) shotBoom(s, b);
-    if (b.life <= 0 && b.hits <= b.pierce && b.spit) spitLand(s, b);
+    if (b.life <= 0 && !b.hitE && b.spit) spitLand(s, b);
+    if (b.life <= 0 && !b.hitE && b.acid) { const A = acidP(s); if (A.poolOn) addPool(s, b.x, b.y, A.poolR, A.pool.life, "acid"); s.ev.push({ type: "fx", k: "acidSplat", x: b.x, y: b.y }); }   // 빗나가도 바닥에 고임
   }
   s.shots = s.shots.filter(b => b.life > 0);
 
@@ -588,12 +786,12 @@ export function step(s, inp, dt) {
     const o = devP(s), l = s.lv.devour; let any = false;
     s.cd.devour = 0.5;
     for (const c of casters) {
-      const sz = c === p ? p.size : 0.6;
+      const sz = c === p ? p.size : 0.8;
       const e = nearest(s, c.x, c.y, o.range + 8, e => Math.hypot(e.x - c.x, e.y - c.y) < o.range * sz + ENEMIES[e.kind].r);
       if (!e) {
         if (!s.belly.length) continue;
         const SP = o.spit, col = s.belly.shift(), t = viewTarget(s, c.x, c.y), a = t ? Math.atan2(t.y - c.y, t.x - c.x) : Math.atan2(p.fy, p.fx);
-        s.shots.push({ x: c.x, y: c.y, vx: Math.cos(a) * SP.speed, vy: Math.sin(a) * SP.speed, life: SP.life, r: SP.r, dmg: SP.dmg * cmul, pierce: 0, pierceMul: 1, hits: 0, hitIds: [], spit: col });
+        s.shots.push({ x: c.x, y: c.y, vx: Math.cos(a) * SP.speed, vy: Math.sin(a) * SP.speed, life: SP.life, r: SP.r, dmg: SP.dmg * cmOf(c), pierce: 0, pierceMul: 1, hits: 0, hitIds: [], spit: col });
         s.ev.push({ type: "spit", col, dx: Math.cos(a), dy: Math.sin(a), left: s.belly.length });
         s.cd.devour = Math.max(s.cd.devour, o.spit.cd); any = true; continue;
       }
@@ -605,14 +803,15 @@ export function step(s, inp, dt) {
       const K = ENEMIES[e.kind], ex = e.x, ey = e.y;
       s.ev.push({ type: "devour", x: ex, y: ey, lunge: true });
       let gain = 0;
-      if (K.tier === "normal") { kill(s, e, true); gain = 1; }
-      else if (K.tier === "elite" && l >= 3 && e.hp <= e.max * 0.2) { kill(s, e, true); gain = 2; }
-      else dmgEnemy(s, e, o.eliteDmg * cmul, 0, 0, "devour");
+      if (K.tier === "normal" && !e.evolved) { kill(s, e, true); gain = 1; }
+      else if ((K.tier === "elite" || e.evolved) && l >= 3 && e.hp <= e.max * 0.2) { kill(s, e, true); gain = 2; }
+      else dmgEnemy(s, e, o.eliteDmg * cmOf(c), 0, 0, "devour");
       for (const q of s.en) if (q !== e && !q.dead && Math.hypot(q.x - ex, q.y - ey) < o.area.r + ENEMIES[q.kind].r) {   // 주변 모두 피해
-        const qd = Math.hypot(q.x - ex, q.y - ey) || 1; dmgEnemy(s, q, o.area.dmg * cmul, (q.x - ex) / qd, (q.y - ey) / qd, "devour");
+        const qd = Math.hypot(q.x - ex, q.y - ey) || 1; dmgEnemy(s, q, o.area.dmg * cmOf(c), (q.x - ex) / qd, (q.y - ey) / qd, "devour");
       }
       oreHit(s, ex, ey, o.area.r);
-      if (l >= 2) aoe(s, ex, ey, o.spray.r, o.spray.dmg * cmul, o.spray.slow, 0.5, "devour");
+      if (l >= 2) aoe(s, ex, ey, o.spray.r, o.spray.dmg * cmOf(c), o.spray.slow, 0.5, "devour");
+      if (gain && c === p) { const G = SKILLS.devour.grow; s.grow = Math.min(G.max, (s.grow || 0) + (gain > 1 ? G.elite : G.per)); s.growT = G.hold; s.ev.push({ type: "grow", size: 1 + s.grow }); }
       if (gain) {                                                       // 포식 = 영구 공격력 소폭 증가 + 회복 스택
         const add = gain > 1 ? CFG.devourAtk.elite : CFG.devourAtk.normal;
         s.atkMul = Math.round((s.atkMul + add) * 1000) / 1000; s.ev.push({ type: "atkUp", mul: s.atkMul });
@@ -632,137 +831,132 @@ export function step(s, inp, dt) {
     for (const e of s.en) if (!e.dead && dist(e, p) < A.r) dmgEnemy(s, e, A.dps * 0.25, 0, 0, "aura");
   }
 
-  // ── 분열: 본체가 사라지고 미니 n마리(2~10)로. 고기방패 + 약한 점액탄(미약한 둔화) ──
-  if (SPL && !SPL.kingMode) {
-    if (want("split")) {
-      if (s.splitT <= 0) {                                              // 첫 분열
-        s.splitT = SPL.dur; s.splitN = 1; s.minis = [];
-        for (let i = 0; i < SPL.count; i++) s.minis.push({ id: s.nid++, x: p.x, y: p.y, i, fire: 0.2 + i * 0.07, hop: rand(s) * 6 });
-        s.cd.split = SPL.cd; s.ev.push({ type: "split", x: p.x, y: p.y, n: s.minis.length });
-      } else if (s.splitN < SPL.stack && s.minis.length < SPL.max) {    // 누적 분열: 각 미니가 둘로(최대 stack번 · max마리)
-        s.splitN++; s.splitT = Math.max(s.splitT, SPL.dur);
-        for (const m of s.minis.slice(0, SPL.max - s.minis.length)) s.minis.push({ id: s.nid++, x: m.x, y: m.y, i: s.minis.length, fire: 0.3 + rand(s) * 0.3, hop: rand(s) * 6 });
-        s.cd.split = SPL.cd; s.ev.push({ type: "split", x: p.x, y: p.y, n: s.minis.length, stack: s.splitN });
-      }
-    }
-    if (s.splitT > 0) {
-      s.splitT -= dt;
-      const n = s.minis.length, rr = SPL.ring + n * 1.2, rot = s.t * 1.4;
-      s.minis.forEach((m, k) => {
-        const a = rot + k / Math.max(1, n) * Math.PI * 2, tx = p.x + Math.cos(a) * rr, ty = p.y + Math.sin(a) * rr * 0.75;
-        const d = Math.hypot(tx - m.x, ty - m.y) || 1, sp = Math.min(SPL.speed, d * 10);
-        m.x += (tx - m.x) / d * sp * dt; m.y += (ty - m.y) / d * sp * dt;
-        if ((m.fire -= dt * rate) <= 0) {
-          const t = viewTarget(s, m.x, m.y);
-          m.fire = t ? SPL.shot.cd : 0.2;
-          if (t) { const v = Math.hypot(t.x - m.x, t.y - m.y) || 1, S = SPL.shot;
-            s.shots.push({ x: m.x, y: m.y, vx: (t.x - m.x) / v * S.speed, vy: (t.y - m.y) / v * S.speed, life: S.life, r: S.r, dmg: S.dmg, pierce: S.pierce || 0, pierceMul: 1,
-                           hits: 0, hitIds: [], boom: null, slow: S.slow, slowK: S.slowK, mini: true }); }
-        }
-      });
-      if (s.splitT <= 0 || !s.minis.length) {                          // 합체
-        s.splitT = 0; s.splitN = 0; s.ev.push({ type: "reform", x: p.x, y: p.y, n: s.minis.length }); s.minis = [];
-        p.inv = Math.max(p.inv, 0.4);
-      }
-    }
-  } else if (s.splitT > 0 || s.minis.length) { s.splitT = 0; s.minis = []; }
-  if (SPL && SPL.kingMode) {                                         // 2분기: 킹 슬라임 동료
-    s.kingCd -= dt;
-    if (!s.king && s.kingCd <= 0) { const K = SPL.king; s.king = { x: p.x + 14, y: p.y, hp: K.hp, max: K.hp, slamCd: 1 }; s.ev.push({ type: "miniSpawn", x: p.x, y: p.y, king: true }); }
-  }
-  if (s.king) {
-    const k = s.king, K = SPL ? SPL.king : SKILLS.split.base.king;
-    if (!SPL || !SPL.kingMode) s.king = null;
-    else {
-      k.slamCd -= dt;
-      const t = nearest(s, k.x, k.y, 70), tx = t ? t.x : p.x - 16, ty = t ? t.y : p.y + 4, d = Math.hypot(tx - k.x, ty - k.y) || 1;
-      if (d > 8) { k.x += (tx - k.x) / d * 40 * dt; k.y += (ty - k.y) / d * 40 * dt; }
-      const order = want("split") && k.slamCd <= 0;                    // 킹 모드: 버튼 = 즉시 내려찍기
-      if (order) s.cd.split = 1;
-      if (t && (d < K.slam.r || order) && k.slamCd <= 0) { k.slamCd = K.slam.cd; aoe(s, k.x, k.y, K.slam.r, K.slam.dmg, 0, 0, "king"); s.ev.push({ type: "slam", x: k.x, y: k.y }); }
-      if (k.hp <= 0) { s.king = null; s.kingCd = K.respawn; s.ev.push({ type: "miniDie", x: k.x, y: k.y, king: true }); }
-    }
-  }
 
-  // ── 점액질 폭탄: 전방 목표 지점에 포물선 투척 → 광역 폭발 ──
+
+  // ── 분열: 분열체(미니) 소환 → 적에게 돌진해 접촉 피해 · 본체는 그대로 ──
+  if (SPL) {
+    if (want("split") && s.minis.length < SPL.max) {
+      const n = Math.min(SPL.n, SPL.max - s.minis.length);
+      for (let i = 0; i < n; i++) addMini(s, SPL, p.x + (rand(s) - 0.5) * 8, p.y + (rand(s) - 0.5) * 6);
+      s.cd.split = SPL.cd; s.ev.push({ type: "split", x: p.x, y: p.y, n: s.minis.length });
+    }
+    if (s.castNow && SPL.mirror && !SPL.twinOn) {                     // 3단계: 본체가 공격하면 같은 대상을 함께 공격
+      const t = viewTarget(s, p.x, p.y);
+      if (t) for (const m of s.minis) if (!m.latch) { m.focus = t; m.cd = Math.min(m.cd, 0.05); m.dashT = 0.16; }
+    }
+    if (SPL.rushOn && s.minis.length >= SPL.rush.at && (s.rushCd = (s.rushCd || 0) - dt) <= 0) {   // A: 일정 수 이상이면 동시 돌진
+      s.rushCd = SPL.rush.cd; for (const m of s.minis) { m.latch = null; m.dashT = 0.3; m.rush = 0.5; m.cd = 0; }
+      s.ev.push({ type: "fx", k: "rush", x: p.x, y: p.y, snd: "split" });
+    }
+    const n = s.minis.length, rot = s.t * 1.6;
+    s.minis.forEach((m, k) => {
+      m.t -= dt; m.cd -= dt * rate; m.dashT -= dt; m.rush -= dt; m.born -= dt;
+      if (m.t <= 0) { m.dead = true; miniGone(s, m, SPL); return; }
+      if (SPL.twinOn) {                                              // B: 본체 양옆을 따라다니며 스킬을 복제 시전(casters)
+        const a = k ? 1 : -1, tx = p.x + a * 16, ty = p.y + 2, d = Math.hypot(tx - m.x, ty - m.y) || 1, sp = Math.min(SPL.speed * 1.4, d * 8);
+        m.x += (tx - m.x) / d * sp * dt; m.y += (ty - m.y) / d * sp * dt; return;
+      }
+      if (m.latch && (m.latch.dead || dist(m, m.latch) > 30)) m.latch = null;
+      if (m.focus && m.focus.dead) m.focus = null;
+      const e = m.latch || m.focus || nearest(s, m.x, m.y, 110, q => dist(q, p) < 170);
+      if (m.born > 0 || !e) {                                        // 대기: 본체 주위를 돎
+        const a = rot + k / Math.max(1, n) * Math.PI * 2, rr = SPL.ring + n, tx = p.x + Math.cos(a) * rr, ty = p.y + Math.sin(a) * rr * 0.75;
+        const d = Math.hypot(tx - m.x, ty - m.y) || 1, sp = Math.min(SPL.speed, d * 9); m.x += (tx - m.x) / d * sp * dt; m.y += (ty - m.y) / d * sp * dt; return;
+      }
+      const R0 = ENEMIES[e.kind].r;
+      if (m.latch) { m.x = e.x + m.ox; m.y = e.y + m.oy; }           // 4단계: 달라붙어 지속 피해
+      else { const d = dist(m, e) || 1, sp = SPL.speed * (m.dashT > 0 ? 2.4 : 1); if (d > R0 + 2) { m.x += (e.x - m.x) / d * Math.min(sp * dt, d); m.y += (e.y - m.y) / d * Math.min(sp * dt, d); } }
+      if (m.latch && SPL.swarm && (m.lat = (m.lat || 0) + dt) >= 0.5) { m.lat = 0; dmgEnemy(s, e, SPL.latch.dps * 0.5 * miniMul(s, SPL), 0, 0, "split"); }
+      if (m.cd <= 0 && dist(m, e) < R0 + 5) {
+        const bond = SPL.swarm && s.minis.some(o => o !== m && dist(o, m) < SPL.bond.r);   // 4단계: 서로 가까우면 공격 속도 증가
+        m.cd = SPL.hitCd / (bond ? SPL.bond.rate : 1);
+        const d = dist(m, e) || 1; dmgEnemy(s, e, SPL.atk * SPL.mul * miniMul(s, SPL) * (m.rush > 0 ? SPL.rush.mul : 1), (e.x - m.x) / d * 0.6, (e.y - m.y) / d * 0.6, "split");
+        s.ev.push({ type: "fx", k: "miniHit", x: e.x, y: e.y });
+        if (SPL.swarm && !m.latch && !e.dead) { m.latch = e; m.ox = (m.x - e.x) * 0.6; m.oy = (m.y - e.y) * 0.6; }
+      }
+    });
+    if (s.minis.some(m => m.dead)) s.minis = s.minis.filter(m => !m.dead);
+  } else if (s.minis.length) s.minis = [];
+
+  // ── 점액 폭탄: 포물선 투척 → 착탄 후 fuse초 뒤 폭발 ──
   if (has(s, "glob") && want("glob")) {
     const G = globP(s);
-    for (const c of casters) {                                          // 분열 중: 미니마다 1발(피해 cmul배)
-      const t = viewTarget(s, c.x, c.y), n = c === p ? G.n : 1;
+    for (const c of casters) {
+      const t = viewTarget(s, c.x, c.y);
       const tx = t && dist(t, c) < G.range ? t.x : c.x + p.fx * G.fwd, ty = t && dist(t, c) < G.range ? t.y : c.y + p.fy * G.fwd;
-      const base = Math.atan2(ty - c.y, tx - c.x), dd = Math.hypot(tx - c.x, ty - c.y);
-      for (let i = 0; i < n; i++) {
-        const a = base + (i - (n - 1) / 2) * G.fan;
-        s.globs.push({ sx: c.x, sy: c.y, tx: c.x + Math.cos(a) * dd, ty: c.y + Math.sin(a) * dd, t: 0, dur: G.flight * (G.mega ? 1.2 : 1), mega: !!G.mega, mul: cmul });
-      }
+      s.globs.push({ sx: c.x, sy: c.y, tx, ty, t: 0, dur: G.flight, mul: cmOf(c) });
     }
-    s.cd.glob = G.cd; s.ev.push({ type: "globThrow", n: G.n, mega: !!G.mega });
+    s.cd.glob = G.cd; s.ev.push({ type: "globThrow", n: 1 });
   }
-  if (s.globs.length) {
+  if (s.globs.length || s.gbombs.length || s.seeks.length || s.holes.length || s.blobs.length) {
     const G = globP(s);
-    for (const g of s.globs) {
+    for (const g of s.globs) {                                          // 착탄 → 시한폭탄(바닥에 붙어 부풀어 오름)
       g.t += dt; if (g.t < g.dur) continue;
-      g.done = true;
-      for (const e of s.en) {
-        if (e.dead) continue;
-        const d = Math.hypot(e.x - g.tx, e.y - g.ty); if (d > G.r + ENEMIES[e.kind].r) continue;
-        const crit = G.critOn && (e.slowT > 0 || e.rootT > 0);                 // 4단계: 이미 점액 상태면 치명타
-        if (G.mega && d > 2) knock(e, (g.tx - e.x) / d * Math.min(1.5, d / 6), (g.ty - e.y) / d * Math.min(1.5, d / 6), "glob");   // 2분기: 끌어당김
-        if (G.slowOn) { e.slowT = Math.max(e.slowT, G.slow.t); e.slowK = Math.min(e.slowK < 1 && e.slowT > 0 ? e.slowK : 1, G.slow.k); }
-        if (G.rootOn && d < G.r * G.core) e.rootT = G.root;                  // 3단계: 중심부 속박
-        dmgEnemy(s, e, G.dmg * (g.mul || 1) * (crit ? G.crit : 1), 0, 0, crit ? "crit" : "glob");
-      }
-      if (G.dropsOn) for (let i = 0; i < G.drops.n; i++) {
-        const a = i / G.drops.n * Math.PI * 2 + Math.PI / 4, x = g.tx + Math.cos(a) * G.drops.d, y = g.ty + Math.sin(a) * G.drops.d * 0.75;
-        aoe(s, x, y, G.drops.r, G.drops.dmg * (g.mul || 1), 0, 0, "glob"); s.ev.push({ type: "globDrop", x, y, sx: g.tx, sy: g.ty, first: i === 0 });
-      }
-      oreHit(s, g.tx, g.ty, G.r);
-      s.ev.push({ type: "globLand", x: g.tx, y: g.ty, r: G.r, mega: g.mega });
+      g.done = true; s.gbombs.push({ x: g.tx, y: g.ty, t: G.fuse, fuse: G.fuse, mul: g.mul }); s.ev.push({ type: "globDrop", x: g.tx, y: g.ty, sx: g.tx, sy: g.ty, first: true });
     }
     s.globs = s.globs.filter(g => !g.done);
+    for (const b of s.gbombs) if ((b.t -= dt) <= 0) { b.done = true; globBoom(s, G, b.x, b.y, b.mul || 1); }
+    if (s.gbombs.some(b => b.done)) s.gbombs = s.gbombs.filter(b => !b.done);
+    for (const q of s.seeks) {                                          // 4단계: 추적 점액 폭탄
+      q.life -= dt; const e = nearest(s, q.x, q.y, 120);
+      if (e) { const d = dist(q, e) || 1, ax = (e.x - q.x) / d, ay = (e.y - q.y) / d; q.vx += (ax * G.seek.speed - q.vx) * Math.min(1, dt * 6); q.vy += (ay * G.seek.speed - q.vy) * Math.min(1, dt * 6); if (d < ENEMIES[e.kind].r + 3) q.life = 0; }
+      q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.life <= 0) { aoe(s, q.x, q.y, G.seek.r, G.seek.dmg * q.mul, 0.6, 0.7, "glob"); s.ev.push({ type: "fx", k: "pop", x: q.x, y: q.y, r: G.seek.r, snd: "boom" }); }
+    }
+    if (s.seeks.length) s.seeks = s.seeks.filter(q => q.life > 0);
+    for (const h of s.holes) {                                          // A: 블랙홀 — 끌어당김 + 지속 피해 → 흡수 수만큼 대폭발
+      h.t -= dt; const H = G.hole;
+      for (const e of s.en) {
+        if (e.dead) continue; const d = Math.hypot(e.x - h.x, e.y - h.y); if (d > H.r + ENEMIES[e.kind].r) continue;
+        if (!h.ids.has(e.id)) { h.ids.add(e.id); h.n++; }
+        const k = ENEMIES[e.kind].tier === "boss" ? 0.15 : 1; if (d > 3) { e.x += (h.x - e.x) / d * Math.min(d - 2, H.pull * k * dt); e.y += (h.y - e.y) / d * Math.min(d - 2, H.pull * k * dt); }
+      }
+      if ((h.acc = (h.acc || 0) + dt) >= 0.25) { h.acc = 0; for (const e of s.en) if (!e.dead && Math.hypot(e.x - h.x, e.y - h.y) < H.r * 0.7) dmgEnemy(s, e, H.dps * 0.25 * h.mul, 0, 0, "pool"); }
+      if (h.t <= 0) { const dmg = Math.min(H.cap, H.boom + H.per * h.n) * h.mul; aoe(s, h.x, h.y, H.br, dmg, 1.5, 0.5, "glob"); s.ev.push({ type: "fx", k: "holeBoom", x: h.x, y: h.y, r: H.br, snd: "globLand", big: true }); }
+    }
+    if (s.holes.length) s.holes = s.holes.filter(h => h.t > 0);
+    const BL = G.blob;                                                  // B: 점액 군락 — 자폭 슬라임
+    for (const m of s.blobs) {
+      m.life -= dt; m.hop += dt * 9;
+      const e = nearest(s, m.x, m.y, 140);
+      if (e) { const d = dist(m, e) || 1; m.x += (e.x - m.x) / d * BL.speed * dt; m.y += (e.y - m.y) / d * BL.speed * dt; if (d < ENEMIES[e.kind].r + 4) m.life = 0; }
+      else { const d = dist(m, p) || 1; if (d > 20) { m.x += (p.x - m.x) / d * BL.speed * dt; m.y += (p.y - m.y) / d * BL.speed * dt; } }
+      if (m.life <= 0) { m.dead = true; aoe(s, m.x, m.y, BL.r, BL.dmg * m.mul, 0.8, 0.7, "blob"); s.ev.push({ type: "fx", k: "blobPop", x: m.x, y: m.y, r: BL.r, snd: "boom" }); }
+    }
+    if (s.blobs.length) s.blobs = s.blobs.filter(m => !m.dead);
   }
 
-  // ── 산성액 ──
-  if (has(s, "acid")) {
-    const A = acidP(s);
-    if ((s.acidAcc += moved) >= A.every) { s.acidAcc = 0; for (let i = 0; i < A.trail.spread; i++) { const a = rand(s) * Math.PI * 2, d = i ? A.trail.r * (0.6 + rand(s) * 0.6) : 0; addPool(s, p.x + Math.cos(a) * d, p.y + 2 + Math.sin(a) * d * 0.6, A.trail.r * (i ? 0.75 : 1), A.trail.life * (0.85 + rand(s) * 0.3)); } }   // 지나간 자리 사방으로 뿌림
-    if (want("acid")) {
-      s.cd.acid = A.cd;
-      for (const c of casters) {
-        const t = viewTarget(s, c.x, c.y) || { x: c.x + p.fx * 48, y: c.y + p.fy * 48, id: 0 }, n = c === p ? A.n : 1;   // 적이 없으면 전방 48도트에 투척
-        for (let i = 0; i < n; i++) {
-          const tg = i === 0 ? t : (viewTarget(s, t.x, t.y, t) || t);
-          s.bombs.push({ sx: c.x, sy: c.y, tx: tg.x + (i ? (rand(s) - 0.5) * 10 : 0), ty: tg.y, t: -i * 0.15, dur: A.bomb.flight, target: tg.id, mul: cmul });
-        }
-      }
-      s.ev.push({ type: "bomb" });
+  // ── 산성액: 전방 발사 → 지속 피해·방어력 감소 · 3단계 끝나면 폭발 전염 · 4단계 바닥에 고임 ──
+  if (has(s, "acid") && want("acid")) {
+    const A = acidP(s); s.cd.acid = A.cd;
+    for (const c of casters) {
+      const t = viewTarget(s, c.x, c.y), a = t ? Math.atan2(t.y - c.y, t.x - c.x) : Math.atan2(p.fy, p.fx);
+      s.shots.push({ x: c.x, y: c.y, vx: Math.cos(a) * A.speed, vy: Math.sin(a) * A.speed, life: A.life, r: A.r, dmg: A.hit * cmOf(c), pierce: 0, pierceMul: 1, hits: 0, hitIds: [], acid: true });
     }
-    for (const b of s.bombs) {
-      b.t += dt; if (b.t < b.dur) continue;
-      b.done = true;
-      aoe(s, b.tx, b.ty, A.bomb.r, A.bomb.dmg * (b.mul || 1), 0, 0, "acid");
-      if (A.direct) { const e = s.en.find(q => q.id === b.target && !q.dead); if (e && Math.hypot(e.x - b.tx, e.y - b.ty) < 10) aoe(s, b.tx, b.ty, A.bomb.r * 1.3, A.direct * (b.mul || 1), 0, 0, "acid"); }
-      addPool(s, b.tx, b.ty, A.pool.r, A.pool.life);
-      if (s.lv.acid >= 3) for (let i = 0; i < A.drops.n; i++) {
-        const a = i / A.drops.n * 6.283 + rand(s), r = A.drops.r * (0.5 + rand(s) * 0.5);
-        aoe(s, b.tx + Math.cos(a) * r, b.ty + Math.sin(a) * r, 5, A.drops.dmg * (b.mul || 1), 0, 0, "acid");
-      }
-      s.ev.push({ type: "bombLand", x: b.tx, y: b.ty, big: !!A.direct });
-    }
-    s.bombs = s.bombs.filter(b => !b.done);
-  } else { s.bombs = []; }
+    s.ev.push({ type: "bomb" });
+  }
+  s.bombs.length = 0;
   for (const q of s.pools) q.life -= dt;
   s.pools = s.pools.filter(q => q.life > 0);
-  if (s.pools.length && (s.poolAcc = (s.poolAcc || 0) + dt) >= 0.25) {
-    s.poolAcc = 0; const A = acidP(s);
+  if (s.pools.length && (s.poolAcc = (s.poolAcc || 0) + dt) >= 0.25) {   // 바닥 웅덩이: 산성(겹치면 강해짐, 최대 stack) · 점액(둔화)
+    s.poolAcc = 0; const A = acidP(s), SH = shotP(s), GL = globP(s);
     for (const e of s.en) {
       if (e.dead) continue;
-      if (s.pools.some(q => Math.hypot(e.x - q.x, e.y - q.y) < q.r + ENEMIES[e.kind].r * 0.5)) {
-        e.acidT = 0.5; dmgEnemy(s, e, A.dps * 0.25, 0, 0, "pool");
-        if (A.slow) { e.slowT = 0.3; e.slowK = A.slow; }
-      }
+      let na = 0, goo = null;
+      for (const q of s.pools) if (Math.hypot(e.x - q.x, (e.y - q.y) * 1.3) < q.r + ENEMIES[e.kind].r * 0.5) { if (q.kind === "acid") na++; else goo = q; }
+      if (na) { dmgEnemy(s, e, A.dps * 0.25 * Math.min(A.pool.stack, na), 0, 0, "pool"); if (A.armOn) { e.poolArm = A.arm; e.poolArmT = 0.35; } if (e.dead) continue; }
+      if (goo) { const P0 = goo.src === "glob" ? GL.pool : SH.pool; dmgEnemy(s, e, P0.dps * 0.25, 0, 0, "pool"); e.slowT = Math.max(e.slowT, 0.35); e.slowK = Math.min(e.slowK < 1 ? e.slowK : 1, P0.slow); }
     }
   }
+
+  // ── 내려찍기: 웅크림 → 도약(무적) → 착지 충격파 ──
+  if (has(s, "slam") && want("slam") && !p.slam && p.dashT <= 0) {
+    const o = slamP(s), e = nearest(s, p.x, p.y, o.leap + 40), d = e ? dist(e, p) || 1 : 1, go = e ? Math.min(o.leap, d) : o.leap * 0.5;
+    const ux = e ? (e.x - p.x) / d : p.fx, uy = e ? (e.y - p.y) / d : p.fy;
+    p.slam = { ph: 0, t: o.crouch, sx: p.x, sy: p.y, tx: p.x + ux * go, ty: p.y + uy * go, air: o.air, tgt: e ? e.id : 0 };
+    p.vx = p.vy = 0; s.cd.slam = o.cd; s.ev.push({ type: "fx", k: "crouch", x: p.x, y: p.y, snd: "globThrow" });
+  }
+  if (s.qwaves.length || s.qbooms.length || s.rocks.length || s.doom || s.quake || s.cracks.length || s.pillars.length) slamStep(s, dt);
 
   // ── 적 AI ──
   const C = CFG.chain;
@@ -774,7 +968,8 @@ export function step(s, inp, dt) {
   for (const e of s.en) {
     if (e.dead) continue;
     const K = ENEMIES[e.kind];
-    e.anim += dt; e.tm -= dt; e.cd -= dt; e.slowT -= dt; e.acidT -= dt; e.atkCd -= dt; e.tcd -= dt; e.hurtT -= dt; e.rootT = (e.rootT || 0) - dt;
+    statusStep(s, e, dt); if (e.dead) continue;
+    e.anim += dt; e.tm -= dt; e.cd -= dt; e.slowT -= dt; e.acidT -= dt; e.poolArmT = (e.poolArmT || 0) - dt; e.atkCd -= dt; e.tcd -= dt; e.hurtT -= dt; e.rootT = (e.rootT || 0) - dt;
     if (e.slowT <= 0) e.slowK = 1;
     let kv = 0;
     if (e.kb) {                                                            // 넉백 진행(ease-out)
@@ -794,7 +989,7 @@ export function step(s, inp, dt) {
     // 목표: 킹 슬라임이 가까우면 어그로
     const tgt = s.king && dist(e, s.king) < dist(e, p) + 30 ? s.king : p, d = dist(e, tgt) || 1;
     const far = K.tier === "boss" && tgt === p ? Math.max(0, d - CFG.bossFight.chaseFrom) : 0;   // 보스전 1:1 — 도망가도 따라옴(멀수록 빨라짐)
-    const sp = K.speed * (e.slowT > 0 ? e.slowK : 1) * (1 + Math.min(CFG.bossFight.chaseMax, far / 60)), rooted = e.rootT > 0 || !!e.kb;   // 넉백 중엔 AI 이동 정지
+    const sp = K.speed * (e.spdMul || 1) * (e.slowT > 0 ? e.slowK : 1) * (1 + Math.min(CFG.bossFight.chaseMax, far / 60)), rooted = e.rootT > 0 || !!e.kb;   // 넉백 중엔 AI 이동 정지
     if (e.rootT > 0) { e.tm += dt; e.cd += dt; }                         // 속박: 이동·공격 정지(상태 타이머도 멈춤)
     if (!rooted) AI[K.ai || "chase"](s, e, K, tgt, d, sp, dt);
     if (e.st === "tele" && e._ps !== "tele") e.teleAt = s.t;            // 예고 시작 시각 → 바닥 하이라이트 겹침 순서(늦게 시전한 게 위)
@@ -804,8 +999,8 @@ export function step(s, inp, dt) {
       const q = dist(e, o), m = (K.r + ENEMIES[o.kind].r) * 0.9;
       if (q > 0 && q < m) { e.x += (e.x - o.x) / q * (m - q) * 0.5; e.y += (e.y - o.y) / q * (m - q) * 0.5; }
     }
-    if (!rooted && e.atkCd <= 0) for (const m of s.minis) if (!m.dead && dist(e, m) < K.r + 4) {   // 미니 = 고기방패: 1대 맞으면 소멸
-      m.dead = true; e.atkCd = K.atkCd; killMini(s, m); miniDead = true; break;
+    if (!rooted && e.atkCd <= 0) for (const m of s.minis) if (!m.dead && m.born <= 0 && dist(e, m) < K.r + 4) {   // 분열체: 적 공격을 맞으면 체력 감소 → 소멸
+      m.dead = true; e.atkCd = K.atkCd; killMini(s, m); miniDead = miniDead || m.dead; break;
     }
     if (s.king && dist(e, s.king) < K.r + 10 && e.atkCd <= 0) { e.atkCd = K.atkCd; s.king.hp--; s.ev.push({ type: "kingHit", x: s.king.x, y: s.king.y }); }
     if (dist(e, p) > SPN.despawn) Object.assign(e, ringPos(s), { kb: null });   // 멀어진 적은 주변으로 재배치
@@ -839,16 +1034,17 @@ export function step(s, inp, dt) {
       if (ctr && !e.dead && K.tier !== "boss") { e.st = "rest"; e.tm = 1.2; }
     } else if (e.st !== "rest" && !(e.rootT > 0) && e.atkCd <= 0) {
       if (STAGES[s.stage].softContact && e.st === "walk" && K.tier !== "boss") { e.atkCd = 0.5; p.vx -= nx * 90; p.vy -= ny * 90; s.ev.push({ type: "bump", x: e.x, y: e.y }); }   // 첫 단계: 걷는 적과 부딪히면 밀리기만
-      else { hurtPlayer(s, K.contact); e.atkCd = K.atkCd; }
+      else { hurtPlayer(s, K.contact + (e.dmgAdd || 0)); e.atkCd = K.atkCd; }
     }
   }
 
   // 웅덩이 색 흡수: 밟으면 게이지 충전(웅덩이 소멸) · 게이지는 서서히 감소
   for (const c in s.goo) if (s.goo[c] > 0) { const was = gooOn(s, c); s.goo[c] = Math.max(0, s.goo[c] - GOO.decay * (1 - s.cm.decay) * dt); if (was && !gooOn(s, c)) s.ev.push({ type: "gooOff", col: c }); }
   const gr0 = GOO.r * (1 + s.cm.magnet) * (p.dashT > 0 && s.cm.splash ? s.cm.splash : 1);
-  if (s.splitT <= 0 && s.feat.goo) for (const q of s.splats) if (!q.got && q.col && s.t - q.t < 40 && Math.hypot(q.x - p.x, q.y + 2 - p.y) < gr0) {
+  if (s.feat.goo) for (const q of s.splats) if (!q.got && q.col && s.t - q.t < 40 && (Math.hypot(q.x - p.x, q.y + 2 - p.y) < gr0 || s.minis.some(m => Math.hypot(q.x - m.x, q.y + 1 - m.y) < 8))) {   // 분열체가 밟아도 흡수
     q.got = true; gooAdd(s, q.col, q.n || GOO.splatGain[q.kind] || 1, q.x, q.y);
   }
+  if ((s.evoAcc = (s.evoAcc || 0) + dt) >= CFG.evo.every) { s.evoAcc = 0; evoStep(s); }   // 방치된 웅덩이 → 몬스터가 흡수해 진화
   if (s.splats.some(q => q.got)) s.splats = s.splats.filter(q => !q.got);
 
   // 강화석
@@ -888,7 +1084,7 @@ export function step(s, inp, dt) {
     it.pop -= dt;
     if (it.pop <= 0 && dist(it, p) < 9) {
       if (p.hp < p.max) { it.got = true; p.hp++; s.ev.push({ type: "heal", hp: p.hp, x: it.x, y: it.y, item: true }); }
-      else if (!(p.tmp > 0)) { it.got = true; p.tmp = 1; p.tmpT = CFG.items.tmpHeart; s.ev.push({ type: "tmpHeart", x: it.x, y: it.y }); }   // 체력 가득: 임시 하트 1칸(10초)
+      else if ((p.tmp | 0) < CFG.items.tmpMax) { it.got = true; p.tmp = (p.tmp | 0) + 1; p.tmpT = CFG.items.tmpHeart; s.ev.push({ type: "tmpHeart", x: it.x, y: it.y }); }   // 체력 가득: 임시 하트 1칸(10초)
     }
   }
   s.items = s.items.filter(it => !it.got && Math.abs(it.x - p.x) + Math.abs(it.y - p.y) < 1400);
@@ -933,6 +1129,7 @@ export function step(s, inp, dt) {
   }
   if (!s.boss && (s.eliteT -= dt) <= 0) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnEnemy(s, "beetle", c.x, c.y); s.ev.push({ type: "elite" }); }
   if (s.booms.length) { const B = s.booms.splice(0, 8); for (const b of B) { aoe(s, b.x, b.y, b.r || 16, b.dmg || 6, 0, 0, b.src || "burnboom"); if (!b.src) s.ev.push({ type: "boom", x: b.x, y: b.y, fire: true }); } s.booms.length = 0; }
+  if (s.later.length) laterStep(s);
   if (!s.offer && s.bossOffer) { s.bossOffer = false; s.offer = rollOffer(s, true); s.offer.boss = true; s.ev.push({ type: "offer", n: s.offer.length, boss: true }); }
   if (!s.offer && s.stones >= cardCost(s)) {      // 강화석이 모이면 카드 3장 제시(고를 때까지 다음 제시 없음)
     s.stones -= cardCost(s); s.picks++; s.offer = rollOffer(s); s.ev.push({ type: "offer", n: s.offer.length });
@@ -953,12 +1150,14 @@ export function cardList(s) {                                        // 지금 �
   const RW = CARDS.rarity, out = [];
   for (const id of s.slots) if (id) {
     const K = SKILLS[id], l = s.lv[id];
-    if (l < 4) out.push({ id: "up:" + id, kind: "skill", skill: id, rarity: CARDS.skillRarity[l], icon: K.icon, name: `${K.name} Lv${l + 1}`, desc: K.lv[l + 1], w: RW[CARDS.skillRarity[l]].w * 1.4 });
-    else if (l === 4) for (const b in K.branch) out.push({ id: `br:${id}:${b}`, kind: "skill", skill: id, branch: b, rarity: "epic", icon: K.icon, name: `${K.name} 진화: ${K.branch[b].name}`, desc: K.branch[b].desc, w: RW.epic.w * 1.6 });
+    const B = brAt(id);
+    if (l < B) out.push({ id: "up:" + id, kind: "skill", skill: id, rarity: CARDS.skillRarity[l], icon: K.icon, name: `${K.name} Lv${l + 1}`, desc: K.lv[l + 1], w: RW[CARDS.skillRarity[l]].w * 1.4 });
+    else if (l === B) for (const b in K.branch) out.push({ id: `br:${id}:${b}`, kind: "skill", skill: id, branch: b, rarity: "epic", icon: K.icon, name: `${K.name} 진화: ${K.branch[b].name}`, desc: K.branch[b].desc, w: RW.epic.w * 1.6 });
   }
   for (const C of CARDS.pool) {
     if (!s.feat.goo && (C.kind === "goo" || (C.req && (C.req.card || C.req.goos)))) continue;   // 웅덩이 색을 배우기 전엔 색 카드 없음
     if (cardN(s, C.id) >= C.max || !reqOk(s, C.req) || (C.need === "hurt" && s.p.hp >= s.p.max)) continue;
+    if (C.fx && C.fx.maxHp && !C.fx.atk && s.p.max >= CFG.items.maxHearts) continue;   // 최대 하트 10칸이면 하트 늘리는 카드 제외
     let w = RW[C.rarity].w * (C.rarity !== "common" ? 1 + s.mods.luck : 1);   // 영구 강화: 행운
     if (C.kind === "syn" || (C.col && s.goo[C.col] > 0)) w *= CARDS.synergyMul;   // 시너지 · 지금 모으는 색
     out.push({ ...C, syn: C.kind === "syn", w });
@@ -989,7 +1188,7 @@ export function pickCard(s, i) {
   if (c.kind === "skill") { if (c.branch) s.branch[c.skill] = c.branch; s.lv[c.skill]++; s.ev.push({ type: "upgrade", id: c.skill, lv: s.lv[c.skill] }); }
   else for (const k in c.fx) {
     const v = c.fx[k], p = s.p;
-    if (k === "maxHp") { p.max += v; p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "maxHp" }); }
+    if (k === "maxHp") { p.max = Math.min(CFG.items.maxHearts, p.max + v); p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "maxHp" }); }
     else if (k === "heal") { p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "heal", hp: p.hp }); }
     else if (k === "revive") s.revives = (s.revives || 0) + v;
     else if (k === "fillGoo") for (const c in s.goo) { s.goo[c] = GOO.max; s.ev.push({ type: "gooOn", col: c }); }

@@ -41,8 +41,10 @@ export const CFG = {
            groupChance: 0.2, group: [3, 4], eliteEvery: 45, lungeAfter: 12,
           bossSpawnMul: 2.5 },                         // 보스전 중 일반 스폰 간격 배수(덜 나옴)
   targetRange: 150,                                        // 화면 정보가 없을 때(봇) 자동 타겟 거리
-  items: { heartDrop: 0.02, cell: 12, cellChance: 0.25, tmpHeart: 10 },   // tmpHeart = 체력 가득일 때 하트를 먹으면 생기는 임시 하트 유지 시간(초, 마지막 5초 깜빡)  // 하트: 적 드랍 확률 · 맵 배치(12×12칸 구역마다 25%)
+  items: { heartDrop: 0.02, cell: 12, cellChance: 0.25, tmpHeart: 10, tmpMax: 3, maxHearts: 10 },   // 임시 하트 동시 최대 3 · 최대 하트 10칸   // tmpHeart = 체력 가득일 때 하트를 먹으면 생기는 임시 하트 유지 시간(초, 마지막 5초 깜빡)  // 하트: 적 드랍 확률 · 맵 배치(12×12칸 구역마다 25%)
   stoneMagnet: 40,
+  // 웅덩이 방치 → 몬스터 진화: after초 지난 웅덩이를 근처(r) 일반 몬스터가 흡수 · need만큼 모이면 엘리트로 진화(색별 능력) · 진화 전에 잡으면 강화석 bonus개
+  evo: { after: 5, r: 10, need: 4, warn: 3, hp: 2.5, size: 1.45, red: 1, blue: 1.6, yellow: 1.35, bonus: 3, every: 0.2 },
   feel: { dashIframes: 0.1, armorIframes: 0.4, stagger: 0.4, comboWindow: 2.5, comboMarks: [10, 25, 50, 100, 200], comboGuard: { at: 50, inv: 1, heal: 1, healCd: 25 },   // 하트는 25초에 한 번(후반 콤보 회복이 피해를 압도)
           multiWindow: 0.4, multiMin: 3, slowmo: 0.35, slowK: 0.3, perfectR: 6 },   // 컨트롤 체감 보정(조준 보정·퍼펙트 회피·슬로모션·콤보)
   earlyStone: { t: 60, mul: 2 },                           // 첫 1분: 강화석 드랍 2배 → 첫 카드가 20~30초 안에
@@ -71,7 +73,10 @@ export const SKINS = {
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
 // 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
-export const UPDATE = { ver: "0.132", label: "beta", notes: [
+export const UPDATE = { ver: "0.201", label: "beta", notes: [
+  "웅덩이를 방치하면 몬스터가 먹고 엘리트로 진화 · 포식하면 몸집이 커짐(최대 2배) · 최대 하트 10칸·임시 하트 3칸 · 화면 멈춤 연출 제거 · 해금한 기술은 판 중에도 교체",
+  "새 기술 내려찍기(마나석 해금) · 점액탄·점액 폭탄·분열·산성액 5단계 트리 리워크 · 포식·내려찍기 애니메이션",
+  "돌진 잔상 = 그림자 색 · 언어 선택 창이 안 뜨던 문제 수정 · 4~5단계 난이도 강화",
   "난이도 조정: 첫 보스·1단계가 쉬워지고 3단계가 더 매서워요",
   "돌진 잔상이 슬라임 스킨 색을 따라가요 · 타이틀 글씨 정리",
   "언어 선택: 영어(기본)·한국어·일본어 · 도트 글꼴 내장 · 새 타이틀 화면",
@@ -109,6 +114,7 @@ export const SHOP = { name: "떠돌이 상인", slots: 3, refresh: 5 };
 export const MANA = { cell: 15, chance: 0.22, min: 1, max: 7, r: 9, hitCd: 0.14, pick: 18, unlocks: [
   { id: "pick2",  name: "광부의 곡괭이", desc: "돌더미를 칠 때 마나석 2개씩 튀어나옴", cost: 30 },
   { id: "magnet", name: "마나 자석",     desc: "가까운 마나석을 자동으로 주움",       cost: 45 },
+  { id: "slam",   name: "새 기술: 내려찍기", desc: "도약해 땅을 내려찍는 기술 · 출발 준비에서 시작 기술로 고를 수 있음", cost: 40, skill: "slam" },
 ] };
 export const SLIME_BASE = BG_PALETTE.length;                          // 슬라임 팔레트 시작 인덱스
 Object.values(SKINS).forEach((K, i) => { const b = SLIME_BASE + i * 3; K.idx = [b, b + 1, b + 2]; K.map = { 8: b, 9: b + 1, 10: b + 2 }; });
@@ -205,9 +211,9 @@ export const STAGES = [
     table: [{ kind: "bug", w: 10 }, { kind: "frog", w: 2 }, { kind: "thief", w: 1.8 }, { kind: "shroom", from: 15, w: 1.6 }, { kind: "spitter", from: 40, w: 1.4 }] },
   { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.75, capMul: 1.1, heartMul: 0.3, hit: 2, maxAtk: 6,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
     table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 35, w: 1.4, pack: [4, 5] }] },
-  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.8, capMul: 1.05, hit: 2, heartMul: 0.2,   // 4단계부터 맞으면 하트 2개
+  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.75, capMul: 1.1, maxAtk: 6, hit: 2, heartMul: 0.2,   // 4단계부터 맞으면 하트 2개
     table: [{ kind: "bug", w: 8 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.4 }, { kind: "ant", w: 1.6, pack: [4, 6] }] },
-  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split", spawnMul: 0.8, capMul: 1.05, hit: 2, heartMul: 0.15,
+  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split", spawnMul: 0.72, capMul: 1.15, maxAtk: 6, hit: 2, heartMul: 0.15,
     table: [{ kind: "bug", w: 7 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.2 }, { kind: "ant", w: 1.6, pack: [4, 6] }, { kind: "snail", from: 10, w: 1.5 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }] },
 ];
 
@@ -276,14 +282,19 @@ export const SKILLS = {
          "돌진 끝에 작은 충격파", "돌진 후 무적 시간 증가 · 돌진하는 적도 카운터"],
     branch: { A: { name: "연속 돌진", desc: "돌진 2회 충전(연달아 사용)" },
               B: { name: "충격파 돌진", desc: "넉백 2배 · 끝 충격파 대폭 강화 + 둔화" } } },
-  shot: { name: "점액탄", icon: "icoShot", color: 9, tag: "원거리 연사·관통",
-    base: { cd: 0.6, speed: 150, dmg: 4, r: 2, life: 0.9, pierce: 0, pierceMul: 0.7, n: 1, spread: 0.26, range: 140,
-            boom: { r: 12, mul: 0.5, slow: 1 } },
-    lv: ["가장 가까운 적에게 점액 방울 발사", "발사 속도·탄속 증가", "1회 관통(두 번째 적 70%)", "3발 부채꼴 발사", "적중·사거리 끝에서 작게 폭발 + 1초 둔화"],
-    branch: { A: { name: "기관총 모드", desc: "연사력 폭증·무제한 관통, 탄 데미지·크기 감소" },
-              B: { name: "거대 점액포", desc: "연사력 감소, 거대 탄이 경로의 모든 적을 밀치며 큰 피해" } } },
+  shot: { name: "점액탄", icon: "icoShot", color: 9, tag: "점액 묻히기·연쇄 폭발",
+    // 5단계 트리(lv 4칸 = 1~4단계, 분기 = 5단계). 점액(goop) = 적에게 묻는 상태 · 감염(inf)·응축(cond) = 분기
+    base: { cd: 0.6, speed: 160, dmg: 4, r: 3, life: 0.9, pierce: 0, pierceMul: 1, n: 1, spread: 0.26, range: 140,
+            slow: { t: 2, k: 0.8 }, goopT: 6, splash: { n: 2, r: 44 }, fuse: 3, pop: { r: 18, dmg: 6 }, pool: { r: 9, life: 3, dps: 3, slow: 0.6 },
+            inf: { touch: 4, cd: 0.5, burst: 24, dmg: 5, per: 1.2, cap: 12, chainN: 8, chainWin: 2.5, giant: { r: 70, dmg: 26 } },
+            cond: { max: 5, slow: 0.12, hold: 1.4, dmg: 34, r: 30, aoe: 8 } },
+    lv: ["가장 가까운 적에게 점액탄 · 적중 시 2초간 이동 속도 20% 감소", "적중한 적에게 점액이 묻음 · 점액 묻은 적이 죽으면 주변 적 2마리에게 튐",
+         "점액 묻은 적은 3초 뒤 폭발 · 주변 피해 + 점액 확산", "적중 지점에 작은 점액 웅덩이(둔화·지속 피해)"],
+    branch: { A: { name: "점액 재앙", desc: "감염: 닿은 적에게 전염 · 감염된 적이 죽으면 대폭발(감염 수만큼 강해짐) · 8연쇄면 거대 폭발" },
+              B: { name: "점액 폭군", desc: "응축: 맞을수록 느려짐 · 5중첩이면 점액 구체에 가뒀다가 압축 폭발 + 주변 끌어당김" } } },
   devour: { name: "포식", icon: "icoDevour", color: 3, tag: "근접 처치·스택 회복",
     // 1마리만 삼키지만 주변(area) 적 모두에게 피해 · 시전 시 대상에게 짧게 돌진(lunge)
+    grow: { per: 0.14, elite: 0.3, max: 1, hold: 4, decay: 0.12 },   // 삼킬 때마다 몸집 +14%(최대 2배) · 4초 안 먹으면 초당 12%씩 줄어듦
     base: { cd: 2.2, range: 26, area: { r: 34, dmg: 6 }, lunge: { d: 16, t: 0.08 }, need: 3, healCd: 8,   // 회복은 8초에 한 번(후반 처치 폭주 시 무한 회복 방지)
             eliteDmg: 25, cast: 0.3, spray: { r: 22, dmg: 3, slow: 1.5 }, sated: 3, shield: 5, aura: { r: 26, dps: 6 },
             spit: { max: 3, cd: 0.45, dmg: 14, speed: 190, r: 5, life: 0.9, boom: 16 } },   // 뱉기: 삼킨 적(최대 3)을 근처에 적이 없을 때 탄으로 되쏨
@@ -291,31 +302,45 @@ export const SKILLS = {
          "체력 20% 이하 엘리트도 포식(2스택)", "회복 시 3초 '포만감': 이동·공격 속도 증가"],
     branch: { A: { name: "폭식", desc: "회복 요구 2스택 · 포식 쿨타임 감소" },
               B: { name: "특수 소화", desc: "회복 시 5초 방어막 + 방사능 오라 지속 피해" } } },
-  split: { name: "분열", icon: "icoSplit", color: 8, tag: "고기방패·견제",
-    // 누르면 본체가 사라지고 미니 슬라임 n마리로 분열. 적 공격은 미니가 대신 1대씩 맞고 소멸. 시간이 끝나거나 전멸하면 다시 합체
-    // 누르면 분열(쿨 2.5초), 분열 중 다시 누르면 개체 수 2배 — 최대 3번 누적. 분열 중엔 미니마다 장착 스킬을 따로 시전(피해 castMul배, 최대 castCap마리)
-    base: { cd: 2.5, dur: 6, n: [2, 3, 4, 5, 6], max: 16, stack: 3, castMul: 0.45, castCap: 8, ring: 10, speed: 130,
-            shot: { cd: 0.9, speed: 140, dmg: 1, r: 1, life: 0.7, slow: 0.5, slowK: 0.85 },   // 점액탄(4)보다 현저히 약함 · 미약한 둔화
-            boom: { r: 12, dmg: 3 }, king: { hp: 12, r: 10, slam: { r: 26, dmg: 10, cd: 1.5 }, respawn: 8 } },
-    lv: ["미니 2마리로 분열(6초) · 다시 누르면 2배로 분열(최대 3번) · 미니마다 스킬을 따로 시전 · 적 공격을 1대씩 대신 맞는 고기방패", "첫 분열 3마리", "첫 분열 4마리 · 미니가 소멸할 때 작은 폭발",
-         "첫 분열 5마리 · 미니 점액탄 연사 증가", "첫 분열 6마리 · 분열 시간 +3초"],
-    branch: { A: { name: "군단화", desc: "분열 시간 2배 · 미니 점액탄 2회 관통" },
-              B: { name: "변이 융합", desc: "분열 대신 거대 킹 슬라임 동료: 어그로 + 광역 내려찍기" } } },
-  glob: { name: "점액질 폭탄", icon: "icoGlob", color: 9, tag: "광역 폭발·군중 제어",
-    // 기본 쿨타임 = 점액탄(0.6초)의 1.5배
-    base: { cd: 0.9, range: 160, fwd: 60, flight: 0.6, r: 22, dmg: 10, slow: { t: 2, k: 0.7 }, drops: { n: 4, d: 20, r: 7, dmg: 3 },
-            core: 0.4, root: 1, crit: 1.5, fan: 0.35, pull: 140 },
-    lv: ["전방 목표 지점에 묵직한 점액 덩어리를 포물선 투척 · 넓은 범위 폭발", "폭발 범위 +25% · 휘말린 적 2초간 30% 둔화",
-         "착탄 시 사방으로 작은 점액 방울 4개", "폭발 중심부의 적은 1초 '속박'(이동·공격 불가)", "둔화·속박 상태의 적에게 치명타 1.5배"],
-    branch: { A: { name: "집속탄", desc: "한 번에 3발 부채꼴 투척 (탄당 피해 소폭 감소)" },
-              B: { name: "메가톤 점액탄", desc: "거대 투사체 · 범위와 피해 2배 · 폭발 지점으로 강하게 끌어당김 · 쿨타임 소폭 증가" } } },
-  acid: { name: "산성액", icon: "icoAcid", color: 6, tag: "장판·투척",
-    base: { cd: 2.6, range: 120, every: 12, trail: { r: 6.5, life: 1.3, spread: 3 }, bomb: { r: 16, dmg: 8, flight: 0.5 }, pool: { r: 12, life: 3 }, dps: 3.5,   // 흔적: 짧게(2.2→1.3초) 대신 지나간 자리 사방 3방울(반경 5→6.5)
-            vuln: 1.2, drops: { n: 6, r: 30, dmg: 3 } },
-    lv: ["이동 경로에 산성 장판(지속 피해) + 주기적 산성 폭탄 투척", "장판 지속시간·크기 증가", "장판 위 적이 받는 피해 20% 증가",
-         "폭탄 2연속 + 착탄 시 산성 방울 튐", "장판 위에서 죽은 적 자리에 새 장판(연쇄 확장)"],
-    branch: { A: { name: "맹독성 부식", desc: "장판 피해·주기 대폭 증가 + 강한 둔화" },
-              B: { name: "산성 유탄 발사기", desc: "투척 주기 대폭 단축·사거리 증가, 직격 시 큰 폭발" } } },
+  split: { name: "분열", icon: "icoSplit", color: 8, tag: "분열체 소환·물량",
+    // 누르면 분열체(미니) n마리 소환 · 본체는 그대로 · 분열체는 적에게 돌진해 접촉 피해(본체 공격력 atk의 mul배) · 적 공격을 맞으면 소멸
+    base: { cd: 3.5, dur: 7, n: 2, max: 3, atk: 10, mul: 0.3, hitCd: 0.6, speed: 120, ring: 12, born: 0.3,
+            bond: { r: 26, rate: 1.5 }, latch: { dps: 3 }, boom: { r: 14, dmg: 5 }, rush: { at: 6, cd: 3, mul: 2 }, grow: 0.05, growCap: 1,
+            twin: { max: 2, mul: 0.7, hp: 6, dur: 2, boom: { r: 34, dmg: 24 } } },
+    lv: ["분열체 2마리 소환 · 가까운 적에게 돌진해 접촉 피해(본체 공격력 30%)", "분열체가 적을 처치하면 확률로 새 분열체 · 최대 4마리 · 지속시간 증가",
+         "본체가 공격하면 분열체도 같은 대상을 공격 · 피해 40%", "분열체끼리 가까우면 공격 속도 증가 · 적에게 달라붙어 지속 피해 · 사라질 때 작은 폭발"],
+    branch: { A: { name: "무한 증식", desc: "최대 8마리 · 처치 시 확률로 2마리 · 처치할수록 공격력 증가 · 6마리 이상이면 동시 돌진" },
+              B: { name: "완전체 복제", desc: "최대 2마리 · 본체 스킬을 똑같이 복제해 사용 · 공격력·체력 대폭 증가 · 사라질 때 강력한 폭발" } } },
+  glob: { name: "점액 폭탄", icon: "icoGlob", color: 9, tag: "시한 폭발·군중 제어",
+    // 포물선 투척 → 착탄 후 fuse초 뒤 폭발 · 분기 A = 블랙홀 · B = 점액 군락(자폭 슬라임)
+    base: { cd: 1.2, range: 160, fwd: 60, flight: 0.55, fuse: 1.5, r: 24, dmg: 12, slow: { t: 2, k: 0.65 },
+            drops: { n: 4, d: 22, r: 8, dmg: 4 }, pool: { r: 18, life: 5, dps: 4, slow: 0.6 }, seek: { n: 3, speed: 80, life: 2.5, r: 12, dmg: 6 },
+            hole: { r: 56, t: 3, pull: 70, dps: 4, boom: 26, per: 3, cap: 60, br: 52 },
+            blob: { n: 3, max: 8, life: 9, speed: 75, r: 14, dmg: 9, again: 0.35 } },
+    lv: ["착탄 1.5초 뒤 폭발 · 주변 피해 + 둔화", "폭발과 함께 점액 파편 4개가 사방으로 튀어 추가 피해",
+         "폭발 지점에 5초간 점액 웅덩이(이동 속도 40% 감소·지속 피해)", "폭발 지점에서 작은 점액 폭탄 3개가 적을 추적해 폭발"],
+    branch: { A: { name: "점액 블랙홀", desc: "폭발하면 소용돌이가 적을 끌어당기며 지속 피해 · 3초 뒤 흡수한 적 수만큼 강한 대폭발" },
+              B: { name: "점액 군락", desc: "폭발 지점에서 작은 슬라임 3마리 탄생 · 적을 쫓아가 자폭 · 처치 시 확률로 증식(최대 8)" } } },
+  acid: { name: "산성액", icon: "icoAcid", color: 6, tag: "부식·지속 피해·보스 공략",
+    // 산성 = 지속 피해(본체 공격력 atk의 dotMul) + 방어력 감소(받는 피해 증가, 합계 최대 armMax)
+    base: { cd: 1.1, speed: 140, life: 0.9, r: 3, atk: 10, hit: 3, dotMul: 0.4, dur: 3, arm: 0.15, armMax: 0.3,
+            pop: { r: 16, mul: 0.5, gen: 2 }, pool: { r: 13, life: 5, stack: 3 },
+            plague: { pool: 1.8, r: 20, cd: 0.6, boom: { r: 26, dmg: 12 }, chainN: 10, giant: { r: 70, dmg: 30 } },
+            melt: { max: 6, arm: 0.05, dmg: 36, boss: 1.6, keep: 2 } },
+    lv: ["전방으로 산성액 발사 · 적중한 적에게 피해 + 3초 지속 피해(본체 공격력 40%)", "산성에 걸린 적의 방어력 15% 감소 · 지속시간 +2초 · 다시 맞히면 갱신",
+         "산성이 끝나면 작은 폭발 · 주변 적에게 산성 전염(지속 피해의 50%)", "산성액이 바닥에 5초간 고임 · 지대 안 적 지속 피해 + 방어력 감소 · 겹치면 피해 증가"],
+    branch: { A: { name: "부식성 재앙", desc: "산성 지대 대폭 확대 · 주변에 자동 전염 · 산성 걸린 적이 죽으면 산성 폭발 · 10연쇄면 거대 폭발" },
+              B: { name: "절대 용해", desc: "맞힐수록 산성 중첩(방어력 감소 증가, 최대 30%) · 최대 중첩이면 몸을 녹이는 폭발(보스 추가 피해)" } } },
+  slam: { name: "내려찍기", icon: "icoSlam", color: 7, tag: "도약·충격파·마무리",
+    // 웅크림(crouch) → 도약(air, 무적) → 착지 충격파. 착지 지점 = 가까운 적 쪽으로 최대 leap 도트
+    base: { cd: 2.4, crouch: 0.16, air: 0.34, leap: 34, r: 24, dmg: 12,
+            crack: { n: 4, len: 44, w: 6, dmg: 6 }, rocks: { n: 6, r: 7, dmg: 5, d: [18, 40] }, cross: { len: 84, speed: 170, every: 14, delay: 0.12, r: 11, dmg: 7 },
+            doom: { max: 190, speed: 320, dmg: 18, boss: 2, lift: 0.7, quake: { t: 2.5, dps: 5 } },
+            spike: { r: 10, dmg: 55, pin: 2.2, pop: { r: 26, dmg: 22 }, boss: { r: 34, dmg: 44 } } },
+    lv: ["균열 강타: 도약 후 내려찍어 작은 충격파 · 주변 적 피해", "지진의 파동: 충격파 범위 증가 · 균열이 퍼져 경로의 적도 피해",
+         "운석 낙하: 더 높이 도약 · 낙하 피해 증가 · 착지 지점에 바위 파편", "대지의 분노: 십자형 지진파 · 지나간 자리에 추가 폭발"],
+    branch: { A: { name: "종말의 심판", desc: "화면 끝까지 퍼지는 거대 충격파 · 지나간 자리에 지진 지속 · 일반 몬스터는 공중으로 · 보스 추가 피해" },
+              B: { name: "천공의 쐐기", desc: "거대 암석 기둥: 좁은 범위 큰 단일 피해 + 속박 · 속박된 적을 때리면 기둥 폭발 · 보스는 기둥이 부서지며 대폭발" } } },
 };
 
 // ── 판 안 무작위 선택(카드) ── 강화석이 cost[뽑은 횟수]만큼 모이면 카드 3장 중 1장. Unity: CardDef(ScriptableObject) + CardDraft
@@ -387,7 +412,12 @@ export const SPRITES = {
     L: [".18919919999991.", ".18919919999AA1."],
     U: [".18999999999991.", ".18999999999AA1."],
   },
+  // 포식: 커지며 입을 크게 벌린 얼굴(정면) · 내려찍기: 웅크린 몸(납작·눈 질끈). 스킨 색은 atlas에서 교체
+  slimeO: ["................","................","......1111......","....11888811....","...1889999981...","..189199199991..",".18999999999AA1.",".18911111111AA1.",".18912222221AA1.",".19912233221AA1.",".19991111119AA1.","..1999999AAAA1..","...1111111111...","................","................","................"],
+  slimeC: ["................","................","................","................","................","................",".....111111.....","...1188888811...","..188999999981..",".18911991199991.","1899999999999AA1","199999999999AAA1",".1999999999AAA1.","..111111111111..","................","................"],
   mini: ["..1111..", ".188881.", "18999991", "19191991", "199999A1", "19999AA1", ".111111.", "........"],
+  mini1: ["........", "..1111..", ".188881.", "19191991", "199999A1", "1999AAA1", ".111111.", "........"],   // 분열체 이동 프레임(납작하게 디딤)
+  mini2: ["..1111..", ".188881.", ".189991.", "1919191.", "1999991.", ".19AA1..", "..111...", "........"],   // 분열체 이동 프레임(앞으로 쭉 늘어남)
   bug0: ["..2222..",".2C3332.","2C313132","23333332",".233322.","2.2..2.2","........","........"],
   // 신규 적 임시 도트(2 = 그늘, 3 = 몸 → 적 색으로 교체, 1 = 외곽선, C = 크림, D·E = 라일락)
   spit0: ["..2222..", ".233332.", "23C33332", "23111132", "23133132", ".233332.", "..2..2..", ".22..22."],
@@ -452,6 +482,7 @@ export const SPRITES = {
   icoDevour: ["..1111..", ".133331.", "1C1C1C31", "11111131", "11111131", "1C1C1C31", ".133331.", "..1111.."],
   icoSplit:  ["........", ".111....", "18881...", "199911..", "11111881", "...19991", "...19991", "....1111"],
   icoGlob:   ["..1111..", ".188881.", "18899991", "18999991", "1999A9A1", "199AAAA1", ".1AAAA1.", "..1111.."],
+  icoSlam:   ["..1111..", ".177771.", ".177771.", "..1771..", "..1771..", "11177111", "1CC11CC1", ".11..11."],
   icoAcid:   ["...1....", "..161...", "..161...", ".16661..", "1665561.", "1655551.", ".15551..", "..111..."],
   uiArrow: ["..1111..", "..1771..", "..1771..", "1117711.", "17777771", ".177771.", "..1771..", "...11..."],   // 아래를 가리키는 화살표(새 버튼 눌러요)
   // 회전 안내: 폰 세로(10×16) → 가로(16×10)
@@ -485,8 +516,8 @@ export const JUICE = {
   dashStretch: 0.45, landSquash: 0.3, hopH: 2, hopRate: 11, gulp: 9,
   ghostEvery: 2,
   priority: { kill: 3, dash: 2, hit: 1 },                                    // 한 프레임에 몰리면 가장 높은 단계만 연출
-  hitstop:  { on: true, key: "1", name: "히트 스톱", hit: 0.04, dash: 0.08, kill: 0.1, max: 0.12, hitGap: 0.12, killGap: 0.3,   // 간격: 연사·연쇄 처치 때 계속 멈추지 않게
-              noStop: { glob: 1, crit: 1, acid: 1, pool: 1, burn: 1, chain: 1, aura: 1, spit: 1, split: 1, burnboom: 1 } },                    // 광역·지속 피해 처치는 스톱 없음(폭탄 렉 체감 방지)
+  hitstop:  { on: false, key: "1", name: "히트 스톱", hit: 0.04, dash: 0.08, kill: 0.1, max: 0.12, hitGap: 0.12, killGap: 0.3,   // 간격: 연사·연쇄 처치 때 계속 멈추지 않게
+              noStop: { glob: 1, crit: 1, acid: 1, pool: 1, burn: 1, chain: 1, aura: 1, spit: 1, split: 1, burnboom: 1, pop: 1, acidPop: 1, blob: 1, slam: 1 } },                    // 광역·지속 피해 처치는 스톱 없음(폭탄 렉 체감 방지)
   flash:    { on: true, key: "2", name: "흰 번쩍임", dur: 0.06, color: 12, blinks: 2, blinkStep: 0.06, invRing: 13 },
   knockback:{ on: true, key: "3", name: "넉백", dur: 0.1, px: { shot: 4, dash: 12, glob: 6, crit: 6, king: 10, knight: 46, chain: 6, split: 2, devour: 4, spit: 8, default: 4 } },
   sound:    { on: true, key: "4", name: "효과음 피치·합치기", pitch: 0.08, merge: 0.05 },

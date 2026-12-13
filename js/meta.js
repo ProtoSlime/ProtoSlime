@@ -61,7 +61,7 @@ export function rewardText(R) {
 // ── 마나석 ── 스킨 구매 · 기능 해금 · 떠돌이 상인
 export const skinPrice = k => SKINS[k] && SKINS[k].mana;                 // 마나석으로 사는 스킨(과제·명예 스킨은 없음)
 export function buySkin(m, k) { const c = skinPrice(k); if (!c || m.skins.includes(k) || m.mana < c) return false; m.mana -= c; m.skins.push(k); return true; }
-export function buyUnlock(m, id) { const U = MANA.unlocks.find(u => u.id === id); if (!U || m.unlocks.includes(id) || m.mana < U.cost) return false; m.mana -= U.cost; m.unlocks.push(id); return true; }
+export function buyUnlock(m, id) { const U = MANA.unlocks.find(u => u.id === id); if (!U || m.unlocks.includes(id) || m.mana < U.cost) return false; m.mana -= U.cost; m.unlocks.push(id); if (U.skill && !m.skills.includes(U.skill)) m.skills.push(U.skill); return true; }   // 기술 해금형(내려찍기)
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;   // 기기 날짜 기준 하루
 function hashStr(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 // 상점 목록: 아직 없는 상점 치장 중 최대 slots개(같은 날·같은 새로고침 횟수면 같은 목록)

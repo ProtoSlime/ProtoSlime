@@ -1,5 +1,5 @@
 // 렌더 어댑터: core 상태는 읽기만. 카메라·연출(스프링·파티클·흔들림·체력바)은 시각 전용 상태. Unity: Camera + SpriteRenderer + FeelController
-import { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, FOREST, DANGER, META, SKILLS as SK0 } from "./data.js";
+import { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, FOREST, DANGER, META, SKILLS as SK0, SKILLS } from "./data.js";
 const SK = { devour: SK0.devour.base };
 
 const T = CFG.tile, J = JUICE, SP = J.spring;
@@ -339,7 +339,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   const LOBJ = { gate: drawGate, pond: drawPond, hall: drawHall, altar: drawAltar, tree: drawTree, cart: drawCart };
   const HONOR_COL = Object.fromEntries((META.honors || []).map(H => [H.id, H.col]));
   const st = { knights: [], cam: null, face: "", globMarks: [], parts: [], gooT: 0, goo: [], ghosts: [], rings: [], sucks: [], deaths: [], red: 0,
-    oreFx: new Map(), q: sp(), u: sp(), hop: 0, moveT: 0, lastHopSign: 1, ghostN: 0, en: new Map(), vw: 320, vh: 180 };
+    oreFx: new Map(), q: sp(), u: sp(), hop: 0, moveT: 0, lastHopSign: 1, ghostN: 0, en: new Map(), vw: 320, vh: 180, lift: 0 };
   const oreJ = id => { let o = st.oreFx.get(id); if (!o) st.oreFx.set(id, o = { shake: 0, flash: 0, nx: 0 }); return o; };
   const enJ = id => { let o = st.en.get(id); if (!o) st.en.set(id, o = { q: sp(), chip: 1, chipT: 0, shake: 0, flash: 0 }); return o; };
   const burst = (x, y, n, cols, spd, life, grav = 0, up = 0, size = 0) => {
@@ -349,6 +349,81 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     }
     const PM = hooks.lowFx?.() ? 140 : 260; if (st.parts.length > PM) st.parts.splice(0, st.parts.length - PM);   // 파티클 상한(저사양 자동 축소)
   };
+  // ── 스킬 연출(5단계 트리): 바닥 효과 · 적 상태 · 순간 이펙트 ──
+  const lineFx = (x0, y0, x1, y1, c, w = 2, step = 3) => { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, d / step | 0); for (let i = 0; i <= n; i++) px(x0 + (x1 - x0) * i / n - (w >> 1), y0 + (y1 - y0) * i / n - (w >> 1), c, w, w); };
+  function groundFx(s, frame) {
+    for (const k of s.cracks || []) {                                   // 균열: 지그재그 금(2도트) · 사라질 때 깜빡
+      if (k.t < 0.2 && (frame >> 1) % 2) continue;
+      const n = 6, j = (k.x * 3 + k.y) | 0; let lx = k.x, ly = k.y;
+      for (let i = 1; i <= n; i++) { const u = k.len * i / n, w = ((j + i * 7) % 5 - 2) * 1.2, x = k.x + k.ux * u - k.uy * w, y = k.y + k.uy * u + k.ux * w * 0.75; lineFx(lx, ly, x, y, i < 3 ? 1 : 34, 2, 2); lx = x; ly = y; }
+    }
+    if (s.quake) { const q = s.quake; ring(q.x, q.y, q.r, 15, 0.75, 1); if (frame % 3 === 0) { const a = Math.random() * 6.283, d = Math.random() * q.r; burst(q.x + Math.cos(a) * d, q.y + Math.sin(a) * d * 0.75, 2, [15, 14], 30, 0.3, 80, 20, 2); } }
+    if (s.doom) { const w = s.doom; ring(w.x, w.y, w.r, 12, 0.75); ring(w.x, w.y, w.r - 2, 7, 0.75); ring(w.x, w.y, w.r - 4, 15, 0.75, 1); }   // 종말의 심판: 퍼지는 충격파 띠
+    for (const b of s.qbooms || []) if ((frame >> 1) % 2) ring(b.x, b.y, 4, 7, 0.75, 1);
+    for (const b of s.gbombs || []) {                                   // 시한 점액 폭탄: 부풀어 오르며 맥동, 터지기 직전 하얗게 깜빡
+      const k = 1 - b.t / b.fuse, r = 4 + Math.round(k * 3 + Math.sin(k * 30) * 0.8), hot = b.t < 0.35 && (frame >> 1) % 2;
+      disc(b.x + 1, b.y + 2, r, 23, 23, 0.4); disc(b.x, b.y - 1, r, hot ? 12 : 9, 1, 0.8); if (!hot) px(b.x - 2, b.y - r * 0.6 - 1, 8, 2, 2);
+      if (k > 0.3) ring(b.x, b.y, SKILLS.glob.base.r * (0.9 + 0.1 * Math.sin(k * 20)), hot ? 12 : 8, 0.6, 1);
+    }
+    for (const q of s.seeks || []) { disc(q.x, q.y, 3, 9, 1, 0.9); px(q.x - q.vx * 0.06 - 1, q.y - q.vy * 0.06 - 1, 8, 2, 2); }
+    for (const h of s.holes || []) {                                    // 블랙홀: 짙은 중심 + 빨려드는 나선 점
+      const H = SKILLS.glob.base.hole, k = h.t / H.t; disc(h.x, h.y, 6 + (1 - k) * 4, 10, 1, 0.6); disc(h.x, h.y, 3, 1, 1, 0.6);
+      for (let i = 0; i < 14; i++) { const u = ((s.t * 1.3 + i / 14) % 1), a = i * 2.4 - s.t * 7, r = H.r * (1 - u); px(h.x + Math.cos(a) * r - 1, h.y + Math.sin(a) * r * 0.6 - 1, u > 0.7 ? 8 : 9, 2, 2); }
+      glow(h.x, h.y, 14, 9, 0.18);
+    }
+    for (const r of s.rocks || []) { const t = Math.min(1, r.t / r.dur), x = r.sx + (r.tx - r.sx) * t, y = r.sy + (r.ty - r.sy) * t, h = 22 * 4 * t * (1 - t); px(x - 1, y, 34, 3, 1); px(x - 2, y - h - 2, 1, 4, 4); px(x - 1, y - h - 1, 15, 2, 2); }
+  }
+  function pillar(k, s) {                                               // 천공의 쐐기: 땅에서 솟은 암석 기둥(솟아오름 0.12초)
+    const K = SKILLS.slam.base.spike, up = Math.min(1, (K.pin - k.t) / 0.12), h = Math.round(24 * up), x = Math.round(k.e.x || k.x), y = Math.round(k.e.y || k.y) + 3;
+    disc(x + 1, y + 1, 6, 34, 34, 0.4);
+    px(x - 4, y - h, 1, 9, h); px(x - 3, y - h + 1, 15, 7, h - 1); px(x - 3, y - h + 1, 14, 2, h - 2); px(x + 2, y - h + 3, 34, 1, h - 3);
+    px(x - 2, y - h - 2, 1, 5, 2); px(x - 1, y - h - 3, 1, 3, 1); px(x - 1, y - h - 2, 14, 3, 2);
+    if (k.t < 0.4 && (frameN >> 1) % 2) px(x - 3, y - h + 1, 12, 7, 2);
+  }
+  let frameN = 0;
+  function enStatus(e, K, lift, frame) {
+    frameN = frame;
+    if (e.evo > 0 && !e.evolved) { const P = (GOO.colors[e.evoCol] || GOO.colors.red).pal, warn = e.evo >= CFG.evo.warn;   // 진화 게이지(점) · 직전엔 깜빡이는 고리
+      for (let i = 0; i < CFG.evo.need; i++) px(e.x - CFG.evo.need + i * 2, e.y + 4, i < e.evo ? P[0] : 1, 2, 1);
+      if (warn && (frame >> 2) % 2) ring(e.x, e.y - 3 - lift, R0 + 4, P[0], 0.8, 1); }
+    if (e.evolved) { const P = (GOO.colors[e.col] || GOO.colors.red).pal, cy = e.y - R0 * 2 - 4 - lift; px(e.x - 4, cy, 1, 9, 3); px(e.x - 3, cy + 1, P[0], 7, 1); px(e.x - 4, cy - 2, 1, 2, 2); px(e.x - 1, cy - 3, 1, 3, 3); px(e.x + 3, cy - 2, 1, 2, 2); px(e.x, cy - 2, P[0], 1, 2);   // 진화 엘리트 = 색 왕관
+      if ((frame + e.id) % 12 === 0) burst(e.x + rnd(-R0, R0), e.y - lift, 1, [P[0], 12], 15, 0.4, -30); }
+    const top = e.y - (K.r * (K.scale || 1)) * 2 - lift, R0 = K.r * (K.scale || 1);
+    if (e.goopT > 0 || e.inf) { const dy = (frame + e.id * 7) % 24; px(e.x - R0 + 1, e.y - R0 - lift, 9, 3, 2); if (dy < 16) px(e.x + R0 - 3, e.y - R0 + 2 + (dy >> 2) - lift, e.inf ? 8 : 9, 2, 2); }   // 점액이 묻어 흘러내림
+    if (e.inf && (frame + e.id) % 10 === 0) burst(e.x + rnd(-R0, R0), e.y - lift, 1, [8, 9], 15, 0.4, 120);
+    if (e.fuseT > 0 && e.fuseT < 1.2 && (frame >> 2) % 2) ring(e.x, e.y - 2 - lift, R0 + 3, e.fuseT < 0.5 ? 12 : 8, 0.8, 1);   // 곧 터짐
+    if (e.cond > 0) for (let i = 0; i < e.cond; i++) px(e.x - 5 + i * 2, top - 3, 9, 1, 2);
+    if (e.encT > 0) { const k = e.encT / SKILLS.shot.base.cond.hold, r = Math.round((R0 + 6) * (0.55 + 0.45 * k)); disc(e.x, e.y - 3 - lift, r, 9, 10, 0.95, true); px(e.x - r * 0.5, e.y - 3 - r * 0.6 - lift, 12, 2, 2); }   // 점액 구체에 갇힘 → 압축
+    if (e.acidT > 0) { if ((frame + e.id * 3) % 14 < 3) px(e.x + rnd(-R0, R0) - 1, e.y - R0 - lift, 6, 2, 2); if (e.melt) for (let i = 0; i < e.melt; i++) px(e.x - 6 + i * 2, top - 6, 6, 1, 2); }
+  }
+  function fxEvent(e, s) {
+    const p = s.p, r = e.r || 12, ring2 = (c1, c2) => st.rings.push({ x: e.x, y: e.y, r: 3, max: r, life: 0.28, c: c1 }, { x: e.x, y: e.y, r: 2, max: r * 0.6, life: 0.34, c: c2 });
+    switch (e.k) {
+      case "goopHit": burst(e.x, e.y, 7, [8, 9, 10], 70, 0.35, 140, 20, 2); st.rings.push({ x: e.x, y: e.y, r: 2, max: 8, life: 0.18, c: 8 }); break;
+      case "pop": case "blobPop": ring2(8, 12); burst(e.x, e.y, 12, [8, 9, 10, 12], 100, 0.4, 140, 20, 2); break;
+      case "infBoom": ring2(9, 8); burst(e.x, e.y, 18, [8, 9, 10], 120, 0.5, 160, 30, 2); break;
+      case "giantGoo": case "holeBoom": ring2(9, 12); st.rings.push({ x: e.x, y: e.y, r: 6, max: r * 1.2, life: 0.5, c: 8 }); burst(e.x, e.y, 40, [8, 9, 10, 12], 180, 0.7, 160, 40, 2); break;
+      case "giantAcid": ring2(6, 12); st.rings.push({ x: e.x, y: e.y, r: 6, max: r * 1.2, life: 0.5, c: 5 }); burst(e.x, e.y, 40, [6, 5, 10, 12], 180, 0.7, 160, 40, 2); break;
+      case "goopFly": case "acidSpread": { const c0 = e.k === "goopFly" ? 9 : 6; for (let i = 1; i <= 4; i++) burst(e.sx + (e.x - e.sx) * i / 4, e.sy + (e.y - e.sy) * i / 4 - Math.sin(i / 4 * Math.PI) * 8, 1, [c0], 10, 0.25); break; }
+      case "infect": burst(e.x, e.y - 3, 4, [8, 9], 30, 0.4, -20); break;
+      case "encase": st.rings.push({ x: e.x, y: e.y - 3, r: 14, max: 3, life: 0.25, c: 9 }); burst(e.x, e.y, 8, [8, 9, 12], 60, 0.3); break;
+      case "condBoom": st.rings.push({ x: e.x, y: e.y - 3, r: r, max: 2, life: 0.2, c: 9 }); ring2(12, 9); burst(e.x, e.y, 24, [8, 9, 10, 12], 150, 0.5, 120, 20, 2); break;
+      case "acidSplat": burst(e.x, e.y, 6, [6, 10, 12], 60, 0.3, 120, 10, 2); break;
+      case "acidPop": ring2(6, 12); burst(e.x, e.y, 12, [6, 5, 10], 100, 0.4, 140, 20, 2); break;
+      case "melt": ring2(6, 5); st.rings.push({ x: e.x, y: e.y, r: 2, max: 26, life: 0.45, c: 12 }); burst(e.x, e.y, 26, [6, 5, 10, 12], 140, 0.6, 160, 30, 2); break;
+      case "crouch": st.q.x = 0.45; st.q.v = 0; burst(p.x, p.y + 3, 4, [13, 12], 25, 0.25); break;
+      case "leap": st.u.x = -0.3; burst(p.x, p.y + 3, 8, [13, 12, 15], 60, 0.3, 80, 10); st.rings.push({ x: p.x, y: p.y + 3, r: 3, max: 12, life: 0.2, c: 13 }); break;
+      case "rock": burst(e.x, e.y, 6, [15, 14, 1], 70, 0.35, 160, 20, 2); break;
+      case "qboom": st.rings.push({ x: e.x, y: e.y, r: 2, max: 11, life: 0.22, c: 7 }); burst(e.x, e.y, 6, [7, 3, 12], 70, 0.3, 120, 20, 2); break;
+      case "doom": burst(e.x, e.y, 36, [15, 14, 13, 12, 1], 220, 0.7, 200, 60, 2); st.red = 0; break;
+      case "pillar": burst(e.x, e.y, 14, [15, 14, 13, 1], 110, 0.45, 160, 40, 2); break;
+      case "pillarPop": case "pillarBreak": ring2(12, 15); burst(e.x, e.y - 6, 26, [15, 14, 1, 12], 170, 0.6, 200, 50, 2); break;
+      case "rush": st.rings.push({ x: p.x, y: p.y, r: 4, max: 30, life: 0.3, c: 8 }); break;
+      case "miniHit": burst(e.x, e.y, 3, [8, 12], 40, 0.2); break;
+      case "miniHurt": burst(e.x, e.y, 3, [3, 12], 30, 0.2); break;
+      case "blobBorn": burst(e.x, e.y, 5, [8, 9], 40, 0.3, 80, 10); break;
+    }
+  }
   const kickDir = (dx, dy, amt) => { st.q.x = amt * (Math.abs(dx) - Math.abs(dy)); st.q.v = 0; };
 
   function onEvent(e, s) {
@@ -381,7 +456,13 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       case "shoot": st.q.x = -0.15 * (Math.abs(e.dx) - Math.abs(e.dy)); st.q.v = 0; burst(p.x + e.dx * 7, p.y + e.dy * 7, 2, [8, 9], 30, 0.15); break;
       case "boom": st.rings.push({ x: e.x, y: e.y, r: 2, max: 12, life: 0.2, c: 8 }); burst(e.x, e.y, 6, [9, 8], 50, 0.25); break;
       case "bombLand": st.rings.push({ x: e.x, y: e.y, r: 3, max: e.big ? 22 : 16, life: 0.25, c: 6 }); burst(e.x, e.y, 10, [6, 5, 12], 70, 0.35, 120, 20); break;
-      case "slam": st.rings.push({ x: e.x, y: e.y, r: 4, max: 26, life: 0.3, c: 12 }); burst(e.x, e.y + 6, 12, [13, 14], 80, 0.35); break;
+      case "slam": if (e.r) { st.q.x = 0.5; st.q.v = 0; st.rings.push({ x: e.x, y: e.y + 2, r: 4, max: e.r, life: 0.3, c: 12 }, { x: e.x, y: e.y + 2, r: 3, max: e.r * 0.7, life: 0.35, c: 15 }); burst(e.x, e.y + 4, e.big ? 22 : 14, [15, 14, 13, 1], 110, 0.45, 160, 30, 2); break; }
+        st.rings.push({ x: e.x, y: e.y, r: 4, max: 26, life: 0.3, c: 12 }); burst(e.x, e.y + 6, 12, [13, 14], 80, 0.35); break;
+      case "fx": fxEvent(e, s); break;
+      case "evoSip": { const P = (GOO.colors[e.col] || GOO.colors.red).pal; burst(e.x, e.y, 6, P, 40, 0.35, -40); st.rings.push({ x: e.x, y: e.y + 2, r: 6, max: 1, life: 0.2, c: P[0] }); break; }
+      case "evolve": { const P = (GOO.colors[e.col] || GOO.colors.red).pal; st.rings.push({ x: e.x, y: e.y, r: 4, max: 34, life: 0.5, c: P[0] }, { x: e.x, y: e.y, r: 2, max: 22, life: 0.4, c: 12 }); burst(e.x, e.y, 26, [...P, 12], 130, 0.6, 60, 20, 2); break; }
+      case "grow": st.u.v += 10; st.rings.push({ x: p.x, y: p.y, r: 6 * e.size, max: 12 * e.size, life: 0.25, c: 8 }); break;
+      case "evoStop": st.rings.push({ x: e.x, y: e.y, r: 3, max: 18, life: 0.3, c: 7 }); break;
       case "miniSpawn": burst(e.x, e.y, 6, SKINS.base.idx.slice(0, 2), 40, 0.3); st.u.x = -0.2; break;
       case "miniDie": burst(e.x, e.y, 8, [...SKINS.base.idx.slice(0, 2), 12], 60, 0.35, 100, 20); break;
       case "hurt": burst(p.x, p.y, 12, [3, 2, 8], 85, 0.45, 120, 20); st.red = 0.22; st.q.x = rnd(-0.4, 0.4); st.u.x = -0.25; break;
@@ -435,6 +516,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       if (sg !== st.lastHopSign) { st.lastHopSign = sg; st.q.x = Math.max(st.q.x, J.landSquash * 0.5);
         st.goo.push({ x: p.x + rnd(-2, 2), y: p.y + 3, life: 2.5, c: (SKINS[s.skin] || SKINS.base).idx[Math.random() < 0.5 ? 1 : 0] }); hooks.step?.(); }
     } else st.hop = Math.max(0, st.hop - dt * 20);
+    { const SL = p.slam; st.lift = SL && SL.ph === 1 ? Math.sin((1 - Math.max(0, SL.t) / SL.air) * Math.PI) * 72 * SL.air : 0; }   // 내려찍기 도약 높이
     if (dashing && (st.ghostN++ % J.ghostEvery === 0)) st.ghosts.push({ x: p.x, y: p.y, life: 0.16, sx: 1 + st.q.x, sy: 1 - st.q.x });
     for (const g of st.ghosts) g.life -= dt; st.ghosts = st.ghosts.filter(g => g.life > 0);
     if (s.goo && (st.gooT -= dt) <= 0) {                               // 흡수한 색이 몸에서 뚝뚝(슬라임은 먹은 걸 닮는다)
@@ -492,13 +574,19 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     }
     for (const m of st.globMarks) if (m.life > 1.5 || (frame >> 2) % 2) disc(m.x, m.y + 1, m.r, 9, 10, 0.5, m.life < 3);   // 폭탄 자국
     for (const g of st.goo) if (g.life > 0.4 || (frame >> 1) % 2) px(g.x - 1, g.y, g.c, 2, 1);
-    for (const q of s.pools) {                                                                          // 산성액: 걸쭉하게 묻은 덩어리(단색·짙은 테두리·빛) · 끝날 때 줄어듦
+    for (const q of s.pools) if (q.kind === "goo") {                                                   // 점액 웅덩이: 초록 · 거품
+      const k = Math.min(1, q.life / 0.45), r = Math.max(2, Math.round(q.r * (0.6 + 0.4 * k))), sd = ((q.x * 5 + q.y * 11) | 0) & 3;
+      disc(q.x, q.y + 1, r, 10, 10, 0.5); disc(q.x, q.y, r - 1, 9, 10, 0.5); if (r > 5) disc(q.x - 2, q.y - 1, Math.round(r * 0.45), 8, 8, 0.5);
+      if ((frame + sd * 9) % 36 < 6 && r > 4) px(q.x + (sd & 1 ? 2 : -3), q.y - 1, 12, 2, 1);
+    }
+    for (const q of s.pools) if (q.kind !== "goo") {                                                   // 산성액: 걸쭉하게 묻은 덩어리(단색·짙은 테두리·빛) · 끝날 때 줄어듦
       const k = Math.min(1, q.life / 0.45), r = Math.max(2, Math.round(q.r * (0.55 + 0.45 * k))), sd = ((q.x * 7 + q.y * 13) | 0) & 3;
       disc(q.x, q.y, r, 23, 23, 0.5); disc(q.x + (sd & 1 ? 2 : -2), q.y + 1, Math.max(2, r - 2), 23, 23, 0.5);
       disc(q.x, q.y - 1, r - 1, 8, 22, 0.45); if (r > 3) disc(q.x + (sd & 2 ? 2 : -2), q.y, r - 3, 8, 8, 0.45);
       if (r > 3) px(q.x - (r >> 1), q.y - 2, 12, 2, 1);
     }
 
+    groundFx(s, frame);
     // 그림자 (+1,+1)
     // 그림자: 발바닥 바로 아래 중심(+1,+1). 슬라임은 뛰어올라도 그림자는 바닥에 남고 작아짐
     for (const e of s.en) { const c = SHADOW_OF[e.col] || 34; ENEMIES[e.kind].r >= 5 ? disc(e.x + 1, e.y + 4, 6, c, c, 0.25) : disc(e.x + 1, e.y + 2, 3, c, c, 0.34); }   // 그림자 = 적 색의 어두운 색
@@ -510,10 +598,11 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     dangerZones(s);
     for (const g of s.drops) disc(g.x + 1, g.y + 3, 3, 34, 34, 0.34);
     for (const it of s.items) disc(it.x + 1, it.y + 2, 3, 37, 37, 0.34);
-    const sw = Math.max(0.55, 1 - st.hop * 0.15) * (1 + st.q.x * 0.6) * p.size;
+    const sw = Math.max(0.55, 1 - st.hop * 0.15) * (1 + st.q.x * 0.6) * p.size * Math.max(0.45, 1 - st.lift / 44);   // 도약 중엔 그림자가 작아짐
     const PSH = (SKINS[s.skin] || SKINS.base).idx[2];                    // 슬라임 그림자 = 스킨의 가장 어두운 색
     if (s.splitT <= 0) disc(p.x + 1, p.y + 3, Math.max(3, Math.round(6 * sw)), PSH, PSH, 0.25);
-    for (const m of s.minis) disc(m.x + 1, m.y + 2, 3, PSH, PSH, 0.34);
+    for (const m of s.minis) disc(m.x + 1, m.y + 2, m.twin ? 5 : 3, PSH, PSH, 0.34);
+    for (const m of s.blobs || []) disc(m.x + 1, m.y + 2, 3, 23, 23, 0.34);
 
     // 회복 하트 (둥실 + 반짝)
     for (const it of s.items) {
@@ -558,11 +647,13 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       if (e.st === "enter") { const k = Math.max(0, e.tm) / K.enter; lift = Math.round(k * k * 140); }
       else if (e.air && e.st === "tele") { const P = K[e.pat], k = 1 - Math.max(0, e.tm) / P.tele; lift = Math.round(Math.sin(k * Math.PI) * 40); }
       else if (e.st === "jump") { const k = 1 - Math.max(0, e.tm) / K.hop.air; lift = Math.round(Math.sin(k * Math.PI) * 24); }
-      const swell = K.bomb && e.st === "tele" ? 1 + (1 - Math.max(0, e.tm) / K.bomb.tele) * 0.5 : 1;   // 폭탄버섯: 부풀어 오름
+      if (e.airT > 0) lift = Math.max(lift, Math.round(Math.sin((1 - e.airT / (e.airMax || 0.7)) * Math.PI) * 18));   // 종말의 심판: 공중으로 떠오름
+      const swell = (K.bomb && e.st === "tele" ? 1 + (1 - Math.max(0, e.tm) / K.bomb.tele) * 0.5 : 1) * (e.inf ? 1.12 + 0.05 * Math.sin(s.t * 9 + e.id) : 1);   // 폭탄버섯·감염: 부풀어 오름
       if (K.tier === "boss") disc(e.x, e.y + 3, Math.round(K.r * (lift ? Math.max(0.4, 1 - lift / 160) : 1)), 11, 11, 0.45, true);
       squish(id, e.x + jx, e.y + (beetle ? 4 : 2) + bob - lift, (1 + q) * z * swell, (1 - q) * z * swell, -Math.round(r0.w / 2), -(r0.h - 2));
       if (e.minion) { const cx = e.x, cy = e.y - r0.h + (beetle ? 2 : 0) - lift - 1; px(cx - 3, cy - 1, 1, 7, 3); px(cx - 2, cy - 2, 14, 5, 2); px(cx - 3, cy - 3, 14, 1, 1); px(cx, cy - 3, 14, 1, 1); px(cx + 3, cy - 3, 14, 1, 1); px(cx - 3, cy - 4, 1, 1, 1); px(cx, cy - 4, 1, 1, 1); px(cx + 3, cy - 4, 1, 1, 1); px(cx - 1, cy - 1, 12, 1, 1); }   // 보스 소환 정예 = 보라 왕관
       if (e.slowT > 0 && (frame >> 3) % 2) px(e.x - 1, e.y - ENEMIES[e.kind].r - 2, 5, 2, 1);
+      enStatus(e, K, lift, frame);
       if (e.burnT > 0 && (frame + e.id) % 6 === 0) burst(e.x + rnd(-3, 3), e.y - 2, 1, [3, 7], 6, 0.3, -50);       // 화상 불씨
       if (e.rootT > 0) {                                                       // 속박: 점액 고치(줄무늬 = 반투명)
         const r = ENEMIES[e.kind].r + 2; disc(e.x, e.y, r, 8, 9, 0.9, true); px(e.x - r + 2, e.y - r + 2, 12);
@@ -571,7 +662,15 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     }
     // 미니 / 킹 슬라임
     const ending = s.splitT > 0 && s.splitT < 1 && (frame >> 2) % 2;
-    for (const m of s.minis) { const h = Math.abs(Math.sin(s.t * 10 + m.hop)); squish(ending ? "miniW" : "mini", m.x, m.y + 2 - h * 1.5, 1 + (1 - h) * 0.15, 1 - (1 - h) * 0.15, -4, -6); }
+    const skM = s.skin && R["slime@" + s.skin] ? "@" + s.skin : "";
+    for (const m of s.minis) { const h = Math.abs(Math.sin(s.t * 10 + m.hop)), born = Math.max(0, m.born || 0) / 0.3, gone = m.t < 1 && (frame >> 2) % 2;
+      if (m.twin) { squish(gone ? "slimeW" : "slime" + skM, m.x, m.y + 3 - h * 2, 0.75 * (1 + (1 - h) * 0.12), 0.75 * (1 - (1 - h) * 0.12), -8, -13); px(m.x - 2, m.y - 12, 13, 4, 1); continue; }   // 완전체 분신: 본체 축소판 + 라일락 띠
+      const mv = Math.hypot(m.x - (m.px ?? m.x), m.y - (m.py ?? m.y)) > 0.15; m.px = m.x; m.py = m.y; m.wt = (m.wt || 0) + (mv ? dt || 0.016 : 0);
+      const fr = mv ? ["mini", "mini1", "mini", "mini2"][Math.floor(m.wt * 12) % 4] : "mini";   // 분열체 이동 애니메이션(디딤·늘어남)
+      const mid = ending || gone ? fr + "W" : R[`${fr}@${s.skin}`] ? `${fr}@${s.skin}` : fr + "@base";
+      squish(mid, m.x, m.y + 2 - (mv ? 0 : h * 1.5) - born * 6, (1 + (mv ? 0 : (1 - h) * 0.15)) * (1 - born * 0.5), (1 - (mv ? 0 : (1 - h) * 0.15)) * (1 - born * 0.5), -4, -6); }
+    for (const m of s.blobs || []) { const h = Math.abs(Math.sin(m.hop)), w = m.life < 1 && (frame >> 2) % 2; squish(w ? "miniW" : "blob", m.x, m.y + 2 - h * 2, 1 + (1 - h) * 0.2, 1 - (1 - h) * 0.2, -4, -6); }   // 점액 군락 슬라임
+    for (const k of s.pillars || []) pillar(k, s);
     if (s.king) {
       const k = s.king; squish("shadow16", k.x + 1, k.y + 5, 2, 1.5, -6, -1);
       squish("slime", k.x, k.y + 6 - Math.abs(Math.sin(s.t * 5)) * 2, 2, 2 - Math.max(0, (s.king.slamCd - 1.3)) * 2, -8, -13);
@@ -592,9 +691,14 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       const sx = (1 + st.q.x) * (1 + st.u.x) * p.size, sy = (1 - st.q.x) * (1 + st.u.x * 0.6) * p.size;
       const f = Math.abs(p.fy) > Math.abs(p.fx) * 1.2 ? (p.fy < 0 ? "U" : "") : p.fx > 0 ? "R" : "L";   // 바라보는 방향
       if (f !== st.face) { st.face = f; st.q.x = -0.2; st.q.v = 0; }                                      // 몸 돌릴 때 살짝 출렁
-      const sk = s.skin && R["slime" + f + "@" + s.skin] ? "@" + s.skin : "";
-      squish("slime" + f + sk, p.x, p.y + 3 - st.hop, sx, sy, -8, -13);
-      { const top = Math.round(p.y + 3 - st.hop - 10 * sy * (p.size || 1));                                   // 머리 위 치장(정수 좌표·확대 없음 = 픽셀 원칙)
+      const sk = s.skin && R["slime" + f + "@" + s.skin] ? "@" + s.skin : "", sk2 = s.skin && R["slimeO@" + s.skin] ? "@" + s.skin : "";
+      const SL = p.slam, mo = p.castT > 0 && s.slots.includes("devour");
+      let bid = "slime" + f + sk, bx = sx, by = sy, yy = p.y + 3 - st.hop, oy2 = -13;
+      if (SL && SL.ph === 0) { bid = "slimeC" + sk2; const k = 1 - Math.max(0, SL.t) / 0.16; bx = sx * (1 + 0.1 * k); by = sy * (1 - 0.08 * k); oy2 = -14; }   // 내려찍기: 웅크림
+      else if (SL) { const k = 1 - Math.max(0, SL.t) / SL.air, e2 = k < 0.5 ? 0.2 * (1 - k * 2) : 0.24 * (k * 2 - 1); yy -= st.lift; bx = sx * (1 - e2); by = sy * (1 + e2); }   // 도약: 오를 때·떨어질 때 길쭉
+      else if (mo) { bid = "slimeO" + sk2; const k = Math.min(1, p.castT / 0.3), g = 1 + 0.35 * Math.min(1, k * 1.6) / (p.size || 1); bx = sx * g; by = sy * g; }   // 포식: 커지며 입을 크게 벌림
+      squish(bid, p.x, yy, bx, by, -8, oy2);
+      { const top = Math.round(yy - 10 * by * (p.size || 1));                                   // 머리 위 치장(정수 좌표·확대 없음 = 픽셀 원칙)
         if (s.hat && R["hat_" + s.hat]) { const r = R["hat_" + s.hat]; spr("hat_" + s.hat, p.x - (r.w >> 1), top - (r.h - 2)); } else if (SKINS[s.skin]?.gear === "helm") spr("helm", p.x - 4, top - 5); }   // 고른 모자가 있으면 모자(용사 투구보다 우선)
       if (p.inv > 0 && !jv.blinking() && s.mode === "play" && (frame >> 2) % 2) ring(p.x, p.y - 2, 10, JUICE.flash.invRing, 0.85, true);   // 남은 무적 시간 표시
     }
@@ -620,6 +724,11 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     for (const b of s.shots) {
       const l = Math.hypot(b.vx, b.vy) || 1, tx = b.vx / l, ty = b.vy / l;
       if (b.spit) { const [f, r] = (GOO.colors[b.spit] || GOO.colors.red).pal; disc(b.x, b.y, b.r, f, 1, 1); px(b.x - 2, b.y - 2, 12, 2, 1); px(b.x - tx * 7, b.y - ty * 7, f, 2, 2); px(b.x - tx * 10, b.y - ty * 10, r); continue; }   // 뱉은 적
+      if (b.goo) {                                                         // 점액탄: 출렁이는 초록 덩어리 + 떨어지는 방울 꼬리
+        const w = 1 + Math.round(Math.sin(b.life * 40)) * 0.15; px(b.x - tx * 9 - 1, b.y - ty * 9, 10, 2, 2); px(b.x - tx * 6 - 1, b.y - ty * 6 - 1, 9, 2, 2);
+        disc(b.x, b.y, 3 * w, 9, 1, 1 / w); px(b.x - 2, b.y - 2, 8, 2, 2); px(b.x - 2, b.y - 2, 12, 2, 1); continue; }
+      if (b.acid) {                                                        // 산성액: 청록 방울 + 거품 꼬리
+        px(b.x - tx * 8 - 1, b.y - ty * 8, 10, 2, 2); px(b.x - tx * 5 - 1, b.y - ty * 5 - 1, 5, 2, 2); disc(b.x, b.y, 3, 6, 1, 1); px(b.x - 2, b.y - 2, 12, 2, 1); continue; }
       if (b.r >= 5) { disc(b.x, b.y, b.r, 9, 1, 1); px(b.x - 2, b.y - 2, 8, 2, 2); continue; }
       px(b.x - tx * 4, b.y - ty * 4, 10); px(b.x - tx * 2 - 1, b.y - ty * 2 - 1, 9, 2, 2);
       const z = b.r <= 1 ? 2 : 3; px(b.x - 1, b.y - 1, 1, z + 1, z + 1); px(b.x - 1, b.y - 1, 9, z, z); px(b.x - 1, b.y - 1, 8);

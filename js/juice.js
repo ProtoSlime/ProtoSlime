@@ -34,6 +34,8 @@ export function createJuice(fx) {
       else if (e.type === "dead") shake(J.shake.dead);
       else if (e.type === "bossLand") shake(J.shake.boss);
       else if (e.type === "bossSlam") shake(J.shake.bossSlam);
+      else if (e.type === "fx" && e.big) { shake(J.shake.big); if (e.k === "doom" || e.k === "giantGoo" || e.k === "giantAcid") stop(0.06); }   // 스킬 대폭발
+      else if (e.type === "slam") { shake(e.big ? J.shake.big : [2, 0.12]); stop(e.big ? 0.05 : 0.03); }   // 내려찍기 착지: 묵직한 멈춤
       else if (BIG[e.type] && (e.type !== "globLand" || e.mega)) shake(J.shake.big);
     }
     if (!top) return;
@@ -85,4 +87,4 @@ export function createJuice(fx) {
   return { handle, update, timeStep, view, toggleKey, reset, setUserShake, get frozen() { return st.stop > 0; } };
 }
 const TICK = { pool: 1, aura: 1, burn: 1 };                         // 지속 피해: 번쩍임·스톱 없음, 작은 숫자
-const BIG = { globLand: 1, slam: 1, bombLand: 0 };
+const BIG = { globLand: 1, bombLand: 0 };

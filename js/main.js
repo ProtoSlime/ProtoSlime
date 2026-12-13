@@ -2,7 +2,7 @@
 import { CFG, SKILLS, SLOT_N, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS, HATS, UPDATE, SHOP, MANA, PALETTE as PAL } from "./data.js";
 import { loadMeta, mods, settle, buyPerk, skillBoss, skillOpen, skinOpen, perkLv, perkCost, rewardText, hasHonor, skinPrice, buySkin, buyUnlock, shopToday, refreshShop, buyHat, dayKey, unlockAll } from "./meta.js";
 import { buildAtlas } from "./atlas.js";
-import { createGame, step, equip, unequip, upgrade, upgradeCost, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, lobbyRoom } from "./core.js";
+import { createGame, step, equip, unequip, upgrade, upgradeCost, skillMax, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, lobbyRoom } from "./core.js";
 import { createRenderer } from "./render.js";
 import { createInput } from "./input.js";
 import { installPixelUI, blobURL } from "./pixelui.js";
@@ -192,7 +192,7 @@ function start() {
   if (!meta.skills.includes(startSkill)) startSkill = "dash";
   s = createGame(++seed, { spawnR: Math.hypot(VW, VH) / 2 + 30, preset: [startSkill, null, null], freeStones: dev, diff, skin, hat: hatOn(), knight: hasHonor(meta, "knight"), unlocked: [startSkill], owned: [...meta.skills], mods: mods(meta), features: feats(), unlocks: [...meta.unlocks] });
   document.body.classList.toggle("nogoo", !s.feat.goo);
-  setTimeout(() => banner(STAGES[0].name, "보스를 잡으면 새 기술!"), 500); acc = 0; selSlot = 0; settled = null;
+  setTimeout(() => banner(STAGES[0].name, "보스 처치 시 기술 해금"), 500); acc = 0; selSlot = 0; settled = null;
   juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); unlockMsg = ""; holdCard = 0;          // 스킬 창은 미리 만들어 둠
   warmPopups();
 }
@@ -225,17 +225,17 @@ jelly($("contBtn"), () => setTimeout(resumeRun, 120));
 screen("ProtoSlime", ov.querySelector("p").textContent, "시작");
 
 // ---- HUD ----
-function buildHearts() { const H = $("hearts"); H._key = -1; H.innerHTML = Array.from({ length: s.p.max }, (_, i) => `<i class="h${i < s.p.hp ? "" : " empty"}"><b></b><b></b></i>`).join("") + `<i class="h tmp" hidden><b></b><b></b></i>`; H._max = s.p.max; }
+function buildHearts() { const H = $("hearts"); H._key = -1; H.innerHTML = Array.from({ length: s.p.max }, (_, i) => `<i class="h${i < s.p.hp ? "" : " empty"}"><b></b><b></b></i>`).join("") + Array.from({ length: CFG.items.tmpMax }, () => `<i class="h tmp" hidden><b></b><b></b></i>`).join(""); H._max = s.p.max; }   // 임시 하트 칸 최대 3
 // 하트 HUD = 매 프레임 상태와 맞춤(한 번에 2칸 깎임·최대 체력 증가·회복을 이벤트 하나에 의존하지 않음 → '있고 없고 없고' 문제 해결)
 function syncHearts() {
-  const H = $("hearts"), p = s.p, key = p.hp * 1000 + p.max * 10 + (p.tmp > 0 ? (p.tmpT <= 5 ? 2 : 1) : 0); if (H._key === key && H._max === p.max) return; H._key = key;   // 바뀔 때만
+  const H = $("hearts"), p = s.p, key = p.hp * 1000 + p.max * 10 + (p.tmp > 0 ? (p.tmpT <= 5 ? 2 : 1) + (p.tmp | 0) * 100000 : 0); if (H._key === key && H._max === p.max) return; H._key = key;   // 바뀔 때만
   if (H._max !== p.max) buildHearts();
   const L = H.children;
   for (let i = 0; i < p.max; i++) { const h = L[i], full = i < p.hp, shown = !h.classList.contains("empty") && !h.classList.contains("break");
     if (full && !shown) heartHeal(i); else if (!full && shown) heartBreak(i); }
-  const T = L[p.max]; if (!T) return; const on = p.tmp > 0;
-  if (T.hidden === on) { T.hidden = !on; if (on) { T.classList.remove("heal"); void T.offsetWidth; T.classList.add("heal"); } }
-  T.classList.toggle("blink", on && p.tmpT <= 5);
+  for (let k = 0; k < CFG.items.tmpMax; k++) { const T = L[p.max + k]; if (!T) break; const on = (p.tmp | 0) > k;
+    if (T.hidden === on) { T.hidden = !on; if (on) { T.classList.remove("heal"); void T.offsetWidth; T.classList.add("heal"); } }
+    T.classList.toggle("blink", on && p.tmpT <= 5); }
 }
 function heartBreak(i) {
   const h = $("hearts").children[i]; if (!h || h.classList.contains("break")) return;
@@ -245,10 +245,9 @@ function heartBreak(i) {
 }
 function heartHeal(i) { const h = $("hearts").children[i]; if (!h) return; h.classList.remove("empty", "break"); void h.offsetWidth; h.classList.add("heal"); }
 const bump = el => { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); };
-const BASECD = { dash: [0.8, 1, 1], shot: [0.7, 0.3, 2], devour: [1, 0.6, 1], split: [1, 1, 1], glob: [1, 1, 1.2], acid: [1, 1, 0.4] };   // 표시용 쿨타임 근사
+const BASECD = { dash: [0.8, 1, 1], devour: [1, 0.6, 1] };   // 표시용 쿨타임 근사(나머지 스킬은 쿨타임 고정)
 const skillCd = id => {
-  if (id === "split") { const B = SKILLS.split.base, l = s.lv.split; return B.cd + B.dur * (s.branch.split === "A" ? 2 : 1) + (l >= 4 ? 3 : 0); }
-  const m = BASECD[id], l = s.lv[id], br = s.branch[id]; return SKILLS[id].base.cd * (l >= 1 ? m[0] : 1) * (br === "A" ? m[1] : br === "B" ? m[2] : 1);
+  const m = BASECD[id] || [1, 1, 1], l = s.lv[id], br = s.branch[id]; return SKILLS[id].base.cd * (l >= 1 ? m[0] : 1) * (br === "A" ? m[1] : br === "B" ? m[2] : 1);
 };
 // 개발자 옵션: 강화석 무제한(∞ 표기) — localStorage 유지
 let dev = false; try { dev = localStorage.getItem("goo.dev") === "1"; } catch {}
@@ -270,6 +269,16 @@ function drawDev() { devVis(); $("devBtn").setAttribute("aria-pressed", dev); $(
 jelly($("devYes"), () => { devUnlocked = true; try { localStorage.setItem("goo.devUnlock", "1"); } catch {} devVis(); closeDim(); toast("개발자 옵션이 설정에 나타났어요"); }, "click");
 function drawErr() { const L = window.__errLog || []; $("errList").textContent = L.length ? [...L].reverse().join("\n\n") : "기록된 에러가 없어요"; $("devLogN").textContent = L.length; }
 jelly($("devLogBtn"), () => openDim("errDim"), "click");
+// 진행도 초기화(설정 맨 아래): 두 번 눌러야 실행 → 젤리·마나석·해금·스킨·치장·업적 등 처음 상태로 + 클라우드도 새 저장본으로 덮어씀
+let resetArm = 0;
+jelly($("resetBtn"), () => {
+  const b = $("resetBtn");
+  if (performance.now() > resetArm) { resetArm = performance.now() + 3000; b.textContent = "정말 초기화할까요? 한 번 더 누르기"; kick(b, 0.4); sfx.play("locked");
+    setTimeout(() => { if (performance.now() > resetArm) b.textContent = "진행도 초기화"; }, 3100); return; }
+  meta = loadMeta(null); meta.savedAt = Date.now(); clearRun();
+  try { for (const k of ["proto.start", "proto.tips", "goo.skin", "goo.hat", "goo.devUnlock"]) localStorage.removeItem(k); localStorage.setItem("proto.meta", JSON.stringify(meta)); } catch {}
+  cloudPush(true); toast("진행도를 초기화했어요"); setTimeout(() => location.reload(), 600);
+}, null);
 jelly($("errClear"), () => { (window.__errLog || []).length = 0; try { localStorage.removeItem("goo.errlog"); } catch {} drawErr(); sfx.play("tab"); }, null);
 jelly($("devAllBtn"), () => { unlockAll(meta); saveMeta(); jellyHud(); if (s && s.lobby) { s.flags = lobbyFlags(); } sfx.play("dev"); toast("모두 해금 + 젤리·마나석 무제한"); }, "click");   // 개발자: 모두 해금
 jelly($("devBtn"), () => { dev = !dev; try { localStorage.setItem("goo.dev", dev ? "1" : "0"); } catch {} if (s) s.freeStones = dev; drawDev(); if (dev) sfx.play("dev"); if (s) hud(true); }, "click");
@@ -362,9 +371,9 @@ function drawMeta() {
     return `<div class="mrow px ${got ? "got" : ""}"><div class="mtxt"><b>${U.name}</b><small>${U.desc}</small></div>
       ${got ? `<span class="done" aria-label="완료"></span>` : `<button class="jelly px" data-unl="${U.id}" ${meta.mana < U.cost ? "disabled" : ""}><i class="mic"></i>마나석 ${U.cost}</button>`}</div>`;
   }).join("") + `<p class="mnote">마나석은 필드의 파란 돌더미를 공격해서 캐요 · 스킨은 슬라임 연못, 치장은 떠돌이 상인</p>`;
-  else if (metaTab === "skill") h = [...META.startSkills, ...STAGES.map(S => S.unlock)].filter((id, i, a) => SKILLS[id] && a.indexOf(id) === i).map(id => [id, SKILLS[id]]).map(([id, K]) => {   // 단계별 보스 해금 순서
+  else if (metaTab === "skill") h = [...META.startSkills, ...STAGES.map(S => S.unlock), ...MANA.unlocks.filter(U => U.skill).map(U => U.skill)].filter((id, i, a) => SKILLS[id] && a.indexOf(id) === i).map(id => [id, SKILLS[id]]).map(([id, K]) => {   // 단계별 보스 해금 순서
     const open = skillOpen(meta, id), B = skillBoss(id);
-    return `<div class="mrow px ${open ? "got" : ""}"><img src="${ICO[K.icon]}" alt=""><div class="mtxt"><b>${K.name}</b><small>${open ? (B ? `해금됨 · ${B.stage}단계 보스 보상` : "처음부터 사용") : `${B.stage}단계 보스 「${ENEMIES[B.boss].name}」 처치 시 해금`}</small></div>
+    return `<div class="mrow px ${open ? "got" : ""}"><img src="${ICO[K.icon]}" alt=""><div class="mtxt"><b>${K.name}</b><small>${open ? (B ? `해금됨 · ${B.stage}단계 보스 보상` : MANA.unlocks.some(U => U.skill === id) ? "해금됨 · 마나석" : "처음부터 사용") : B ? `${B.stage}단계 보스 「${ENEMIES[B.boss].name}」 처치 시 해금` : `점액 제단 마나석 탭에서 해금`}</small></div>
       ${open ? `<span class="done" aria-label="완료"></span>` : `<span class="lock"></span>`}</div>`;
   }).join("");
   else h = META.achievements.map(A => {
@@ -537,15 +546,16 @@ function drawSkins() {
   $("skins").innerHTML = Object.entries(SKINS).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
     const pr = !o && skinPrice(k);
     return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : pr ? `<i class="mic"></i>${pr}` : A ? A.name : "잠김"}</span>${fresh === k ? `<span class="newb">N</span>` : ""}</button>`; }).join("");
-  $$("[data-skin]").forEach(b => jelly(b, () => {
+  const pickSkin = b => {                                              // 모바일: 꾹 눌러 장착·구매(살짝 탭/끌기 = 스크롤) · PC: 클릭
     const k = b.dataset.skin;
     if (!skinOpen(meta, k) && skinPrice(k)) { if (buySkin(meta, k)) { saveMeta(); jellyHud(); sfx.play("upgrade"); toast(`${SKINS[k].name} 스킨을 샀어요`); } else { sfx.play("locked"); kick(b, 0.35); toast(`마나석 ${skinPrice(k)}개가 필요해요 (보유 ${meta.mana})`); return; } }
     if (!skinOpen(meta, k)) { sfx.play("locked"); kick(b, 0.35); return; }
     skin = k; try { localStorage.setItem("goo.skin", skin); } catch {}
     if (hat && !hatOk(hat, skin)) toast(`${HATS[hat].name}는 ${HATS[hat].only.map(x => SKINS[x].name).join("·")} 슬라임만 쓸 수 있어 벗었어요`);
     if (meta.fresh.skin === k) { meta.fresh.skin = null; saveMeta(); }
-    if (s) { s.skin = skin; s.hat = hatOn(); } redraw = true; drawSkins(); kick(b, 0.4);
-  }, "skin"));
+    if (s) { s.skin = skin; s.hat = hatOn(); } redraw = true; drawSkins(); kick(b, 0.4); sfx.play("skin");
+  };
+  $$("[data-skin]").forEach(b => jelly(b, () => { if (!coarse) pickSkin(b); else if (b.dataset.skin !== skin) toast("꾹 눌러서 장착해요"); }, coarse ? "tab" : null, coarse ? () => pickSkin(b) : null));
   // 치장(모자): 얻은 것만. 스킨이 맞지 않으면 장착 불가 메시지
   const hs = Object.entries(HATS).filter(([k]) => meta.hats.includes(k));
   $("hats").hidden = !hs.length;
@@ -569,9 +579,9 @@ function drawHall() {
 const DCOL = { easy: "mint", normal: "butter", hard: "pink" };
 function drawDiffs() {
   const one = meta.skills.length < 2; $("starts").hidden = one; $("startsSub").hidden = one;   // 해금 기술이 하나뿐이면 고를 게 없으니 숨김
-  $("starts").innerHTML = Object.entries(SKILLS).sort(([a], [b]) => (skillBoss(a)?.stage || 0) - (skillBoss(b)?.stage || 0)).map(([id, K]) => { const o = meta.skills.includes(id), B = skillBoss(id);
-    return `<button class="jelly px ${id === startSkill ? "butter" : o ? "" : "dim"} st${o ? "" : " locked"}" data-start="${id}" aria-pressed="${id === startSkill}" aria-label="${K.name}${o ? "" : " (잠김)"}">${o ? `<img src="${ICO[K.icon]}" alt="">` : `<span class="lock"></span>`}<span class="nm">${o ? K.name : `${B.stage}단계`}</span></button>`; }).join("");   // 잠김: 아이콘 자리에 자물쇠(가운데) + 짧은 이름(버튼 밖 넘침 방지)
-  $$("[data-start]").forEach(b => jelly(b, () => { const id = b.dataset.start; if (!meta.skills.includes(id)) { sfx.play("locked"); kick(b, 0.35); toast(`${SKILLS[id].name}: ${skillBoss(id).stage}단계 보스를 처음 잡으면 해금`); return; }
+  $("starts").innerHTML = Object.entries(SKILLS).sort(([a], [b]) => (skillBoss(a)?.stage ?? (META.startSkills.includes(a) ? 0 : 9)) - (skillBoss(b)?.stage ?? (META.startSkills.includes(b) ? 0 : 9))).map(([id, K]) => { const o = meta.skills.includes(id), B = skillBoss(id);
+    return `<button class="jelly px ${id === startSkill ? "butter" : o ? "" : "dim"} st${o ? "" : " locked"}" data-start="${id}" aria-pressed="${id === startSkill}" aria-label="${K.name}${o ? "" : " (잠김)"}">${o ? `<img src="${ICO[K.icon]}" alt="">` : `<span class="lock"></span>`}<span class="nm">${o ? K.name : B ? `${B.stage}단계` : "마나석"}</span></button>`; }).join("");   // 잠김: 아이콘 자리에 자물쇠(가운데) + 짧은 이름(버튼 밖 넘침 방지)
+  $$("[data-start]").forEach(b => jelly(b, () => { const id = b.dataset.start; if (!meta.skills.includes(id)) { sfx.play("locked"); kick(b, 0.35); toast(skillBoss(id) ? `${SKILLS[id].name}: ${skillBoss(id).stage}단계 보스를 처음 잡으면 해금` : `${SKILLS[id].name}: 점액 제단 마나석 탭에서 해금`); return; }
     startSkill = id; try { localStorage.setItem("proto.start", id); } catch {} drawDiffs(); kick($(`[data-start=${id}]`), 0.4); sfx.play("equip"); }, null));
   $("diffs").innerHTML = Object.entries(DIFFS).map(([k, D]) => `<button class="jelly px ${DCOL[k] || ""}" data-diff="${k}"><b>${D.name}</b><small>${D.desc}</small></button>`).join("");
   $$("[data-diff]").forEach(b => jelly(b, () => { diff = b.dataset.diff; closeDim(); setTimeout(() => iris(start), 80); }, "click"));
@@ -671,19 +681,19 @@ function drawPicker(force) {
   });
   $$(".tile").forEach(b => {
     const id = b.dataset.id;
-    if (!canUse(s, id)) { jelly(b, () => { sfx.play("locked"); kick(b, 0.35); toast(`${SKILLS[id].name}: ${skillBoss(id).stage}단계 보스 처치 시 해금`); }, null); return; }   // 해금 안 된 스킬
+    if (!canUse(s, id)) { jelly(b, () => { sfx.play("locked"); kick(b, 0.35); toast(skillBoss(id) ? `${SKILLS[id].name}: ${skillBoss(id).stage}단계 보스 처치 시 해금` : `${SKILLS[id].name}: 점액 제단 마나석 탭에서 해금`); }, null); return; }   // 해금 안 된 스킬
     const o = jelly(b, () => tapEquip(id), "pick", () => openDetail(id));
     dragable(b, () => (o.long ? null : id), null);
   });
 }
 function openDetail(id) {
   const K = SKILLS[id], l = s.lv[id], br = s.branch[id], cost = upgradeCost(s, id), can = cost != null && (s.freeStones || s.stones >= cost), at = s.slots.indexOf(id);
-  const cur = l === 5 ? `${K.branch[br].name}: ${K.branch[br].desc}` : K.lv[l];
-  const next = l < 4 ? `다음: ${K.lv[l + 1]}` : l === 4 ? "다음: 진화 분기 선택" : "최종 진화";
-  const up = !s.freeStones ? (l < 5 ? `<p class="next">강화석이 모이면 나오는 카드에서 강화돼요</p>` : "") : l === 4 ? Object.entries(K.branch).map(([b, B]) => `<button class="jelly px sky" data-up="${b}" ${can ? "" : "disabled"}>${B.name} ◆${cost}<small>${B.desc}</small></button>`).join("")
-    : l < 5 ? `<button class="jelly px butter" data-up="" ${can ? "" : "disabled"}>강화 ◆${cost}</button>` : "";
+  const MX = skillMax(id), cur = l === MX ? `${K.branch[br].name}: ${K.branch[br].desc}` : K.lv[l];
+  const next = l < MX - 1 ? `다음: ${K.lv[l + 1]}` : l === MX - 1 ? "다음: 진화 분기 선택" : "최종 진화";
+  const up = !s.freeStones ? (l < MX ? `<p class="next">강화석이 모이면 나오는 카드에서 강화돼요</p>` : "") : l === MX - 1 ? Object.entries(K.branch).map(([b, B]) => `<button class="jelly px sky" data-up="${b}" ${can ? "" : "disabled"}>${B.name} ◆${cost}<small>${B.desc}</small></button>`).join("")
+    : l < MX ? `<button class="jelly px butter" data-up="" ${can ? "" : "disabled"}>강화 ◆${cost}</button>` : "";
   $("detail").innerHTML = `<h2><span class="grow">${K.name}</span><button class="jelly px pink x" data-close aria-label="닫기"><img src="${ICO.uiClose}" alt=""></button></h2>
-    <div class="top"><div class="big px mint"><img src="${ICO[K.icon]}" alt=""></div><div style="display:grid;gap:6px"><span>${K.tag}</span><div class="pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= l ? "on" : ""}"></i>`).join("")}</div><span>Lv${l}${br ? " · " + K.branch[br].name : ""}</span></div></div>
+    <div class="top"><div class="big px mint"><img src="${ICO[K.icon]}" alt=""></div><div style="display:grid;gap:6px"><span>${K.tag}</span><div class="pips">${Array.from({ length: MX }, (_, i) => i + 1).map(i => `<i class="${i <= l ? "on" : ""}"></i>`).join("")}</div><span>Lv${l}${br ? " · " + K.branch[br].name : ""}</span></div></div>
     <p>${cur}</p><p class="next">${next}</p>
     <div class="acts">${up}${at >= 0 ? `<button class="jelly px lilac" data-un>해제 (슬롯 ${at + 1})</button>` : `<button class="jelly px mint" data-eq>장착</button>`}</div>`;
   if (!open.includes("detailDim")) { open.push("detailDim"); $("detailDim").hidden = false; }
@@ -815,6 +825,10 @@ function handle(e) {
     case "comboMark": sfx.play("comboMark"); pop(s.p.x, s.p.y - 26, ["", "멋져요!", "굉장해요!", "미쳤다!", "전설!"][CFG.feel.comboMarks.indexOf(e.n)] || "최고!", "#ffd55a", "big"); break;
     case "multi": sfx.play("multi", e.n); pop(e.x, e.y - 14, e.n >= 5 ? `${e.n}연속 처치!` : ["", "", "", "트리플!", "쿼드라!"][e.n], "#ff4d7d", "big"); break;
     case "perfect": sfx.play("perfect"); break;
+    case "evoSip": if (e.first) tip("evo", "몬스터가 웅덩이를 먹고 있어요! 4번 먹으면 엘리트로 진화해요 · 먼저 흡수하거나 처치하세요", 3); break;
+    case "evolve": sfx.play("elite"); pop(e.x, e.y - 18, "엘리트 진화!", "#ff4d7d", "big"); break;
+    case "evoStop": sfx.play("stone"); pop(e.x, e.y - 14, "진화 저지! +강화석", "#ffd55a"); break;
+    case "fx": if (e.snd) sfx.play(e.snd, e.big); if (e.k === "crouch") { const i = s.slots.indexOf("slam"); if (i >= 0) kick(SKB[i], 0.3); } break;
     case "reform": case "globDrop": case "dashEnd": case "wave": case "block": case "bombLand": case "boom": case "miniSpawn": case "miniDie": case "slam": case "elite": case "miss":
       sfx.play(e.type); break;
   }
@@ -920,5 +934,5 @@ window.__goo = { get state() { return s; }, get scene() { return scene; }, start
 function drawLang() { $("langState").textContent = LANGS[getLang()]; $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === getLang())); }
 jelly($("langBtn"), () => openDim("langDim"), "click");
 jelly($("setLangBtn"), () => openDim("langDim"), "click");
-$$("[data-lang]").forEach(b => jelly(b, () => { setLang(b.dataset.lang); drawLang(); kick(b, 0.4); }, "tab"));
+$$("[data-lang]").forEach(b => jelly(b, () => { setLang(b.dataset.lang); drawLang(); kick(b, 0.4); setTimeout(() => { if (!$("langDim").hidden) closeDim(); }, 180); }, "tab"));   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘
 drawLang(); installI18n();
