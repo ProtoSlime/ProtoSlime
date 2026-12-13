@@ -9,9 +9,9 @@ const dir = (p, t) => { const d = dist(p, t) || 1; return { x: (t.x - p.x) / d, 
 
 // 숙련도: 반응 지연(틱), 조준 오차(도), 카운터 노림, 거리 유지, 장착 스킬, 강화 습관
 const SKILL = {
-  "초보": { delay: 20, err: 18, counter: false, kite: false, load: ["dash", "shot", null], pick: "random" },
-  "보통": { delay: 10, err: 9, counter: false, kite: true, load: ["dash", "shot", "acid"], pick: "skill" },
-  "숙련": { delay: 4, err: 4, counter: true, kite: true, load: ["dash", "shot", "devour"], pick: "best" },
+  "초보": { delay: 20, err: 18, counter: false, kite: false, evade: 0.25, load: ["dash", "shot", null], pick: "random" },
+  "보통": { delay: 10, err: 9, counter: false, kite: true, evade: 0.7, load: ["dash", "shot", "acid"], pick: "skill" },
+  "숙련": { delay: 4, err: 4, counter: true, kite: true, evade: 0.95, load: ["dash", "shot", "devour"], pick: "best" },
 };
 // 카드 고르기: random = 아무거나 · skill = 스킬 강화 우선 · best = 스킬 > 공격·쿨 > 시너지 > 나머지
 const PRI = c => c.kind === "skill" ? 5 : c.id === "atk" || c.id === "cdr" ? 4 : c.syn ? 3 : c.id === "hp" ? 2 : 1;
@@ -21,12 +21,40 @@ function choose(cfg, offer, rng) {
   return bi;
 }
 
+// 붉은 공격 범위(render.dangerZones와 같은 판정). 플레이어가 안에 있으면 빠져나갈 방향을 돌려줌
+function zones(s) {
+  const Z = [];
+  for (const e of s.en) {
+    if (e.st !== "tele" || e.dead) continue;
+    const K = ENEMIES[e.kind];
+    if (K.tier === "boss") { const B = K[e.pat]; if (!B) continue;
+      if (e.pat === "charge") Z.push({ id: e.id, path: [e.x, e.y, e.dx, e.dy, B.speed * B.time + K.r, K.r * 2 + 2] });
+      else if (e.pat === "slam") Z.push({ id: e.id, circ: [e.tx, e.ty, B.r] });
+      else if (e.pat === "ring") Z.push({ id: e.id, circ: [e.x, e.y, 26] });
+      continue; }
+    if (K.hop) Z.push({ id: e.id, circ: [e.tx, e.ty, K.hop.r] });
+    else if (K.bomb) Z.push({ id: e.id, circ: [e.x, e.y, K.bomb.r] });
+    else if (K.ranged) Z.push({ id: e.id, path: [e.x, e.y, e.dx, e.dy, Math.min(120, K.ranged.speed * K.ranged.life), 3] });
+    else if (K.lunge && K.ai === "chase" && e.dx + e.dy !== 0) Z.push({ id: e.id, path: [e.x, e.y, e.dx, e.dy, K.lunge.speed * K.lunge.time + K.r, K.r * 2 + 2] });
+  }
+  for (const q of s.epools) if (q.tele > 0) Z.push({ id: "pool" + q.x + q.y, circ: [q.x, q.y, q.r] });
+  return Z;
+}
+function escape(z, p) {
+  if (z.circ) { const [x, y, r] = z.circ, d = Math.hypot(p.x - x, p.y - y); if (d > r + 5) return null; return d < 0.5 ? { x: 1, y: 0 } : { x: (p.x - x) / d, y: (p.y - y) / d }; }
+  const [x, y, dx, dy, len, w] = z.path, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, rx = p.x - x, ry = p.y - y, u = rx * ux + ry * uy, v = -rx * uy + ry * ux;
+  if (u < -4 || u > len + 4 || Math.abs(v) > w / 2 + 5) return null;
+  const sg = v >= 0 ? 1 : -1; return { x: -uy * sg, y: ux * sg };
+}
 function brain(cfg, rng) {
-  const q = [];
+  const q = [], seen = new Map();
   return s => {
     const p = s.p;
     if (s.offer) pickCard(s, choose(cfg, s.offer, rng));   // 카드 제시 → 바로 고름
     let o = { mx: 0, my: 0, dash: false };
+    let run = null;                                        // 회피: 범위마다 한 번 굴려(evade 확률) 피할지 정함
+    for (const z of zones(s)) { if (!seen.has(z.id + ":" + s.t.toFixed(0))) seen.set(z.id + ":" + s.t.toFixed(0), rng() < cfg.evade); if (!seen.get(z.id + ":" + s.t.toFixed(0))) continue; const v = escape(z, p); if (v) { run = run ? { x: run.x + v.x, y: run.y + v.y } : v; } }
+    if (seen.size > 400) seen.clear();
     const live = [...s.en].sort((a, b) => dist(a, p) - dist(b, p)), t = live[0];
     if (t) {
       const d = dist(t, p), v = dir(p, t);
@@ -39,6 +67,7 @@ function brain(cfg, rng) {
       else o = { mx: v.x, my: v.y, dash: false };
       const g = s.drops[0]; if (g && dist(g, p) < 50 && !tele) { const u = dir(p, g); o.mx = u.x; o.my = u.y; }
     }
+    if (run && !(cfg.counter && o.dash)) { const l = Math.hypot(run.x, run.y) || 1; o.mx = run.x / l; o.my = run.y / l; o.dash = false; }
     const a = (rng() * 2 - 1) * cfg.err * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
     const rot = (x, y) => [x * c - y * sn, x * sn + y * c];
     const [mx, my] = rot(o.mx, o.my), [ax, ay] = rot(o.ax || 0, o.ay || 0);
@@ -54,17 +83,19 @@ function runOne(cfg, seed, capMin) {
   const b = brain(cfg, mkRng(seed * 7 + 3)), max = capMin * 60 * 60;
   let ticks = 0;
   let open3 = null;
-  let card1 = null; const near = {};
+  let card1 = null, cause = null; const near = {}, hs = {}, heal = {};
   while (s.mode === "play" && ticks < max) {
     step(s, b(s), DT);
+    for (const e of s.ev) { if (e.type === "hurt") hs[s.stage + 1] = (hs[s.stage + 1] || 0) + 1; if (e.type === "heal") { const k = (s.stage + 1) + (e.item ? "i" : "o"); heal[k] = (heal[k] || 0) + 1; } }
+    for (const e of s.ev) if (e.type === "hurt") { const n = [...s.en].sort((a, b) => Math.hypot(a.x - s.p.x, a.y - s.p.y) - Math.hypot(b.x - s.p.x, b.y - s.p.y))[0]; cause = n && Math.hypot(n.x - s.p.x, n.y - s.p.y) < 26 ? ENEMIES[n.kind].name || n.kind : s.epools.some(q => Math.hypot(q.x - s.p.x, q.y - s.p.y) < q.r + 4) ? "독 장판" : "탄환·기타"; }
     if (process.env.PROBE) for (const e of s.ev) if (e.type === "hurt") { const n = s.en.filter(q => Math.hypot(q.x - s.p.x, q.y - s.p.y) < 20).map(q => q.kind + ":" + q.st).join(","); near[n] = (near[n] || 0) + 1; }
     s.ev.length = 0; ticks++; if (open3 == null && s.slotOpen >= 3) open3 = s.t; if (card1 == null && s.picks) card1 = s.t;
   }
-  if (process.env.PROBE) console.log(JSON.stringify(near).slice(0, 300));
-  return { alive: s.mode !== "dead", clear: s.mode === "clear", boss: s.bossKills, min: s.t / 60, open3, kills: s.stats.kills, stones: s.stats.stones, chain: s.stats.maxChain, picks: s.picks, card1 };
+  if (process.env.PROBE) console.log(JSON.stringify(near).slice(0, 300), "피격/단계", JSON.stringify(hs), "회복", JSON.stringify(heal), "하트", s.p.hp + "/" + s.p.max);
+  return { cause, stage: s.stage + 1, alive: s.mode !== "dead", clear: s.mode === "clear", boss: s.bossKills, min: s.t / 60, open3, kills: s.stats.kills, stones: s.stats.stones, chain: s.stats.maxChain, picks: s.picks, card1 };
 }
 
-if (process.env.PROBE) { const cfg = SKILL[process.env.PROBE]; for (let i = 1; i <= 10; i++) { const r = runOne(cfg, i * 101, 5); console.log(r.alive ? "alive" : "dead", Math.round(r.min * 60), "boss", r.boss, "picks", r.picks, "stones", r.stones); } process.exit(0); }
+if (process.env.PROBE) { const cfg = SKILL[process.env.PROBE]; for (let i = 1; i <= (+process.env.N || 10); i++) { const r = runOne(cfg, i * 101, +process.env.CAP || 5); console.log(r.alive ? "alive" : "dead", Math.round(r.min * 60), "boss", r.boss, "picks", r.picks, "stones", r.stones); } process.exit(0); }
 const N = +process.argv[2] || 30, CAP = +process.argv[3] || 5;
 const med = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1] ?? 0; };
 const out = {};
@@ -85,6 +116,11 @@ for (const [name, cfg] of Object.entries(SKILL)) {
   };
 }
 console.table(out);
+if (process.env.CAUSE) for (const [name, cfg] of Object.entries(SKILL)) {   // 사망 원인·사망 단계 표
+  const R = []; for (let i = 1; i <= N; i++) R.push(runOne(cfg, i * 101, CAP));
+  const c = {}, st = {}; for (const r of R) if (!r.alive) { c[r.cause] = (c[r.cause] || 0) + 1; st[r.stage] = (st[r.stage] || 0) + 1; }
+  console.log(name, "사망 원인", JSON.stringify(c), "· 사망 단계", JSON.stringify(st));
+}
 // 기대치: 숙련도별 처치 속도 구간(마리/분) + 생존 + 칸 개방 시점. Unity 이식 후에도 같은 표로 회귀 테스트
 const BAND = { "초보": [40, 120], "보통": [80, 160], "숙련": [90, 200] };
 const check = (label, ok) => console.log(`${ok ? "PASS" : "FAIL"}  ${label}`);

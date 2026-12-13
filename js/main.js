@@ -1,6 +1,6 @@
 // 조립: 고정 틱 루프 · 화면 적응 · 픽셀 아트 DOM UI(고정 px) · 말캉 버튼(+효과음) · 팝업 · 스킬 선택창 · 프리셋 저장
-import { CFG, SKILLS, SLOT_N, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS } from "./data.js";
-import { loadMeta, mods, settle, buyPerk, skillBoss, skillOpen, skinOpen, perkLv, perkCost, rewardText } from "./meta.js";
+import { CFG, SKILLS, SLOT_N, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS, HATS, UPDATE, PALETTE as PAL } from "./data.js";
+import { loadMeta, mods, settle, buyPerk, skillBoss, skillOpen, skinOpen, perkLv, perkCost, rewardText, hasHonor } from "./meta.js";
 import { buildAtlas } from "./atlas.js";
 import { createGame, step, equip, unequip, upgrade, upgradeCost, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, lobbyRoom } from "./core.js";
 import { createRenderer } from "./render.js";
@@ -70,8 +70,14 @@ function icon(id, k = 4) {
   return blobURL(c);
 }
 const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "uiClose", "uiSound", "uiMute", "uiKey", "uiPhone",
-  "icoSpd", "icoAtk", "uiArrow", "phoneV", "phoneH", "slimeUp", "uiPause", "icoCd", "drop@red", "drop@blue", "drop@yellow", "drop@wild",
+  "icoSpd", "icoAtk", "uiArrow", "phoneV", "phoneH", "slimeUp", "uiPause", "icoCd", "hat_straw", "drop@red", "drop@blue", "drop@yellow", "drop@wild",
   ...Object.values(SKILLS).map(k => k.icon), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)].map(id => [id, icon(id)]));
+const trophyIco = (a, b, got) => {                                     // 슬라임 모양 트로피(픽셀, 팔레트 색)
+  const G = ["..1111..", ".1aabb1.", "1abbbbb1", "1b1bb1b1", "1bbbbbb1", ".111111.", "..1771..", "...77...", "..1771..", ".111111."];
+  const c = document.createElement("canvas"); c.width = 8; c.height = 10; const g = c.getContext("2d");
+  G.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === ".") return; g.fillStyle = PAL[ch === "a" ? (got ? a : 13) : ch === "b" ? (got ? b : 15) : ch === "7" ? (got ? 7 : 15) : 1]; g.fillRect(x, y, 1, 1); }));
+  const k = document.createElement("canvas"); k.width = 32; k.height = 40; const q = k.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(c, 0, 0, 32, 40); return blobURL(k);
+};
 const skinIco = k => ICO[k === "base" ? "slime" : "slime@" + k];
 const css = document.documentElement.style;
 { const d = (c, n = 2) => { const k = document.createElement("canvas"); k.width = k.height = n; const g = k.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 1, 1); g.fillRect(1, 1, 1, 1); return `url(${blobURL(k)})`; };
@@ -123,8 +129,11 @@ let s = null, seed = (Date.now() % 100000) | 0, acc = 0, last = 0, frame = 0, op
 let startSkill = "dash"; try { startSkill = SKILLS[localStorage.getItem("proto.start")] ? localStorage.getItem("proto.start") : "dash"; } catch {}
 // ---- 장면: 타이틀 → 로비 → (워프 게이트) → 전투 → (사망) → 로비/다시 ----
 let scene = "title", diff = "normal", busy = false;
+const bannerQ = []; let tipQ = null;                                // 알림 대기열(겹침 방지)
 let skin = "base"; try { skin = SKINS[localStorage.getItem("goo.skin")] ? localStorage.getItem("goo.skin") : "base"; } catch {}
-function setScene(n) { scene = n; document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
+let hat = null; try { hat = HATS[localStorage.getItem("goo.hat")] ? localStorage.getItem("goo.hat") : null; } catch {}
+const hatOn = () => (hat && HATS[hat].only.includes(skin) ? hat : null);   // 스킨에 맞지 않는 모자는 안 씀
+function setScene(n) { scene = n; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
 function iris(mid) {                                                 // 원형 전환: 화면 도트 해상도 캔버스에 계단진 원을 그림(픽셀 원칙, 부드러운 마스크 대신)
   if (busy) return; busy = true; sfx.play("warp");
@@ -144,19 +153,20 @@ function iris(mid) {                                                 // 원형 �
 }
 // 처음 3판은 하나씩: 1판 = 기본(돌진·카드) · 2판부터 웅덩이 색·점액 제단 · 3판부터 도전 과제 · 시작 기술 고르기(해금 2개 이상)
 const feats = () => { const r = meta.total.runs; return { goo: r >= 1, altar: r >= 1, ach: r >= 2 }; };
-const lobbyHide = () => (feats().altar ? [] : ["altar"]);
+const lobbyHide = () => [];                                         // 로비 필수 4종(연못·게이트·제단·전당)은 항상 보임
 const FEAT_MSG = { altar: ["점액 제단이 열렸어요!", "젤리로 영구 강화 · 로비 오른쪽"], goo: ["웅덩이 색이 열렸어요!", "같은 색을 모으면 모든 공격에 효과"], ach: ["도전 과제가 열렸어요!", "점액 제단에서 확인"] };
 function featNews() {                                                // 새로 열린 기능을 로비에서 한 번 알림
   const f = feats(), seen = meta.seen || (meta.seen = []), n = Object.keys(FEAT_MSG).find(k => f[k] && !seen.includes(k));
   if (!n) return; seen.push(n); saveMeta(); setTimeout(() => { banner(FEAT_MSG[n][0], FEAT_MSG[n][1]); sfx.play("slotOpen"); }, 700);
 }
+const lobbyFlags = () => ({ pond: !!meta.fresh.pond, hall: !!meta.fresh.hall, honors: [...meta.honors] });   // 로비 그림용: 새 항목 느낌표 · 트로피
 function goLobby() {
-  iris(() => { ov.hidden = true; s = createLobby({ skin, portrait: VH > VW, hide: lobbyHide() }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; featNews(); });
+  iris(() => { ov.hidden = true; s = createLobby({ skin, hat: hatOn(), flags: lobbyFlags(), portrait: VH > VW, hide: lobbyHide() }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; featNews(); });
 }
 function start() {
   redraw = true; ov.hidden = true; setScene("game"); COMBO.hidden = true; sfx.setBgm("battle");
   if (!meta.skills.includes(startSkill)) startSkill = "dash";
-  s = createGame(++seed, { spawnR: Math.hypot(VW, VH) / 2 + 30, preset: [startSkill, null, null], freeStones: dev, diff, skin, unlocked: [startSkill], owned: [...meta.skills], mods: mods(meta), features: feats() });
+  s = createGame(++seed, { spawnR: Math.hypot(VW, VH) / 2 + 30, preset: [startSkill, null, null], freeStones: dev, diff, skin, hat: hatOn(), knight: hasHonor(meta, "knight"), unlocked: [startSkill], owned: [...meta.skills], mods: mods(meta), features: feats() });
   document.body.classList.toggle("nogoo", !s.feat.goo);
   setTimeout(() => banner(STAGES[0].name, "보스를 잡으면 새 기술!"), 500); acc = 0; selSlot = 0; settled = null;
   juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); unlockMsg = ""; holdCard = 0;          // 스킬 창은 미리 만들어 둠
@@ -206,8 +216,22 @@ const skillCd = id => {
 };
 // 개발자 옵션: 강화석 무제한(∞ 표기) — localStorage 유지
 let dev = false; try { dev = localStorage.getItem("goo.dev") === "1"; } catch {}
+let devUnlocked = false; try { devUnlocked = localStorage.getItem("goo.devUnlock") === "1"; } catch {}
+if (!devUnlocked) dev = false;                                       // 숨김 상태에선 개발자 기능 꺼 둠
+const devVis = () => $("devBtn").classList.toggle("hide", !devUnlocked);
+// 숨은 개발자 옵션: 로비 워프 게이트 앞에서 3초 안에 좌·우·좌·우(방향 4번 바꾸기) → 켤지 묻는 창
+const devG = { last: 0, flips: [], };
+function devGesture(inp) {
+  if (devUnlocked || !s || !s.lobby || open.length) return;
+  const g = s.lobby.objs.find(o => o.id === "gate"); if (!g || Math.hypot(s.p.x - g.x, s.p.y - (g.y + 14)) > 46) { devG.flips.length = 0; return; }
+  const d = inp.mx > 0.5 ? 1 : inp.mx < -0.5 ? -1 : 0, now = performance.now();
+  if (d && d !== devG.last) { devG.last = d; devG.flips.push(now); }
+  while (devG.flips.length && now - devG.flips[0] > 3000) devG.flips.shift();
+  if (devG.flips.length >= 4) { devG.flips.length = 0; open.push("devAsk"); $("devAsk").hidden = false; input.ui.paused = true; sfx.play("dev"); }
+}
 const stoneTxt = () => `${s.stones}/${cardCost(s)}`;               // 다음 카드까지(모이면 카드 3장 중 1장)
-function drawDev() { $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; }
+function drawDev() { devVis(); $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; }
+jelly($("devYes"), () => { devUnlocked = true; try { localStorage.setItem("goo.devUnlock", "1"); } catch {} devVis(); closeDim(); toast("개발자 옵션이 설정에 나타났어요"); }, "click");
 jelly($("devBtn"), () => { dev = !dev; try { localStorage.setItem("goo.dev", dev ? "1" : "0"); } catch {} if (s) s.freeStones = dev; drawDev(); if (dev) sfx.play("dev"); if (s) hud(true); }, "click");
 drawDev();
 // 화면 흔들림 끄기(설정, 저장)
@@ -244,8 +268,8 @@ function loadRun() { try { const o = JSON.parse(localStorage.getItem("proto.run"
 function resumeRun() {
   const o = loadRun(); if (!o || busy) return;
   iris(() => {
-    ov.hidden = true; setScene("game"); COMBO.hidden = true; sfx.setBgm("battle"); diff = o.diff; startSkill = o.startSkill;
-    s = o.s; s.gen = new Set(s.gen); s.ev = []; s.skin = skin; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;
+    ov.hidden = true; setScene("game"); COMBO.hidden = true; diff = o.diff; startSkill = o.startSkill;
+    s = o.s; sfx.setBgm(s.boss ? "boss" : s.stage >= 2 ? "battle2" : "battle");   // (수정) s를 읽기 전에 호출해 타이틀 '이어하기'에서 TypeError 나던 문제 s.gen = new Set(s.gen); s.ev = []; s.skin = skin; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;
     document.body.classList.toggle("nogoo", !(s.feat && s.feat.goo));
     juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); openDim("setDim");
   });
@@ -267,7 +291,7 @@ function drawMeta() {
     return `<div class="mrow px"><div class="mtxt"><b>${P.name}</b><small>${P.desc}</small><i class="pips">${P.cost.map((_, i) => `<u class="${i < lv ? "on" : ""}"></u>`).join("")}</i></div>
       <button class="jelly px ${max ? "dim" : "butter"}" data-perk="${P.id}" ${max || meta.jelly < c ? "disabled" : ""}>${max ? "최대" : `${META.name} ${c}`}</button></div>`;
   }).join("");
-  else if (metaTab === "skill") h = Object.entries(SKILLS).map(([id, K]) => {
+  else if (metaTab === "skill") h = [...META.startSkills, ...STAGES.map(S => S.unlock)].filter((id, i, a) => SKILLS[id] && a.indexOf(id) === i).map(id => [id, SKILLS[id]]).map(([id, K]) => {   // 단계별 보스 해금 순서
     const open = skillOpen(meta, id), B = skillBoss(id);
     return `<div class="mrow px ${open ? "got" : ""}"><img src="${ICO[K.icon]}" alt=""><div class="mtxt"><b>${K.name}</b><small>${open ? (B ? `해금됨 · ${B.stage}단계 보스 보상` : "처음부터 사용") : `${B.stage}단계 보스 「${ENEMIES[B.boss].name}」 처치 시 해금`}</small></div>
       ${open ? `<span class="done" aria-label="완료"></span>` : `<span class="lock"></span>`}</div>`;
@@ -295,6 +319,10 @@ let tipT = 0;
 function tip(key, msg, times = 2) {
   if ((tips[key] || 0) >= times) return;
   tips[key] = (tips[key] || 0) + 1; try { localStorage.setItem("proto.tips", JSON.stringify(tips)); } catch {}
+  if (!$("banner").hidden) { tipQ = msg; return; }                  // 큰 알림이 끝나면 표시
+  showTip(msg);
+}
+function showTip(msg) {
   const t = $("tip"); t.innerHTML = msg; t.hidden = false; t.style.animation = "none"; void t.offsetWidth; t.style.animation = "";
   clearTimeout(tipT); tipT = setTimeout(() => (t.hidden = true), 5000);
 }
@@ -348,7 +376,8 @@ function openDim(id) {
   if (id === "slimeDim") requestAnimationFrame(() => drawPicker());
   if (id === "setDim") { drawSettings(); $("setTitle").textContent = scene === "game" ? "일시정지" : "설정"; if (scene === "game") saveRun(); }
   if (id === "guideDim") selectTab(coarse ? "mo" : "pc", true);
-  if (id === "skinDim") drawSkins();
+  if (id === "skinDim") { drawSkins(); if (meta.fresh.pond) { meta.fresh.pond = false; saveMeta(); if (s && s.flags) s.flags.pond = false; } }
+  if (id === "hallDim") { drawHall(); if (meta.fresh.hall) { meta.fresh.hall = false; saveMeta(); if (s && s.flags) s.flags.hall = false; } }
   if (id === "metaDim") drawMeta();
   if (id === "diffDim") drawDiffs();
   if (id === "cardDim") drawCards();
@@ -372,17 +401,27 @@ jelly($("fleeBtn"), () => { if (scene !== "game" || busy) return; while (open.le
 $$("[data-close]").forEach(b => jelly(b, () => closeDim(), "click"));
 $$(".dim").forEach(d => d.addEventListener("pointerdown", e => { if (e.target === d) closeDim(); }));
 // ---- 강화 카드: 3장 중 1장 (희귀도 = 테두리 색 · 시너지 표시) ----
+// 추천: 지금 상황에 가장 이득인 카드 1장(점수 3 이상일 때만). 회복 필요 > 장착 스킬 진화·강화 > 시너지 > 켜진 색
+function recommend(offer) {
+  const sc = c => (c.fx && c.fx.heal && s.p.hp <= s.p.max / 2 ? 6 : 0) + (c.kind === "skill" && s.slots.includes(c.skill) ? (c.branch ? 5 : 3) : 0) + (c.syn ? 3 : 0)
+    + (c.kind === "goo" && c.col && s.goo[c.col] > 0 ? 2 : 0) + (c.rarity === "epic" ? 1 : 0);
+  let bi = -1, bs = 2; offer.forEach((c, i) => { const v = sc(c); if (v > bs) { bs = v; bi = i; } }); return bi;
+}
 function drawCards() {
   if (!s || !s.offer) return;
+  const rec = recommend(s.offer);
+  $("cardDim").querySelector("h2").textContent = s.offer.boss ? "보스 보상! 전설 카드" : "강화 카드!";
+  $("cardDim").querySelector(".sub").textContent = s.offer.boss ? "전설 1장 확정 · 한 장을 골라요" : "한 장을 골라요 · 강화석이 모일 때마다 나와요";
   $("cards").innerHTML = s.offer.map((c, i) => {
     const R = CARDS.rarity[c.rarity] || CARDS.rarity.common, tag = c.kind === "skill" ? "스킬" : c.kind === "goo" ? "웅덩이" : c.syn ? "시너지" : "패시브";
-    return `<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${R.name} · ${tag}</span><span class="ci round mint"><img src="${ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${c.name}</b><small>${c.desc}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}<kbd>${i + 1}</kbd></button>`;
+    return `<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${R.name} · ${tag}</span><span class="ci round mint"><img src="${ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${c.name}</b><small>${c.desc}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}${i === rec ? `<span class="rec">추천</span>` : ""}<kbd>${i + 1}</kbd></button>`;
   }).join("");
   $$("[data-card]").forEach((b, i) => { jelly(b, () => choose(i), "pick"); b.style.animationDelay = i * 0.06 + "s"; kick(b, 0.4 + i * 0.1); });
 }
 function choose(i) {
   if (!s || !s.offer || !open.includes("cardDim")) return;
-  const c = s.offer[i]; pickCard(s, i); sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
+  const c = s.offer[i]; if (!c) return;                              // (수정) 카드가 2장 이하일 때 3번 키 → TypeError
+  pickCard(s, i); sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
   closeDim(true); flush(); hud(true);
 }
 addEventListener("keydown", e => {
@@ -394,18 +433,43 @@ addEventListener("keydown", e => {
   if (e.code === "KeyR" && scene === "game" && ov.hidden) {        // R: 슬라임 강화 창 열기/닫기
     if (open[open.length - 1] === "slimeDim") closeDim(); else if (!open.length) { kick($("slimeBtn"), 0.3); openDim("slimeDim"); }
   }
-  if (open[open.length - 1] === "cardDim" && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const i = +e.code.slice(-1) - 1; kick($$("[data-card]")[i], 0.35); choose(i); return; }   // 카드: 1·2·3
+  if (open[open.length - 1] === "cardDim" && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const i = +e.code.slice(-1) - 1; if ($$("[data-card]")[i]) { kick($$("[data-card]")[i], 0.35); choose(i); } return; }   // 카드: 1·2·3
   if (scene === "game" && /^Digit[0-7]$/.test(e.code) && !open.length) { const m = juice.toggleKey(e.code.slice(5)); if (m) toast(m); return; }   // 디버그: 연출 토글
   if (e.code === "Space" && scene === "lobby" && ov.hidden && !open.length && !busy) { e.preventDefault(); kick($("startBtn"), 0.3); openDim("diffDim"); return; }   // 로비: Space = 시작
-  if (e.code === "KeyF" && scene === "lobby" && open.length && ["skinDim", "diffDim", "metaDim"].includes(open[open.length - 1])) { closeDim(); input.ui.eTap = false; queueMicrotask(() => (input.ui.eTap = false)); return; }   // 로비 창은 F로 다시 닫기(닫자마자 다시 열리지 않게)
+  if (e.code === "KeyF" && scene === "lobby" && open.length && ["skinDim", "diffDim", "metaDim", "hallDim"].includes(open[open.length - 1])) { closeDim(); input.ui.eTap = false; queueMicrotask(() => (input.ui.eTap = false)); return; }   // 로비 창은 F로 다시 닫기(닫자마자 다시 열리지 않게)
   if ((e.code === "Enter" || e.code === "Space") && !ov.hidden && !open.length) { e.preventDefault(); kick($("go")); sfx.play("click"); setTimeout(goAction, 120); }
 });
 
 // 옷장 나무: 스킨 교체(다음 판에도 유지)
 function drawSkins() {
-  $("skins").innerHTML = Object.entries(SKINS).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && META.achievements.find(A => A.reward.skin === k);
-    return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : A ? A.name : "잠김"}</span></button>`; }).join("");
-  $$("[data-skin]").forEach(b => jelly(b, () => { if (!skinOpen(meta, b.dataset.skin)) { sfx.play("locked"); kick(b, 0.35); return; } skin = b.dataset.skin; try { localStorage.setItem("goo.skin", skin); } catch {} if (s) s.skin = skin; redraw = true; drawSkins(); kick(b, 0.4); }, "skin"));
+  const fresh = meta.fresh.skin;
+  $("skins").innerHTML = Object.entries(SKINS).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
+    return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : A ? A.name : "잠김"}</span>${fresh === k ? `<span class="newb">N</span>` : ""}</button>`; }).join("");
+  $$("[data-skin]").forEach(b => jelly(b, () => {
+    const k = b.dataset.skin; if (!skinOpen(meta, k)) { sfx.play("locked"); kick(b, 0.35); return; }
+    skin = k; try { localStorage.setItem("goo.skin", skin); } catch {}
+    if (hat && !HATS[hat].only.includes(skin)) toast(`${HATS[hat].name}는 ${HATS[hat].only.map(x => SKINS[x].name).join("·")} 슬라임만 쓸 수 있어 벗었어요`);
+    if (meta.fresh.skin === k) { meta.fresh.skin = null; saveMeta(); }
+    if (s) { s.skin = skin; s.hat = hatOn(); } redraw = true; drawSkins(); kick(b, 0.4);
+  }, "skin"));
+  // 치장(모자): 얻은 것만. 스킨이 맞지 않으면 장착 불가 메시지
+  const hs = Object.entries(HATS).filter(([k]) => meta.hats.includes(k));
+  $("hats").hidden = !hs.length;
+  $("hats").innerHTML = hs.length ? `<p class="hint">치장</p>` + hs.map(([k, H]) => `<button class="jelly px ${hatOn() === k ? "butter" : ""}" data-hat="${k}" aria-pressed="${hat === k}"><img src="${ICO["hat_" + k]}" alt=""><span>${H.name}</span><small>${H.only.map(x => SKINS[x].name).join("·")} 전용</small></button>`).join("") : "";
+  $$("[data-hat]").forEach(b => jelly(b, () => {
+    const k = b.dataset.hat, H = HATS[k];
+    if (hat === k) hat = null;
+    else if (!H.only.includes(skin)) { sfx.play("locked"); kick(b, 0.35); toast(`${H.name}는 ${H.only.map(x => SKINS[x].name).join("·")} 슬라임만 쓸 수 있어요`); return; }
+    else hat = k;
+    try { hat ? localStorage.setItem("goo.hat", hat) : localStorage.removeItem("goo.hat"); } catch {}
+    if (s) s.hat = hatOn(); redraw = true; drawSkins(); kick(b, 0.4);
+  }, "skin"));
+}
+// 명예의 전당: 난이도별 첫 클리어 트로피 + 도전 과제 기록
+function drawHall() {
+  $("hallList").innerHTML = META.honors.map(H => { const got = meta.honors.includes(H.id);
+    return `<div class="mrow px ${got ? "" : "off"}"><img class="troph" src="${trophyIco(H.col[0], H.col[1], got)}" alt=""><div class="mtxt"><b>${H.name}${got ? " ★" : ""}</b><small>${H.desc}</small><small>보상: ${H.reward}</small></div></div>`; }).join("")
+    + `<p class="hint">도전 과제 ${meta.ach.length}/${META.achievements.length}</p>` + META.achievements.map(A => `<div class="mrow px ${meta.ach.includes(A.id) ? "" : "off"}"><div class="mtxt"><b>${A.name}${meta.ach.includes(A.id) ? " ★" : ""}</b><small>${A.desc}</small></div></div>`).join("");
 }
 // 워프 게이트: 난이도 선택 → 원형 전환 → 전투
 const DCOL = { easy: "mint", normal: "butter", hard: "pink" };
@@ -508,7 +572,7 @@ function drawPicker(force) {
   }).join("");
   $$(".slot").forEach(b => {
     const i = +b.dataset.slot;
-    jelly(b, () => { if (i >= s.slotOpen) { sfx.play("locked"); kick(b, 0.35); return; } selSlot = i; drawPicker(); }, null);
+    jelly(b, () => { if (i >= s.slotOpen) { sfx.play("locked"); kick(b, 0.35); return; } selSlot = i; drawPicker(); if (s.slots[i]) openDetail(s.slots[i]); }, null);   // 장착된 슬롯 = 한 번 눌러도 설명
     if (i < s.slotOpen) dragable(b, () => s.slots[i], i);
   });
   $$(".tile").forEach(b => {
@@ -548,20 +612,25 @@ function stageHud(force) {
   if (force || STAGE._v !== txt) { STAGE._v = txt; STAGE.innerHTML = txt; STAGE.classList.toggle("soon", !s.boss && left <= 10); }
   const b = s.boss && s.en.find(e => e.id === s.boss);
   if (b) {
-    if (BOSSBAR.hidden) { BOSSBAR.hidden = false; BOSSBAR.querySelector("span").textContent = ENEMIES[b.kind].name; }
+    if (BOSSBAR.hidden) { BOSSBAR.hidden = false; document.body.classList.add("boss"); BOSSBAR.querySelector("span").textContent = ENEMIES[b.kind].name; }
     const w = Math.max(0, Math.ceil(b.hp / b.max * 50)) * 2; if (BOSSBAR._w !== w) { BOSSBAR._w = w; BOSSBAR.querySelector("b").style.width = w + "%"; }
-  } else if (!BOSSBAR.hidden) BOSSBAR.hidden = true;
+  } else if (!BOSSBAR.hidden) { BOSSBAR.hidden = true; document.body.classList.remove("boss"); }
 }
 let bannerT = 0, unlockMsg = "", holdCard = 0;                    // 큰 알림 중엔 카드 창을 잠깐 미룸
+// 알림 겹침 방지: 큰 알림은 줄 세워 하나씩, 안내 말풍선은 큰 알림이 없을 때만(대기 후 표시)
 function banner(big, small, ico) {
-  const B = $("banner"); B.innerHTML = `${ico ? `<span class="bico round butter"><img src="${ico}" alt=""></span>` : ""}<b>${big}</b><small>${small || ""}</small>`; B.hidden = false;
-  B.classList.remove("on"); void B.offsetWidth; B.classList.add("on"); clearTimeout(bannerT); bannerT = setTimeout(() => (B.hidden = true), 2000);
+  const B = $("banner");
+  if (!B.hidden) { if (bannerQ.length < 3) bannerQ.push([big, small, ico]); return; }
+  B.innerHTML = `${ico ? `<span class="bico round butter"><img src="${ico}" alt=""></span>` : ""}<b>${big}</b><small>${small || ""}</small>`; B.hidden = false;
+  $("tip").hidden = true;
+  B.classList.remove("on"); void B.offsetWidth; B.classList.add("on"); clearTimeout(bannerT);
+  bannerT = setTimeout(() => { B.hidden = true; if (bannerQ.length) setTimeout(() => banner(...bannerQ.shift()), 150); else if (tipQ) { const q = tipQ; tipQ = null; showTip(q); } }, 2000);
 }
 function result(win) {
   const m = Math.floor(s.t / 60), sec = String(Math.floor(s.t % 60)).padStart(2, "0");
   screen(win ? "클리어!" : "녹아내렸다",
     `${DIFFS[s.diff].name} · ${win ? "모든 단계 클리어" : `${s.stage + 1}단계 ${STAGES[s.stage].name}`} · ${m}:${sec}\n처치 ${s.stats.kills} · 보스 ${s.bossKills}/${STAGES.length} · 최대 콤보 ${s.stats.maxCombo || 0} · 최대 연쇄 ${s.stats.maxChain} · 웅덩이 ${s.stats.absorbed}` +
-    (settled ? `\n${META.name} +${settled.earned} (보유 ${meta.jelly})` + settled.got.map(A => `\n★ 과제 달성: ${A.name} → ${rewardText(A.reward)}`).join("") : ""), "다시 하기");
+    (settled ? `\n${META.name} +${settled.earned} (보유 ${meta.jelly})` + settled.got.map(A => `\n★ 과제 달성: ${A.name} → ${rewardText(A.reward)}`).join("") + (settled.honor ? `\n★ 명예의 전당: ${settled.honor.name} → ${settled.honor.reward}` : "") : ""), "다시 하기");
   ov.classList.toggle("win", win);
 }
 // 데미지 숫자: 같은 적에게 merge초 안에 들어간 피해는 합쳐서 하나로(화면 난잡 방지). 위로 튀었다 떨어짐, 치명타는 크게 + 노랑
@@ -617,13 +686,15 @@ function handle(e) {
     case "globLand": sfx.play("globLand", e.mega); break;
     case "atkUp": sfx.play("atkUp"); pop(s.p.x, s.p.y - 22, `공격력 +${Math.round((e.mul - 1) * 100)}%`, "#ff6b8b"); break;
     case "hurt": sfx.play("hurt"); heartBreak(e.hp); break;
+    case "knight": sfx.play("slam"); pop(s.p.x, s.p.y - 24, "기사의 일격!", "#e8d8f5", "big"); break;
+    case "revive": sfx.play("heal"); buildHearts(); pop(e.x, e.y - 20, "다시 말랑!", "#b6f37a", "big"); break;
     case "heal": sfx.play("heal"); heartHeal(e.hp - 1); if (e.item) pop(e.x, e.y - 8, "+1", "#ff6b8b"); break;
     case "stone": sfx.play("stone"); bump(RES); kick($("slimeBtn"), 0.12); break;
     case "upgrade": sfx.play("upgrade"); kick($("slimeBtn"), 0.3); break;
     case "slotOpen": sfx.play("slotOpen"); { const b = SKB[e.slot]; b.dataset.k = ""; kick(b, 0.5); } break;
     case "dead": sfx.play("dead"); doSettle(false); setTimeout(() => result(false), 800); break;
     case "gameClear": sfx.play("clear"); doSettle(false); BOSSBAR.hidden = true; banner("클리어!", `${e.name} 처치`); setTimeout(() => result(true), 2200); break;
-    case "bossWarn": sfx.play("bossWarn"); banner("보스 등장!", e.name); holdCard = performance.now() + 1600; break;
+    case "bossWarn": sfx.play("bossWarn"); sfx.setBgm("boss"); banner("보스 등장!", e.name); holdCard = performance.now() + 1600; break;
     case "bossPhase": sfx.play("bossWarn"); banner("분노!", `${e.name}가 빨라졌어요`); break;
     case "hopLand": sfx.play("slam"); break;
     case "shroomBoom": sfx.play("bombLand"); break;
@@ -633,7 +704,7 @@ function handle(e) {
     case "bossSlam": sfx.play("globLand", true); break;
     case "bossSummon": sfx.play("gooOn"); break;
     case "prism": sfx.play("gooOn"); tip("prism", `보스가 <b style="color:${GCOL[e.col]}">${GOO.colors[e.col].name}</b>으로 변했어요! 같은 색 웅덩이를 밟아 켜면 훨씬 아프게 맞아요`, 3); break;
-    case "stageClear": sfx.play("clear"); BOSSBAR.hidden = true; holdCard = performance.now() + 2000;
+    case "stageClear": sfx.play("clear"); sfx.setBgm(e.stage >= 2 ? "battle2" : "battle"); BOSSBAR.hidden = true; holdCard = performance.now() + 2000;
       if (unlockMsg) { banner("새 기술!", unlockMsg); unlockMsg = ""; } else banner(`${e.stage}단계 클리어!`, `다음: ${e.next}`); break;
     case "combo": if (e.n >= 3) { COMBO.hidden = false; COMBO.innerHTML = `${e.n}<small>콤보</small>`; COMBO.classList.remove("hit"); void COMBO.offsetWidth; COMBO.classList.add("hit"); } break;
     case "comboEnd": COMBO.hidden = true; break;
@@ -665,7 +736,7 @@ jelly(ACT, () => interact(), "click");
 jelly($("startBtn"), () => { if (scene === "lobby" && !open.length && !busy) openDim("diffDim"); }, "click");
 function interact() {
   if (scene !== "lobby" || !s || !s.near || open.length || busy) return;
-  if (s.near === "gate") openDim("diffDim"); else if (s.near === "wardrobe") openDim("skinDim"); else if (s.near === "altar") openDim("metaDim");
+  if (s.near === "gate") openDim("diffDim"); else if (s.near === "pond") openDim("skinDim"); else if (s.near === "hall") openDim("hallDim"); else if (s.near === "altar") openDim("metaDim");
 }
 function lobbyUI() {
   const o = s.near && s.lobby.objs.find(q => q.id === s.near);
@@ -688,7 +759,7 @@ function loop(t) {
   if (scene === "lobby" && s && s.lobby) {
     const live = !open.length && !busy;
     const inp = live ? input.read() : (input.read(), { mx: 0, my: 0, skill: [], interact: false });
-    stepLobby(s, inp, dt);
+    devGesture(inp); stepLobby(s, inp, dt);
     if (inp.interact) interact();
     s.ev.length = 0;
     render.draw(s, input.ui, frame++, dt, VW, VH); lobbyUI();
@@ -719,6 +790,17 @@ function loop(t) {
   joyUI(); tickJelly(dt);
   requestAnimationFrame(loop);
 }
+// 업데이트 안내: 버전이 바뀐 뒤 첫 실행에 한 번(처음 하는 사람은 건너뜀)
+{ let v = null; try { v = localStorage.getItem("proto.ver"); } catch {}
+  const old = v != null || !!localStorage.getItem("proto.meta");
+  if (v !== UPDATE.ver) { try { localStorage.setItem("proto.ver", UPDATE.ver); } catch {}
+    if (old) { $("updList").innerHTML = UPDATE.notes.map(n => `<li>${n}</li>`).join(""); setTimeout(() => { if (!open.length) { open.push("updDim"); $("updDim").hidden = false; input.ui.paused = true; } }, 400); } } }
+// 모바일 웹앱: 창 밖 끌기·스크롤 끝 튕김이 문서 전체를 끌어올렸다 되돌리던 문제 → 스크롤 가능한 목록 안이 아니면 터치 이동 막기
+document.addEventListener("touchmove", e => {
+  let el = e.target;
+  while (el && el !== document.body) { if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return; el = el.parentElement; }
+  e.preventDefault();
+}, { passive: false });
 fit();
 requestAnimationFrame(loop);
 window.__goo = { get state() { return s; }, get scene() { return scene; }, start, goLobby, openDim, closeDim, interact };   // 디버그 훅

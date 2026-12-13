@@ -17,6 +17,8 @@ export const CFG = {
   player: { hp: 6, r: 6, speed: 66, accel: 900, decel: 700, turnMul: 1.6,
             dashSpeed: 240, dashTime: 0.18, dashCarry: 1.25, buffer: 0.15, iframes: 1.2, counterMul: 2 },
   chain: { minSpeed: 60, keep: 0.6, dmg: 3, r: 9 },          // 넉백으로 미끄러진 적이 다른 적과 부딪히면 연쇄 피해
+  knight: { r: 30, n: 6, cd: 14, dmg: 40, swing: 52, kb: 46, show: 0.7 },   // 기사(명예 보상): 반경 r 안 적 n마리 이상 = 포위 → 반경 swing 휘두르기(피해·밀치기), 재사용 cd초
+  bossFight: { minionHp: [1.3, 1.8, 2.2, 2.5, 2.5], chaseFrom: 110, chaseMax: 2.2 },     // 보스전: 소환 정예 체력 배수(단계별) · 이 거리부터 보스가 빨라짐(최대 +220%)
   spawn: { r: 230, despawn: 420, every: 2.0, minEvery: 0.38, ramp: 0.007, cap: 28, capPerMin: 7, hpRamp: 150,   // 적 체력 ×(1 + (t/150)²): 초반은 거의 그대로, 2분 반 뒤 2배, 5분 뒤 5배
           
            groupChance: 0.2, group: [3, 4], eliteEvery: 45, lungeAfter: 12,
@@ -45,25 +47,59 @@ export const SKINS = {
   sun:   { name: "해바라기",  cols: ["#fff4b8", "#ffc84a", "#e0873a"] },
   lilac: { name: "라벤더",    cols: ["#f4e4ff", "#b993ee", "#7a58bd"] },
   mint:  { name: "청록",      cols: ["#a4f6ee", "#22b9a9", "#2a7c9c"] },
+  hero:  { name: "용사",      cols: ["#d8e6ff", "#5470ff", "#2b2f9e"], gear: "helm" },   // 명예의 전당 '용사' 보상(금빛 투구 기본 장착)
 };
+// 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
+export const UPDATE = { ver: "12", notes: [
+  "옷장 나무 → 슬라임 연못: 스킨과 치장을 연못에서 골라요",
+  "명예의 전당: 난이도별 첫 클리어 트로피 (용사 스킨 · 기사 패시브 · 밀짚모자)",
+  "보스전은 1:1! 일반 몬스터가 사라지고 보스가 부르는 정예(왕관)만 나와요",
+  "후반 난이도 조정: 3단계부터 한 번에 하트 2개 · 회복 감소",
+  "새 배경음악 4곡 · 영구 강화 10종으로 확장",
+  "강화 카드 '추천' 표시 · 장착 슬롯을 누르면 바로 설명",
+  "콤보 숫자 흔들림 · 모바일 화면이 튀는 문제 · 이어하기 오류 수정",
+] };
+// 치장(모자): only = 장착 가능한 스킨. Unity: CosmeticDef
+export const HATS = { straw: { name: "밀짚모자", only: ["base"] } };
 export const SLIME_BASE = BG_PALETTE.length;                          // 슬라임 팔레트 시작 인덱스
 Object.values(SKINS).forEach((K, i) => { const b = SLIME_BASE + i * 3; K.idx = [b, b + 1, b + 2]; K.map = { 8: b, 9: b + 1, 10: b + 2 }; });
 export const PALETTE = [...BG_PALETTE, ...Object.values(SKINS).flatMap(K => K.cols)];
+// 로비 숲·나무·공격 범위 색 = 고정 팔레트 번호만 사용(픽셀 원칙: 팔레트 밖 색 금지 · 디더/외톨이 점 없음)
+export const FOREST = {
+  depth: [   // 깊이별 수관 [외곽선, 몸통, 그늘, 빛, 반짝] — 방에서 멀수록 어둡게
+    [1, 9, 10, 16, 12],
+    [1, 10, 15, 9, 16],
+    [1, 15, 1, 10, 9],
+    [1, 1, 1, 15, 10],
+  ],
+  floor: 1, grassShade: 9, grassTuft: 9, edgeShade: 9,
+  // 단독 나무(레퍼런스: 잎 뭉치 수십 개 · 아래는 보라 그늘 · 왼쪽 위 빛) [외곽선, 속 그늘, 그늘, 몸통, 빛, 반짝] / 줄기 [외곽선, 어둠, 몸통, 빛]
+  trees: {
+    green:  { crown: [1, 15, 10, 9, 8, 12], bark: [1, 2, 15, 13] },
+    teal:   { crown: [1, 15, 4, 10, 16, 12], bark: [1, 2, 15, 13] },
+    autumn: { crown: [1, 2, 3, 7, 12, 12], bark: [1, 2, 15, 13] },
+  },
+};
+export const DANGER = { fill: 3, edge: 3, hot: 12, dark: 2 };   // 붉은 공격 범위(바닥 예고)
 // 로비: 무한 확장 없는 작은 네모 숲 공간(도트). 오브젝트는 E키(모바일 버튼)로 상호작용
 export const LOBBY = {
   w: 256, h: 192, spawn: { x: 128, y: 156 },
   objs: [
     { id: "gate", name: "워프 게이트", x: 128, y: 52, box: [-30, -14, 30, 4], reach: 34 },
-    { id: "wardrobe", name: "옷장 나무", x: 54, y: 118, box: [-12, -8, 12, 4], reach: 28 },
+    { id: "pond", name: "슬라임 연못", x: 56, y: 122, box: [-26, -7, 26, 6], reach: 34 },
+    { id: "hall", name: "명예의 전당", x: 200, y: 64, box: [-25, -8, 25, 3], reach: 30 },
     { id: "altar", name: "점액 제단", x: 204, y: 118, box: [-12, -8, 12, 4], reach: 28 },   // 판 밖 성장(영구 강화·스킬 해금·도전 과제)
   ],
+  deco: [{ id: "tree", v: "autumn", x: 26, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 240, y: 168, box: [-5, -4, 5, 2] }],   // 장식 나무(상호작용 없음, 충돌만)
   // 세로 화면(폰 세로): 좁고 긴 방 — 폭 176도트 = 아이폰 세로(2배율 ≈ 190~220도트)에 방 전체가 들어감
   port: { w: 176, h: 248, spawn: { x: 88, y: 214 },
     objs: [
       { id: "gate", name: "워프 게이트", x: 88, y: 56, box: [-30, -14, 30, 4], reach: 34 },
-      { id: "wardrobe", name: "옷장 나무", x: 38, y: 150, box: [-12, -8, 12, 4], reach: 28 },
+      { id: "pond", name: "슬라임 연못", x: 42, y: 156, box: [-26, -7, 26, 6], reach: 34 },
+      { id: "hall", name: "명예의 전당", x: 146, y: 100, box: [-25, -8, 25, 3], reach: 30 },
       { id: "altar", name: "점액 제단", x: 138, y: 150, box: [-12, -8, 12, 4], reach: 28 },
-    ] },
+    ],
+    deco: [{ id: "tree", v: "autumn", x: 20, y: 38, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 160, y: 226, box: [-5, -4, 5, 2] }] },
 };
 
 // ── 판 밖 성장 ── 판이 끝나면 젤리(재화) 정산 → 점액 제단에서 영구 강화·스킬 해금. 도전 과제는 스킬·스킨·젤리 보상.
@@ -74,12 +110,17 @@ export const META = {
   diffMul: { easy: 0.8, normal: 1, hard: 1.4 },
   startSkills: ["dash"],
   // 스킬 해금: 단계 보스를 처음 잡으면 그 단계의 unlock 스킬이 영구 해금(STAGES[].unlock). 그 판에서도 바로 사용 가능
-  perks: [                                          // 영구 강화(단계별 비용)
-    { id: "hp",    name: "말랑 체력",   desc: "최대 하트 +1",           cost: [60, 150],      mod: { hp: 1 } },
-    { id: "atk",   name: "단단한 점액", desc: "공격력 +6%",             cost: [50, 110, 200], mod: { atk: 0.06 } },
-    { id: "spd",   name: "미끄러운 발", desc: "이동 속도 +5%",          cost: [40, 100],      mod: { spd: 0.05 } },
-    { id: "stone", name: "강화석 주머니", desc: "시작 강화석 +5",       cost: [30, 70, 120],  mod: { stones: 5 } },
-    { id: "goo",   name: "흡수 체질",   desc: "웅덩이 충전량 +20%",     cost: [60, 140],      mod: { goo: 0.2 } },
+  perks: [                                          // 영구 강화(단계별 비용) · 젤리 쓸 곳 = 기본 5종 + 특수 5종(합계 약 7,600젤리)
+    { id: "hp",     name: "말랑 체력",     desc: "최대 하트 +1",                  cost: [60, 150, 320],           mod: { hp: 1 } },
+    { id: "atk",    name: "단단한 점액",   desc: "공격력 +6%",                    cost: [50, 110, 200, 320, 480], mod: { atk: 0.06 } },
+    { id: "spd",    name: "미끄러운 발",   desc: "이동 속도 +5%",                 cost: [40, 100, 180],           mod: { spd: 0.05 } },
+    { id: "stone",  name: "강화석 주머니", desc: "시작 강화석 +5",                cost: [30, 70, 120, 190],       mod: { stones: 5 } },
+    { id: "goo",    name: "흡수 체질",     desc: "웅덩이 충전량 +20%",            cost: [60, 140, 260],           mod: { goo: 0.2 } },
+    { id: "magnet", name: "끈끈한 혀",     desc: "강화석·웅덩이 끌어오는 범위 +15%", cost: [40, 90, 170],         mod: { magnet: 0.15 } },
+    { id: "luck",   name: "반짝 행운",     desc: "희귀·영웅 카드 확률 +15%",      cost: [80, 180, 340],           mod: { luck: 0.15 } },
+    { id: "boss",   name: "왕 사냥꾼",     desc: "보스에게 주는 피해 +10%",       cost: [70, 160, 300],           mod: { boss: 0.1 } },
+    { id: "jelly",  name: "젤리 저금통",   desc: "판을 마칠 때 받는 젤리 10% 더 받기",               cost: [100, 220, 400],          mod: { jelly: 0.1 } },
+    { id: "revive", name: "다시 말랑",     desc: "쓰러지면 한 번 하트 절반으로 부활", cost: [450],                mod: { revive: 1 } },
   ],
   achievements: [
     { id: "first",     name: "첫 걸음",       desc: "판 하나 끝내기",                 test: { total: { k: "runs", gte: 1 } },       reward: { jelly: 20 } },
@@ -92,7 +133,13 @@ export const META = {
     { id: "combo100",  name: "멈추지 않는 손", desc: "콤보 100 달성",                 test: { run: { k: "maxCombo", gte: 100 } },  reward: { jelly: 50 } },
     { id: "hard1",     name: "단단한 각오",   desc: "어려움에서 왕딱정벌레 처치",       test: { run: { k: "hardBoss", gte: 3 } },    reward: { jelly: 60 } },
   ],
-  lockedSkins: ["sun", "lilac", "mint"],            // 과제 보상 스킨(나머지는 처음부터)
+  lockedSkins: ["sun", "lilac", "mint", "hero"],    // 과제·명예 보상 스킨(나머지는 처음부터)
+  // 명예의 전당: 난이도별 첫 클리어 트로피(슬라임 색) → 보상. col = 트로피 [빛, 몸통] 팔레트 번호
+  honors: [
+    { id: "hero",       name: "용사",   diff: "hard",   desc: "어려움 난이도 첫 클리어", reward: "용사 슬라임 스킨(슬라임 연못)", col: [6, 4] },
+    { id: "knight",     name: "기사",   diff: "normal", desc: "보통 난이도 첫 클리어",   reward: "영구 패시브: 포위당하면 기사가 나와 크게 휘두르기", col: [13, 14] },
+    { id: "adventurer", name: "모험가", diff: "easy",   desc: "쉬움 난이도 첫 클리어",   reward: "치장: 밀짚모자(기본 슬라임 전용)", col: [12, 7] },
+  ],
 };
 
 // 웨이브 단계: dur초마다 적 구성이 바뀌고 끝에 보스. 마지막 보스 처치 = 클리어. table: 가중치 w, from = 단계 안에서 등장 시작(초), pack = 대열
@@ -103,11 +150,11 @@ export const STAGES = [
     table: [{ kind: "bug", w: 10 }, { kind: "frog", from: 15, w: 2.2 }, { kind: "thief", from: 35, w: 1.4 }] },
   { name: "웅덩이 언덕", dur: 90, boss: "bossThief", clearHeal: 2, unlock: "devour", spawnMul: 1.0, capMul: 1.0,
     table: [{ kind: "bug", w: 10 }, { kind: "frog", w: 2 }, { kind: "thief", w: 1.8 }, { kind: "shroom", from: 15, w: 1.6 }, { kind: "spitter", from: 40, w: 1.4 }] },
-  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 2, unlock: "glob", spawnMul: 0.75, capMul: 1.2,
+  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.72, capMul: 1.25, heartMul: 0.45, hit: 2,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
     table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 60, w: 1.2, pack: [4, 5] }] },
-  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 2, unlock: "acid",
+  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.75, capMul: 1.2, hit: 2, heartMul: 0.2,   // 4단계부터 맞으면 하트 2개
     table: [{ kind: "bug", w: 8 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.4 }, { kind: "ant", w: 1.6, pack: [4, 6] }] },
-  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split",
+  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split", spawnMul: 0.75, capMul: 1.2, hit: 2, heartMul: 0.15,
     table: [{ kind: "bug", w: 7 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.2 }, { kind: "ant", w: 1.6, pack: [4, 6] }, { kind: "snail", from: 10, w: 1.5 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }] },
 ];
 
@@ -130,9 +177,10 @@ export const ENEMIES = {
             layer: { range: 95, tele: 0.9, cd: 4.5, r: 18, life: 4 } },
   // ── 보스: tier boss = 포식 불가(큰 피해만) · 넉백 거의 없음 · 시간 체력 보정 없음(난이도 배수만).
   // patterns를 순서대로 반복. 각 패턴은 tele(예고) → 실행. scale = 그림 배율(임시: 기존 적 도트 확대) · enter = 하늘에서 떨어지는 등장 연출
-  bossBug:   { name: "대왕벌레", frames: ["bug0", "bug1"], colored: true, hp: 150, r: 9, speed: 18, contact: 1, atkCd: 1.2, tier: "boss", stone: 1, stoneN: 8, ai: "boss", scale: 2,
+  bossBug:   { name: "대왕벌레", frames: ["bug0", "bug1"], colored: true, hp: 120,   // 1:1 보스전 전환으로 150 → 120
+              r: 9, speed: 18, contact: 1, atkCd: 1.2, tier: "boss", stone: 1, stoneN: 8, ai: "boss", scale: 2,
             enter: 1.2, gap: 2.2, patterns: ["charge", "summon", "charge"],            // 첫 보스: 돌진만으로도 잡히게(느린 예고·긴 쉬는 시간)
-            charge: { tele: 1.1, time: 0.5, speed: 120 }, summon: { tele: 0.8, kind: "bug", n: 3 }, lunge: { time: 0.6 },
+            charge: { tele: 1.1, time: 0.5, speed: 120 }, summon: { tele: 0.8, kind: "bug", n: 2 }, lunge: { time: 0.6 },
             slam: { tele: 1.0, r: 22, dmg: 1 }, phase2: { at: 0.5, gap: 0.7, speed: 1.3, add: ["slam"] } },   // 체력 절반 = 2페이즈(분노): 빨라지고 패턴 추가
   bossThief: { name: "도둑 대장", frames: ["thief0", "thief1"], colored: true, hp: 420, r: 10, speed: 20, contact: 1, atkCd: 1.0, tier: "boss", stone: 1, stoneN: 10, ai: "boss", scale: 2.5,
             enter: 1.3, gap: 1.5, patterns: ["prism", "charge", "summon", "ring"], prismMul: 1.5,
@@ -183,7 +231,8 @@ export const SKILLS = {
               B: { name: "거대 점액포", desc: "연사력 감소, 거대 탄이 경로의 모든 적을 밀치며 큰 피해" } } },
   devour: { name: "포식", icon: "icoDevour", color: 3, tag: "근접 처치·스택 회복",
     // 1마리만 삼키지만 주변(area) 적 모두에게 피해 · 시전 시 대상에게 짧게 돌진(lunge)
-    base: { cd: 2.2, range: 26, area: { r: 34, dmg: 6 }, lunge: { d: 16, t: 0.08 }, need: 3, eliteDmg: 25, cast: 0.3, spray: { r: 22, dmg: 3, slow: 1.5 }, sated: 3, shield: 5, aura: { r: 26, dps: 6 },
+    base: { cd: 2.2, range: 26, area: { r: 34, dmg: 6 }, lunge: { d: 16, t: 0.08 }, need: 3, healCd: 8,   // 회복은 8초에 한 번(후반 처치 폭주 시 무한 회복 방지)
+            eliteDmg: 25, cast: 0.3, spray: { r: 22, dmg: 3, slow: 1.5 }, sated: 3, shield: 5, aura: { r: 26, dps: 6 },
             spit: { max: 3, cd: 0.45, dmg: 14, speed: 190, r: 5, life: 0.9, boom: 16 } },   // 뱉기: 삼킨 적(최대 3)을 근처에 적이 없을 때 탄으로 되쏨
     lv: ["근처 일반 적 1마리에게 짧게 돌진해 삼킴 + 주변 적 모두 피해 · 3스택마다 하트 1 회복 · 삼킬 때마다 공격력 영구 +3% · 근처에 적이 없으면 삼킨 적을 뱉어 공격(최대 3)", "사거리·주변 피해 범위 증가 · 시전 중 피해 50% 감소", "포식 시 소화액: 주변 약한 피해 + 1.5초 둔화",
          "체력 20% 이하 엘리트도 포식(2스택)", "회복 시 3초 '포만감': 이동·공격 속도 증가"],
@@ -225,7 +274,12 @@ export const CARDS = {
     common: { name: "일반", w: 62, fr: "cream" },
     rare:   { name: "희귀", w: 28, fr: "sky" },
     epic:   { name: "영웅", w: 10, fr: "butter" },
+    legend: { name: "전설", w: 10, fr: "pink" },
   },
+  // 등급 먼저 뽑고 → 그 등급 카드 중에서 고름(등급 확률이 그대로 체감되게). 평소엔 영웅까지만
+  tier: { common: 60, rare: 30, epic: 10 },
+  // 보스 처치 보상 카드: 1장은 전설 확정, 나머지 2장은 아래 확률(전설 포함)
+  tierBoss: { common: 30, rare: 10, epic: 30, legend: 30 },
   synergyMul: 2.2,                          // 시너지 카드·켜진 색 카드 가중치
   skillRarity: ["common", "common", "rare", "rare", "epic"],   // 장착 스킬 Lv0→1 … Lv4→분기
   pool: [
@@ -247,6 +301,14 @@ export const CARDS = {
     { id: "rainbow",  kind: "syn", rarity: "epic", max: 1, icon: "drop@wild", req: { goos: 2 }, name: "무지개 점액", desc: "세 색이 모두 켜지면 피해 +40%",   fx: { rainbow: 0.4 } },
     { id: "tasty",    kind: "syn", rarity: "rare", max: 1, icon: "icoDevour", req: { skill: "devour" }, name: "맛있는 웅덩이", desc: "포식하면 삼킨 적 색 게이지 +2", fx: { tasty: 2 } },
     { id: "splash",   kind: "syn", rarity: "rare", max: 1, icon: "icoDash",   req: { skill: "dash" },   name: "물보라 돌진",  desc: "돌진 중엔 웅덩이를 3배 넓게 흡수", fx: { splash: 3 } },
+    { id: "tough",    kind: "passive", rarity: "epic", max: 2, icon: "heart",  name: "탱탱한 껍질", desc: "최대 하트 +1 · 모든 피해 +8%",  fx: { maxHp: 1, atk: 0.08 } },
+    { id: "swift",    kind: "passive", rarity: "epic", max: 2, icon: "icoSpd", name: "번개 점액",   desc: "이동 +10% · 쿨타임 10% 빨리 참", fx: { spd: 0.1, rate: 0.1 } },
+    // 전설: 보스를 잡았을 때만 나옴(판마다 한 번씩)
+    { id: "crown",    kind: "passive", rarity: "legend", max: 1, icon: "icoAtk",    name: "왕의 점액",   desc: "모든 피해 +35%",                         fx: { atk: 0.35 } },
+    { id: "overclock",kind: "passive", rarity: "legend", max: 1, icon: "icoCd",     name: "폭주 반죽",   desc: "모든 쿨타임 30% 빨리 참",                 fx: { rate: 0.3 } },
+    { id: "undying",  kind: "passive", rarity: "legend", max: 1, icon: "heart",     name: "불사의 젤리", desc: "쓰러지면 한 번 하트 절반으로 부활",       fx: { revive: 1 } },
+    { id: "golden",   kind: "passive", rarity: "legend", max: 1, icon: "heart",     name: "황금 심장",   desc: "최대 하트 +2, 하트 모두 회복",            fx: { maxHp: 2, heal: 99 } },
+    { id: "prismGoo", kind: "goo",     rarity: "legend", max: 1, icon: "drop@wild", name: "삼원색 폭주", desc: "세 색 게이지 즉시 가득 · 줄어드는 속도 절반", fx: { fillGoo: 1, decay: 0.5 } },
   ],
 };
 
@@ -312,6 +374,10 @@ export const SPRITES = {
   uiPlus:  ["........", "...11...", "...11...", ".111111.", ".111111.", "...11...", "...11...", "........"],
   uiKey:   ["........", ".111111.", "1CCCCCC1", "1C1CC1C1", "1CCCCCC1", "1C1111C1", "1CCCCCC1", ".111111."],
   uiPhone: ["..1111..", ".1CCCC1.", ".1C55C1.", ".1C55C1.", ".1C55C1.", ".1CCCC1.", ".1C11C1.", "..1111.."],
+  // 치장·명예 보상(코드가 아닌 스프라이트 = 같은 이름 PNG로 교체 가능)
+  hat_straw: ["....11111....", "...1c77771...", "...1333331...", ".117777777711", "17777777777c1", ".11111111111."],
+  helm:      ["...33....", "..333....", "..11111..", ".1777771.", "177c77771", "171111171", "1.......1"],
+  knight:    ["....33....", "...333....", "..111111..", ".1dddddd1.", ".1d1111d1.", ".1dddddd1.", "..111111..", ".14444441.", "1c144441c1", ".14444441.", "..11..11..", "..1e..e1..", "..11..11.."],
   heart: [".11...11.", "1331.1331", "13C333331", "133333321", ".1333321.", "..13321..", "...121...", "....1...."],   // 외곽선 = 게임 외곽선색
   // UI 아이콘 8×8 (스킬)
   icoShot:   ["........", "....1111", "...18891", ".D.19991", "D..19991", ".D.11991", "....1111", "........"],
@@ -354,7 +420,7 @@ export const JUICE = {
   hitstop:  { on: true, key: "1", name: "히트 스톱", hit: 0.04, dash: 0.08, kill: 0.1, max: 0.12, hitGap: 0.12, killGap: 0.3,   // 간격: 연사·연쇄 처치 때 계속 멈추지 않게
               noStop: { glob: 1, crit: 1, acid: 1, pool: 1, burn: 1, chain: 1, aura: 1, spit: 1, split: 1, burnboom: 1 } },                    // 광역·지속 피해 처치는 스톱 없음(폭탄 렉 체감 방지)
   flash:    { on: true, key: "2", name: "흰 번쩍임", dur: 0.06, color: 12, blinks: 2, blinkStep: 0.06, invRing: 13 },
-  knockback:{ on: true, key: "3", name: "넉백", dur: 0.1, px: { shot: 4, dash: 12, glob: 6, crit: 6, king: 10, chain: 6, split: 2, devour: 4, spit: 8, default: 4 } },
+  knockback:{ on: true, key: "3", name: "넉백", dur: 0.1, px: { shot: 4, dash: 12, glob: 6, crit: 6, king: 10, knight: 46, chain: 6, split: 2, devour: 4, spit: 8, default: 4 } },
   sound:    { on: true, key: "4", name: "효과음 피치·합치기", pitch: 0.08, merge: 0.05 },
   shake:    { on: true, key: "5", name: "화면 흔들림", dash: [2, 0.1], kill: [3, 0.15], hurt: [4, 0.2], elite: [4, 0.25], big: [2, 0.12], dead: [5, 0.3], boss: [5, 0.45], bossSlam: [3, 0.2] },
   debris:   { on: true, key: "6", name: "파편·숫자", n: [4, 6], size: 2, life: 0.3, speed: 70, merge: 0.35 },

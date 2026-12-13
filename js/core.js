@@ -26,7 +26,7 @@ export function createGame(seed = 1, opt = {}) {
     goo: { red: 0, blue: 0, yellow: 0 }, belly: [], eshots: [], epools: [],   // 적 탄 · 적 독 장판
     stage: 0, stageT: 0, boss: null, bossKills: 0,                         // 웨이브 단계 · 현재 보스 id
     unlocked: opt.unlocked || null,                                        // 판 밖에서 해금한 스킬(null = 전부: 봇·개발용)
-    mods: { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, ...(opt.mods || {}) },   // 영구 강화 보정
+    mods: { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, magnet: 0, luck: 0, boss: 0, revive: 0, ...(opt.mods || {}) },   // 영구 강화 보정
     cards: {}, picks: 0, offer: null, newSkills: [], booms: [],            // 판 안 카드: 뽑은 횟수 · 현재 제시된 3장 · 이번 판 새로 해금한 스킬
     cm: { spd: 0, atk: 0, rate: 0, magnet: 0, burn: 0, chill: 0, haste: 0, need: 0, decay: 0, goo: 0, burnBoom: 0, shatter: 0, zap: 0, rainbow: 0, tasty: 0, splash: 0 },   // 카드 누적 효과
   };
@@ -41,7 +41,8 @@ export function createGame(seed = 1, opt = {}) {
   s.slotOpen = s.unlocked ? Math.min(SLOT_N, s.unlocked.length) : SLOT_N;
   if (!s.unlocked) s.preset.forEach((id, i) => { if (i && id && !s.slots.includes(id)) s.slots[i] = id; });
   const D = DIFFS[s.diff], M = s.mods; s.p.max = s.p.hp = P.hp + D.hearts + M.hp; s.eliteT = D.elite;
-  s.atkMul = 1 + M.atk; s.stones = M.stones;                    // 지난 판 프리셋 이어쓰기(열린 칸만)
+  s.atkMul = 1 + M.atk; s.stones = M.stones; s.cm.magnet += M.magnet; s.revives = M.revive;
+  s.knight = !!opt.knight; s.knightCd = 3; s.hat = opt.hat || null;   // 명예 보상: 기사 패시브 · 치장                    // 지난 판 프리셋 이어쓰기(열린 칸만)
   s.ev.length = 0;
   return s;
 }
@@ -140,8 +141,10 @@ function hurtPlayer(s, n) {
   if (p.shieldT > 0) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (p.castT > 0 && s.lv.devour >= 1 && rand(s) < 0.5) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (s.splitT > 0) return;                                        // 분열 중: 본체 없음(미니가 대신 맞음)
+  n = Math.max(n, STAGES[s.stage]?.hit || 1);                        // 후반 단계: 한 번에 하트 2개
   p.hp -= n; p.inv = P.iframes; s.stats.hurt++;
   s.ev.push({ type: "hurt", x: p.x, y: p.y, hp: p.hp });
+  if (p.hp <= 0 && s.revives > 0) { s.revives--; p.hp = Math.ceil(p.max / 2); p.inv = 2.5; s.ev.push({ type: "revive", x: p.x, y: p.y, hp: p.hp }); return; }   // 영구 강화: 다시 말랑(부활)
   if (p.hp <= 0) { s.mode = "dead"; s.ev.push({ type: "dead" }); }
 }
 
@@ -155,6 +158,7 @@ function dmgEnemy(s, e, n, kx = 0, ky = 0, src = "") {
   n = Math.round(n * 10) / 10;
   if (e.st === "enter") return;                                      // 보스 등장 연출 중 무적
   const BK = ENEMIES[e.kind];
+  if (BK.tier === "boss") n *= 1 + s.mods.boss;                      // 영구 강화: 보스 사냥꾼
   if (BK.prismMul && src in COLOR_SRC && gooOn(s, e.col)) n *= BK.prismMul;   // 최종 보스: 같은 색 효과가 켜져 있으면 큰 피해
   e.hp -= n; e.hurtT = 2.5;
   if (kx || ky) knock(e, kx, ky, src);
@@ -221,7 +225,7 @@ function kill(s, e, eaten, src = "") {
   }
   if (s.cm.burnBoom && e.burnT > 0) s.booms.push({ x: e.x, y: e.y });   // 시너지: 화염 터짐(연쇄 재귀 방지: 틱 끝에 처리)
   if (e.acidT > 0 && has(s, "acid") && s.lv.acid >= 4) { const A = acidP(s); addPool(s, e.x, e.y, A.pool.r, A.pool.life); }
-  if (rand(s) < CFG.items.heartDrop) s.items.push({ x: e.x, y: e.y, kind: "heart", pop: 0.3 });
+  if (rand(s) < CFG.items.heartDrop * (STAGES[s.stage]?.heartMul ?? 1)) s.items.push({ x: e.x, y: e.y, kind: "heart", pop: 0.3 });
   s.ev.push({ type: "kill", id: e.id, x: e.x, y: e.y, kind: e.kind, col: e.col, eaten, src, elite: K.tier !== "normal", boss: K.tier === "boss" });
 }
 
@@ -351,6 +355,8 @@ AI.bomber = (s, e, K, tgt, d, sp, dt) => {
 function spawnBoss(s) {
   const id = STAGES[s.stage].boss, K = ENEMIES[id], p = s.p;
   spawnEnemy(s, id, p.x + p.fx * 50, p.y + p.fy * 30);
+  for (const o of s.en) if (ENEMIES[o.kind].tier !== "boss") { o.dead = true; s.ev.push({ type: "poof", x: o.x, y: o.y }); }   // 보스 등장 = 일반 몬스터 흩어짐(보상 없음) → 1:1
+  s.en = s.en.filter(o => !o.dead);
   const e = s.en[s.en.length - 1]; e.st = "enter"; e.tm = K.enter; e.pi = 0; e.cd = K.gap;
   s.boss = e.id; s.ev.push({ type: "bossWarn", name: K.name, stage: s.stage, x: e.x, y: e.y });
 }
@@ -375,13 +381,14 @@ function bossDown(s, e) {
   p.hp = Math.min(p.max, p.hp + ST.clearHeal); s.ev.push({ type: "heal", hp: p.hp });
   s.stage++; s.stageT = 0;
   s.ev.push({ type: "stageClear", name: K.name, next: STAGES[s.stage].name, stage: s.stage });
+  s.bossOffer = true;                                                // 보스 보상: 전설 1장 확정 카드(강화석 없이)
 }
 const GRANT = ["dash", "shot", "devour", "glob", "acid", "split"];     // 판 안 기술 지급 순서(단계 보상과 겹칠 때)
 // 보스 AI: 등장 → (걷기 gap초 → 패턴 예고 → 실행) 반복
 const BOSS_PAT = {
   charge: { start(s, e, P, tgt, d) { e.dx = (tgt.x - e.x) / d; e.dy = (tgt.y - e.y) / d; },
             act(s, e, P) { e.st = "lunge"; e.tm = P.time; } },
-  summon: { act(s, e, P) { for (let i = 0; i < P.n; i++) { const a = i / P.n * Math.PI * 2; spawnEnemy(s, P.kind, e.x + Math.cos(a) * 22, e.y + Math.sin(a) * 16); } s.ev.push({ type: "bossSummon", x: e.x, y: e.y }); } },
+  summon: { act(s, e, P) { for (let i = 0; i < P.n; i++) { const a = i / P.n * Math.PI * 2; spawnEnemy(s, P.kind, e.x + Math.cos(a) * 22, e.y + Math.sin(a) * 16); const m = s.en[s.en.length - 1]; m.minion = true; m.hp = m.max = Math.round(m.hp * CFG.bossFight.minionHp[Math.min(s.stage, 4)]); m.col = "wild"; } /* 보스 소환 = 정예(체력↑·보라 웅덩이·왕관 표시) */ s.ev.push({ type: "bossSummon", x: e.x, y: e.y }); } },
   slam:   { start(s, e, P, tgt) { e.sx = e.x; e.sy = e.y; e.tx = tgt.x; e.ty = tgt.y; e.air = true; },
             act(s, e, P) { e.air = false; e.x = e.tx; e.y = e.ty; const p = s.p;
               if (s.splitT <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) / 0.7) < P.r) hurtPlayer(s, P.dmg);
@@ -441,8 +448,20 @@ function ringPos(s) {
 }
 
 // ---------- 메인 틱 ----------
+// 기사(명예 '기사' 영구 패시브): 포위(반경 r 안 n마리↑)되면 잠깐 나와 크게 휘둘러 피해 + 밀치기
+function knightStep(s, dt) {
+  const C = CFG.knight, p = s.p;
+  if (!s.knight || (s.knightCd -= dt) > 0) return;
+  let n = 0, sx = 0, sy = 0;
+  for (const e of s.en) if (!e.dead && dist(e, p) < C.r) { n++; sx += e.x - p.x; sy += e.y - p.y; }
+  if (n < C.n) return;
+  s.knightCd = C.cd;
+  for (const e of s.en) { const d = dist(e, p); if (e.dead || d > C.swing || e.st === "enter") continue; dmgEnemy(s, e, C.dmg, (e.x - p.x) / (d || 1), (e.y - p.y) / (d || 1), "knight"); }
+  s.ev.push({ type: "knight", x: p.x, y: p.y, a: Math.atan2(sy, sx), n });
+}
 export function step(s, inp, dt) {
   if (s.mode !== "play") return;
+  knightStep(s, dt);
   // 히트 스톱·슬로모션은 연출(JuiceManager)이 timeScale로 처리 → 로직은 받은 dt만 사용(봇·Unity 동일)
   if ((s.comboT -= dt) <= 0 && s.combo) { s.combo = 0; s.comboMark = 0; s.ev.push({ type: "comboEnd" }); }
   s.t += dt;
@@ -566,7 +585,7 @@ export function step(s, inp, dt) {
         if (s.cm.tasty) gooAdd(s, e.col, s.cm.tasty, ex, ey, true);     // 시너지: 맛있는 웅덩이
         s.stacks += gain; say(s, p.x, p.y - 14, `포식 ${Math.min(s.stacks, o.need)}/${o.need}`, "#55d27a");
         if (s.stacks >= o.need) {
-          s.stacks = 0; p.hp = Math.min(p.max, p.hp + 1); s.ev.push({ type: "heal", hp: p.hp });
+          s.stacks = 0; if (s.t >= (s.devHealAt || 0) && p.hp < p.max) { p.hp++; s.devHealAt = s.t + (o.healCd || 0); s.ev.push({ type: "heal", hp: p.hp }); }
           if (l >= 4) p.satedT = o.sated;
           if (s.branch.devour === "B") { p.shieldT = o.shield; p.auraT = o.shield; }
         }
@@ -738,7 +757,8 @@ export function step(s, inp, dt) {
     if (e.burnT > 0) { e.burnT -= dt; if ((e.burnAcc += dt) >= 0.5) { e.burnAcc = 0; dmgEnemy(s, e, GOO.colors.red.burn.dps * 0.5 * (1 + s.cm.burn), 0, 0, "burn"); if (e.dead) continue; } }
     // 목표: 킹 슬라임이 가까우면 어그로
     const tgt = s.king && dist(e, s.king) < dist(e, p) + 30 ? s.king : p, d = dist(e, tgt) || 1;
-    const sp = K.speed * (e.slowT > 0 ? e.slowK : 1), rooted = e.rootT > 0 || !!e.kb;   // 넉백 중엔 AI 이동 정지
+    const far = K.tier === "boss" && tgt === p ? Math.max(0, d - CFG.bossFight.chaseFrom) : 0;   // 보스전 1:1 — 도망가도 따라옴(멀수록 빨라짐)
+    const sp = K.speed * (e.slowT > 0 ? e.slowK : 1) * (1 + Math.min(CFG.bossFight.chaseMax, far / 60)), rooted = e.rootT > 0 || !!e.kb;   // 넉백 중엔 AI 이동 정지
     if (e.rootT > 0) { e.tm += dt; e.cd += dt; }                         // 속박: 이동·공격 정지(상태 타이머도 멈춤)
     if (!rooted) AI[K.ai || "chase"](s, e, K, tgt, d, sp, dt);
     if (e.st === "tele" && e._ps !== "tele") e.teleAt = s.t;            // 예고 시작 시각 → 바닥 하이라이트 겹침 순서(늦게 시전한 게 위)
@@ -807,7 +827,7 @@ export function step(s, inp, dt) {
   const IC = CFG.items.cell * T, gx = Math.floor(p.x / IC), gy = Math.floor(p.y / IC), gr = Math.ceil(s.spawnR / IC);
   for (let y = gy - gr; y <= gy + gr; y++) for (let x = gx - gr; x <= gx + gr; x++) {
     const k = tileKey(x, y); if (s.gen.has(k)) continue; s.gen.add(k);
-    if ((x || y) && rand(s) < CFG.items.cellChance) s.items.push({ x: (x + 0.15 + rand(s) * 0.7) * IC, y: (y + 0.15 + rand(s) * 0.7) * IC, kind: "heart", pop: 0 });
+    if ((x || y) && rand(s) < CFG.items.cellChance * (STAGES[s.stage]?.heartMul ?? 1)) s.items.push({ x: (x + 0.15 + rand(s) * 0.7) * IC, y: (y + 0.15 + rand(s) * 0.7) * IC, kind: "heart", pop: 0 });
   }
   for (const it of s.items) {
     it.pop -= dt;
@@ -839,7 +859,7 @@ export function step(s, inp, dt) {
   s.stageT += dt;
   if (!s.boss && s.stageT >= STAGES[s.stage].dur) spawnBoss(s);
   // 스폰: 무리 구성 + 시간에 따라 빨라짐
-  if ((s.spawnT -= dt) <= 0) {
+  if (!s.boss && (s.spawnT -= dt) <= 0) {                          // 보스전엔 일반 스폰 없음(보스가 부르는 정예만)
     const STG = STAGES[s.stage];                                     // 단계별 스폰 배수(초반 단계는 느리고 적게)
     s.spawnT = Math.max(SPN.minEvery, SPN.every - s.t * SPN.ramp) * DIFFS[s.diff].spawn * (s.boss ? SPN.bossSpawnMul : 1) * (STG.spawnMul || 1);
     if (s.en.length < (SPN.cap + SPN.capPerMin * Math.floor(s.t / 60)) * (STG.capMul || 1)) {
@@ -853,8 +873,9 @@ export function step(s, inp, dt) {
       }
     }
   }
-  if ((s.eliteT -= dt) <= 0) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnEnemy(s, "beetle", c.x, c.y); s.ev.push({ type: "elite" }); }
+  if (!s.boss && (s.eliteT -= dt) <= 0) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnEnemy(s, "beetle", c.x, c.y); s.ev.push({ type: "elite" }); }
   if (s.booms.length) { const B = s.booms.splice(0, 8); for (const b of B) { aoe(s, b.x, b.y, b.r || 16, b.dmg || 6, 0, 0, b.src || "burnboom"); if (!b.src) s.ev.push({ type: "boom", x: b.x, y: b.y, fire: true }); } s.booms.length = 0; }
+  if (!s.offer && s.bossOffer) { s.bossOffer = false; s.offer = rollOffer(s, true); s.offer.boss = true; s.ev.push({ type: "offer", n: s.offer.length, boss: true }); }
   if (!s.offer && s.stones >= cardCost(s)) {      // 강화석이 모이면 카드 3장 제시(고를 때까지 다음 제시 없음)
     s.stones -= cardCost(s); s.picks++; s.offer = rollOffer(s); s.ev.push({ type: "offer", n: s.offer.length });
   }
@@ -880,20 +901,26 @@ export function cardList(s) {                                        // 지금 �
   for (const C of CARDS.pool) {
     if (!s.feat.goo && (C.kind === "goo" || (C.req && (C.req.card || C.req.goos)))) continue;   // 웅덩이 색을 배우기 전엔 색 카드 없음
     if (cardN(s, C.id) >= C.max || !reqOk(s, C.req) || (C.need === "hurt" && s.p.hp >= s.p.max)) continue;
-    let w = RW[C.rarity].w;
+    let w = RW[C.rarity].w * (C.rarity !== "common" ? 1 + s.mods.luck : 1);   // 영구 강화: 행운
     if (C.kind === "syn" || (C.col && s.goo[C.col] > 0)) w *= CARDS.synergyMul;   // 시너지 · 지금 모으는 색
     out.push({ ...C, syn: C.kind === "syn", w });
   }
   return out;
 }
-function rollOffer(s) {
-  const L = cardList(s), pick = [];
-  if (s.picks === 1) { const i = L.findIndex(c => c.kind === "skill"); if (i >= 0) pick.push(L.splice(i, 1)[0]); }   // 첫 카드: 지금 기술 강화 1장 보장(바로 체감)
+// 카드 3장: 등급을 먼저 뽑고(CARDS.tier) 그 등급 카드 중 가중치로 고름. 그 등급이 비면 남은 등급끼리 다시 비율 맞춤.
+// boss = 보스 처치 보상: 전설 1장 확정 + 나머지는 CARDS.tierBoss(전설 포함)
+function rollOffer(s, boss = false) {
+  const L = cardList(s).filter(c => boss || c.rarity !== "legend"), pick = [], T = boss ? CARDS.tierBoss : CARDS.tier;
+  const take = c => { L.splice(L.indexOf(c), 1); pick.push(c); if (c.branch) for (let k = L.length - 1; k >= 0; k--) if (L[k].skill === c.skill && L[k].branch) L.splice(k, 1); };   // 분기 카드는 한 장만
+  const fromTier = t => { const C = L.filter(c => c.rarity === t); let r = rand(s) * C.reduce((a, c) => a + c.w, 0); for (const c of C) if ((r -= c.w) < 0) return c; return C[C.length - 1]; };
+  if (boss && L.some(c => c.rarity === "legend")) take(fromTier("legend"));
+  if (!boss && s.picks === 1) { const c = L.find(c => c.kind === "skill"); if (c) take(c); }   // 첫 카드: 지금 기술 강화 1장 보장(바로 체감)
   while (pick.length < 3 && L.length) {
-    let r = rand(s) * L.reduce((a, c) => a + c.w, 0), i = 0;
-    for (; i < L.length - 1; i++) if ((r -= L[i].w) < 0) break;
-    const c = L.splice(i, 1)[0]; pick.push(c);
-    if (c.branch) for (let k = L.length - 1; k >= 0; k--) if (L[k].skill === c.skill && L[k].branch) L.splice(k, 1);   // 분기 카드는 한 장만(나머지 분기는 강화 창에서)
+    const tiers = Object.keys(T).filter(t => L.some(c => c.rarity === t));
+    if (!tiers.length) break;
+    let r = rand(s) * tiers.reduce((a, t) => a + T[t], 0), t = tiers[tiers.length - 1];
+    for (const k of tiers) if ((r -= T[k]) < 0) { t = k; break; }
+    take(fromTier(t));
   }
   if (!pick.length) pick.push({ id: "tiny", kind: "passive", rarity: "common", icon: "icoAtk", name: "점액 덩어리", desc: "모든 피해 +4%", fx: { atk: 0.04 } });
   return pick;
@@ -906,6 +933,8 @@ export function pickCard(s, i) {
     const v = c.fx[k], p = s.p;
     if (k === "maxHp") { p.max += v; p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "maxHp" }); }
     else if (k === "heal") { p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "heal", hp: p.hp }); }
+    else if (k === "revive") s.revives = (s.revives || 0) + v;
+    else if (k === "fillGoo") for (const c in s.goo) { s.goo[c] = GOO.max; s.ev.push({ type: "gooOn", col: c }); }
     else s.cm[k] += v;
   }
   s.ev.push({ type: "card", id: c.id, kind: c.kind, rarity: c.rarity });
@@ -929,7 +958,7 @@ export const lobbyLayout = portrait => (portrait ? LOBBY.port : LOBBY);   // 세
 export const lobbyRoom = (portrait, hide = []) => { const B = lobbyLayout(portrait); return hide.length ? { ...B, base: B, objs: B.objs.filter(o => !hide.includes(o.id)) } : B; };   // 아직 안 열린 오브젝트는 숨김
 export function createLobby(opt = {}) {
   const L = lobbyRoom(opt.portrait, opt.hide);
-  return { lobby: L, mode: "lobby", t: 0, ev: [], eshots: [], epools: [], skin: opt.skin || "base", near: null, splitT: 0, view: null,
+  return { lobby: L, mode: "lobby", t: 0, ev: [], eshots: [], epools: [], skin: opt.skin || "base", hat: opt.hat || null, flags: opt.flags || {}, near: null, splitT: 0, view: null,
     p: { x: L.spawn.x, y: L.spawn.y, vx: 0, vy: 0, fx: 0, fy: -1, dx: 0, dy: -1, hp: 1, max: 1, inv: 0, dashT: 0, flash: 0, size: 1, shieldT: 0, auraT: 0, satedT: 0 },
     en: [], shots: [], globs: [], bombs: [], pools: [], minis: [], drops: [], items: [], splats: [], king: null };
 }
@@ -942,7 +971,7 @@ export function stepLobby(s, inp, dt) {
   if (el <= m) { p.vx = tx; p.vy = ty; } else { p.vx += ex / el * m; p.vy += ey / el * m; }
   for (const ax of ["x", "y"]) {                                   // 축별 이동 + 오브젝트 상자 충돌
     const o = p[ax]; p[ax] += (ax === "x" ? p.vx : p.vy) * dt;
-    for (const b of L.objs) {
+    for (const b of [...L.objs, ...(L.deco || [])]) {
       const [x0, y0, x1, y1] = b.box;
       if (p.x > b.x + x0 - 5 && p.x < b.x + x1 + 5 && p.y > b.y + y0 - 3 && p.y < b.y + y1 + 3) { p[ax] = o; if (ax === "x") p.vx = 0; else p.vy = 0; }
     }

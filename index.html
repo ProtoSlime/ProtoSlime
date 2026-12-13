@@ -87,7 +87,7 @@ button.px.lilac:active{border-image-source:var(--frp-lilac)}button.px.sky:active
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
 .card{display:grid;align-content:start;justify-items:center;gap:6px;min-height:220px;padding:6px 4px;text-align:center;position:relative}
 .card .rar{font-size:10px;font-family:var(--g9);padding:1px 6px;background:#3b2d4f;color:#fff7ec}
-.card.rare .rar{background:#4a6fd8}.card.epic .rar{background:#c9772a}
+.card.rare .rar{background:#4a6fd8}.card.epic .rar{background:#c9772a}.card.legend .rar{background:#ff2a4a}.card.legend .ci{background-image:var(--ci-butter)}
 .card .ci{width:64px;height:64px;display:grid;place-items:center}.card .ci img{width:48px;height:48px}
 .card b{font-size:20px;font-family:var(--g9);font-weight:400;color:var(--ink)}
 .card small{font-size:12px;font-family:var(--g11);color:var(--ink);line-height:1.35}
@@ -355,7 +355,24 @@ body.rot90 .cards{grid-template-columns:repeat(3,1fr)}body.rot90 .card{display:g
 body.rot90 #bossbar{top:max(10px,env(safe-area-inset-top));width:max(160px,min(360px,calc(100% - 560px)))!important}body.rot90 #tip{top:150px}
 body.rot90 .panel{max-height:calc(100vw - 28px)}body.rotm90 .panel{max-height:calc(100vh - 28px)}
 @media (prefers-reduced-motion:reduce){.pop,#ov h1 span,.panel,.h.break b{animation-duration:.01s}}
-</style>
+
+/* v12: 슬라임 연못·명예의 전당·업데이트·추천 · 콤보 고정 · 알림 겹침 방지 · 모바일 화면 튐 방지 */
+#combo{left:0;right:0;transform:none;text-align:center}
+@keyframes hj{0%{transform:scale(.2,1.6)}40%{transform:scale(1.3,.8)}to{transform:none}}
+@media (min-width:720px){body.boss #combo{top:calc(max(10px,env(safe-area-inset-top)) + 48px)}}
+#jtoast{top:auto;bottom:max(24px,calc(env(safe-area-inset-bottom) + 16px));z-index:6}
+body.scene-game #jtoast{bottom:auto;top:52%}
+.newb{position:absolute;right:-4px;top:-8px;font-size:10px;font-family:var(--g9);padding:1px 4px;background:#ff6b8b;color:#fff7ec;border:2px solid var(--ink)}
+.skins button{position:relative}
+.hats{grid-template-columns:repeat(3,1fr)}.hats .hint{grid-column:1/-1}.hats small{font-size:10px;font-family:var(--g9);color:#7a64a8}
+.mrow.off{opacity:.55}
+.troph{flex:none;width:32px;height:36px;image-rendering:pixelated}
+.upd{display:flex;gap:8px;align-items:baseline}.upd .new{color:#ff2a4a;font-family:var(--g11);font-weight:700}.upd{color:#3b2d4f}
+.updl{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:12px;font-family:var(--g11);line-height:1.5;max-height:min(46dvh,360px);overflow:auto;overscroll-behavior:contain}
+.card .rec{position:absolute;left:-4px;top:-8px;font-size:10px;font-family:var(--g9);padding:1px 4px;background:#ffd97a;color:var(--ink);border:2px solid var(--ink)}
+.mlist,.panel,.updl{overscroll-behavior:contain}
+.dim{touch-action:none}.dim .panel,.dim .mlist{touch-action:pan-y}
+#devBtn.hide{display:none}</style>
 </head>
 <body class="scene-title">
 <div id="stage">
@@ -438,12 +455,27 @@ body.rot90 .panel{max-height:calc(100vw - 28px)}body.rotm90 .panel{max-height:ca
     <div class="sep" role="separator"></div>
     <div class="lbl">스킬 목록</div>
     <div class="tiles" id="tiles"></div>
-    <p class="hint">한 번 누르면 장착 · 슬롯으로 끌어다 놓기 · 길게 누르면 설명 · 강화는 카드로</p>
+    <p class="hint">한 번 누르면 장착 · 슬롯으로 끌어다 놓기 · 길게 누르면 설명 · 장착된 슬롯을 누르면 설명 · 강화는 카드로</p>
   </div></div>
 
-  <div class="dim" id="skinDim" hidden><div class="panel px" role="dialog" aria-label="옷장 나무">
-    <h2><span class="grow">옷장 나무</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="skinDim" hidden><div class="panel px" role="dialog" aria-label="슬라임 연못">
+    <h2><span class="grow">슬라임 연못</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <div class="skins" id="skins"></div>
+    <div class="skins hats" id="hats" hidden></div>
+  </div></div>
+  <div class="dim" id="hallDim" hidden><div class="panel px" role="dialog" aria-label="명예의 전당">
+    <h2><span class="grow">명예의 전당</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+    <div id="hallList" class="mlist"></div>
+  </div></div>
+  <div class="dim" id="updDim" hidden><div class="panel px" role="dialog" aria-label="업데이트">
+    <h2><span class="grow upd"><b class="new">New</b> 업데이트</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+    <ul id="updList" class="updl"></ul>
+    <button class="jelly px butter wide" data-close>확인</button>
+  </div></div>
+  <div class="dim" id="devAsk" hidden><div class="panel px" role="dialog" aria-label="개발자 옵션">
+    <h2><span class="grow">개발자 옵션</span></h2>
+    <p class="hint" style="font-size:12px;font-family:var(--g11)">숨겨진 개발자 옵션을 켤까요? 설정 창에 나타나요.</p>
+    <button class="jelly px butter wide" id="devYes">켜기</button><button class="jelly px wide" data-close>그만두기</button>
   </div></div>
   <div class="dim" id="metaDim" hidden><div class="panel px" role="dialog" aria-label="점액 제단">
     <h2><span class="grow">점액 제단</span><span class="jbadge px"><i class="jic"></i><b id="mJelly">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
@@ -507,6 +539,8 @@ const CFG = {
   player: { hp: 6, r: 6, speed: 66, accel: 900, decel: 700, turnMul: 1.6,
             dashSpeed: 240, dashTime: 0.18, dashCarry: 1.25, buffer: 0.15, iframes: 1.2, counterMul: 2 },
   chain: { minSpeed: 60, keep: 0.6, dmg: 3, r: 9 },          // 넉백으로 미끄러진 적이 다른 적과 부딪히면 연쇄 피해
+  knight: { r: 30, n: 6, cd: 14, dmg: 40, swing: 52, kb: 46, show: 0.7 },   // 기사(명예 보상): 반경 r 안 적 n마리 이상 = 포위 → 반경 swing 휘두르기(피해·밀치기), 재사용 cd초
+  bossFight: { minionHp: [1.3, 1.8, 2.2, 2.5, 2.5], chaseFrom: 110, chaseMax: 2.2 },     // 보스전: 소환 정예 체력 배수(단계별) · 이 거리부터 보스가 빨라짐(최대 +220%)
   spawn: { r: 230, despawn: 420, every: 2.0, minEvery: 0.38, ramp: 0.007, cap: 28, capPerMin: 7, hpRamp: 150,   // 적 체력 ×(1 + (t/150)²): 초반은 거의 그대로, 2분 반 뒤 2배, 5분 뒤 5배
           
            groupChance: 0.2, group: [3, 4], eliteEvery: 45, lungeAfter: 12,
@@ -535,38 +569,59 @@ const SKINS = {
   sun:   { name: "해바라기",  cols: ["#fff4b8", "#ffc84a", "#e0873a"] },
   lilac: { name: "라벤더",    cols: ["#f4e4ff", "#b993ee", "#7a58bd"] },
   mint:  { name: "청록",      cols: ["#a4f6ee", "#22b9a9", "#2a7c9c"] },
+  hero:  { name: "용사",      cols: ["#d8e6ff", "#5470ff", "#2b2f9e"], gear: "helm" },   // 명예의 전당 '용사' 보상(금빛 투구 기본 장착)
 };
+// 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
+const UPDATE = { ver: "12", notes: [
+  "옷장 나무 → 슬라임 연못: 스킨과 치장을 연못에서 골라요",
+  "명예의 전당: 난이도별 첫 클리어 트로피 (용사 스킨 · 기사 패시브 · 밀짚모자)",
+  "보스전은 1:1! 일반 몬스터가 사라지고 보스가 부르는 정예(왕관)만 나와요",
+  "후반 난이도 조정: 3단계부터 한 번에 하트 2개 · 회복 감소",
+  "새 배경음악 4곡 · 영구 강화 10종으로 확장",
+  "강화 카드 '추천' 표시 · 장착 슬롯을 누르면 바로 설명",
+  "콤보 숫자 흔들림 · 모바일 화면이 튀는 문제 · 이어하기 오류 수정",
+] };
+// 치장(모자): only = 장착 가능한 스킨. Unity: CosmeticDef
+const HATS = { straw: { name: "밀짚모자", only: ["base"] } };
 const SLIME_BASE = BG_PALETTE.length;                          // 슬라임 팔레트 시작 인덱스
 Object.values(SKINS).forEach((K, i) => { const b = SLIME_BASE + i * 3; K.idx = [b, b + 1, b + 2]; K.map = { 8: b, 9: b + 1, 10: b + 2 }; });
 const PALETTE = [...BG_PALETTE, ...Object.values(SKINS).flatMap(K => K.cols)];
-// 로비 숲 전용 색(코드 그림 캐시 전용, 스프라이트 팔레트와 별개): 방에서 멀수록 어둡게 → 방이 또렷이 보임
+// 로비 숲·나무·공격 범위 색 = 고정 팔레트 번호만 사용(픽셀 원칙: 팔레트 밖 색 금지 · 디더/외톨이 점 없음)
 const FOREST = {
-  depth: [   // 깊이별 나무 색 [외곽선, 몸통, 그늘, 하이라이트, 반짝]
-    ["#3b2d4f", "#55d27a", "#2fa79a", "#8ff0c0", "#fff7ec"],
-    ["#3b2d4f", "#2fa79a", "#23807a", "#55d27a", "#8ff0c0"],
-    ["#1b2838", "#23807a", "#1d5560", "#2fa79a", "#55d27a"],
-    ["#1b2838", "#1d5560", "#163746", "#23807a", "#2fa79a"],
+  depth: [   // 깊이별 수관 [외곽선, 몸통, 그늘, 빛, 반짝] — 방에서 멀수록 어둡게
+    [1, 9, 10, 16, 12],
+    [1, 10, 15, 9, 16],
+    [1, 15, 1, 10, 9],
+    [1, 1, 1, 15, 10],
   ],
-  floor: "#163746", grassShade: "#97dd6a", grassTuft: "#55d27a", edgeShade: "#7cc85e",
-  bark: ["#3b2d4f", "#8a3f6b", "#b25d86"], wood: ["#5a2f3a", "#b8734a", "#e6a36a", "#ffd97a"],
+  floor: 1, grassShade: 9, grassTuft: 9, edgeShade: 9,
+  // 단독 나무(레퍼런스: 잎 뭉치 수십 개 · 아래는 보라 그늘 · 왼쪽 위 빛) [외곽선, 속 그늘, 그늘, 몸통, 빛, 반짝] / 줄기 [외곽선, 어둠, 몸통, 빛]
+  trees: {
+    green:  { crown: [1, 15, 10, 9, 8, 12], bark: [1, 2, 15, 13] },
+    teal:   { crown: [1, 15, 4, 10, 16, 12], bark: [1, 2, 15, 13] },
+    autumn: { crown: [1, 2, 3, 7, 12, 12], bark: [1, 2, 15, 13] },
+  },
 };
-// 붉은 공격 범위 색(바닥 예고)
-const DANGER = { fill: "#ff2a4a", edge: "#ff5a6e", hot: "#fff7ec", dark: "#8a1030" };
+const DANGER = { fill: 3, edge: 3, hot: 12, dark: 2 };   // 붉은 공격 범위(바닥 예고)
 // 로비: 무한 확장 없는 작은 네모 숲 공간(도트). 오브젝트는 E키(모바일 버튼)로 상호작용
 const LOBBY = {
   w: 256, h: 192, spawn: { x: 128, y: 156 },
   objs: [
     { id: "gate", name: "워프 게이트", x: 128, y: 52, box: [-30, -14, 30, 4], reach: 34 },
-    { id: "wardrobe", name: "옷장 나무", x: 54, y: 118, box: [-12, -8, 12, 4], reach: 28 },
+    { id: "pond", name: "슬라임 연못", x: 56, y: 122, box: [-26, -7, 26, 6], reach: 34 },
+    { id: "hall", name: "명예의 전당", x: 200, y: 64, box: [-25, -8, 25, 3], reach: 30 },
     { id: "altar", name: "점액 제단", x: 204, y: 118, box: [-12, -8, 12, 4], reach: 28 },   // 판 밖 성장(영구 강화·스킬 해금·도전 과제)
   ],
+  deco: [{ id: "tree", v: "autumn", x: 26, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 240, y: 168, box: [-5, -4, 5, 2] }],   // 장식 나무(상호작용 없음, 충돌만)
   // 세로 화면(폰 세로): 좁고 긴 방 — 폭 176도트 = 아이폰 세로(2배율 ≈ 190~220도트)에 방 전체가 들어감
   port: { w: 176, h: 248, spawn: { x: 88, y: 214 },
     objs: [
       { id: "gate", name: "워프 게이트", x: 88, y: 56, box: [-30, -14, 30, 4], reach: 34 },
-      { id: "wardrobe", name: "옷장 나무", x: 38, y: 150, box: [-12, -8, 12, 4], reach: 28 },
+      { id: "pond", name: "슬라임 연못", x: 42, y: 156, box: [-26, -7, 26, 6], reach: 34 },
+      { id: "hall", name: "명예의 전당", x: 146, y: 100, box: [-25, -8, 25, 3], reach: 30 },
       { id: "altar", name: "점액 제단", x: 138, y: 150, box: [-12, -8, 12, 4], reach: 28 },
-    ] },
+    ],
+    deco: [{ id: "tree", v: "autumn", x: 20, y: 38, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 160, y: 226, box: [-5, -4, 5, 2] }] },
 };
 
 // ── 판 밖 성장 ── 판이 끝나면 젤리(재화) 정산 → 점액 제단에서 영구 강화·스킬 해금. 도전 과제는 스킬·스킨·젤리 보상.
@@ -577,12 +632,17 @@ const META = {
   diffMul: { easy: 0.8, normal: 1, hard: 1.4 },
   startSkills: ["dash"],
   // 스킬 해금: 단계 보스를 처음 잡으면 그 단계의 unlock 스킬이 영구 해금(STAGES[].unlock). 그 판에서도 바로 사용 가능
-  perks: [                                          // 영구 강화(단계별 비용)
-    { id: "hp",    name: "말랑 체력",   desc: "최대 하트 +1",           cost: [60, 150],      mod: { hp: 1 } },
-    { id: "atk",   name: "단단한 점액", desc: "공격력 +6%",             cost: [50, 110, 200], mod: { atk: 0.06 } },
-    { id: "spd",   name: "미끄러운 발", desc: "이동 속도 +5%",          cost: [40, 100],      mod: { spd: 0.05 } },
-    { id: "stone", name: "강화석 주머니", desc: "시작 강화석 +5",       cost: [30, 70, 120],  mod: { stones: 5 } },
-    { id: "goo",   name: "흡수 체질",   desc: "웅덩이 충전량 +20%",     cost: [60, 140],      mod: { goo: 0.2 } },
+  perks: [                                          // 영구 강화(단계별 비용) · 젤리 쓸 곳 = 기본 5종 + 특수 5종(합계 약 7,600젤리)
+    { id: "hp",     name: "말랑 체력",     desc: "최대 하트 +1",                  cost: [60, 150, 320],           mod: { hp: 1 } },
+    { id: "atk",    name: "단단한 점액",   desc: "공격력 +6%",                    cost: [50, 110, 200, 320, 480], mod: { atk: 0.06 } },
+    { id: "spd",    name: "미끄러운 발",   desc: "이동 속도 +5%",                 cost: [40, 100, 180],           mod: { spd: 0.05 } },
+    { id: "stone",  name: "강화석 주머니", desc: "시작 강화석 +5",                cost: [30, 70, 120, 190],       mod: { stones: 5 } },
+    { id: "goo",    name: "흡수 체질",     desc: "웅덩이 충전량 +20%",            cost: [60, 140, 260],           mod: { goo: 0.2 } },
+    { id: "magnet", name: "끈끈한 혀",     desc: "강화석·웅덩이 끌어오는 범위 +15%", cost: [40, 90, 170],         mod: { magnet: 0.15 } },
+    { id: "luck",   name: "반짝 행운",     desc: "희귀·영웅 카드 확률 +15%",      cost: [80, 180, 340],           mod: { luck: 0.15 } },
+    { id: "boss",   name: "왕 사냥꾼",     desc: "보스에게 주는 피해 +10%",       cost: [70, 160, 300],           mod: { boss: 0.1 } },
+    { id: "jelly",  name: "젤리 저금통",   desc: "판을 마칠 때 받는 젤리 10% 더 받기",               cost: [100, 220, 400],          mod: { jelly: 0.1 } },
+    { id: "revive", name: "다시 말랑",     desc: "쓰러지면 한 번 하트 절반으로 부활", cost: [450],                mod: { revive: 1 } },
   ],
   achievements: [
     { id: "first",     name: "첫 걸음",       desc: "판 하나 끝내기",                 test: { total: { k: "runs", gte: 1 } },       reward: { jelly: 20 } },
@@ -595,7 +655,13 @@ const META = {
     { id: "combo100",  name: "멈추지 않는 손", desc: "콤보 100 달성",                 test: { run: { k: "maxCombo", gte: 100 } },  reward: { jelly: 50 } },
     { id: "hard1",     name: "단단한 각오",   desc: "어려움에서 왕딱정벌레 처치",       test: { run: { k: "hardBoss", gte: 3 } },    reward: { jelly: 60 } },
   ],
-  lockedSkins: ["sun", "lilac", "mint"],            // 과제 보상 스킨(나머지는 처음부터)
+  lockedSkins: ["sun", "lilac", "mint", "hero"],    // 과제·명예 보상 스킨(나머지는 처음부터)
+  // 명예의 전당: 난이도별 첫 클리어 트로피(슬라임 색) → 보상. col = 트로피 [빛, 몸통] 팔레트 번호
+  honors: [
+    { id: "hero",       name: "용사",   diff: "hard",   desc: "어려움 난이도 첫 클리어", reward: "용사 슬라임 스킨(슬라임 연못)", col: [6, 4] },
+    { id: "knight",     name: "기사",   diff: "normal", desc: "보통 난이도 첫 클리어",   reward: "영구 패시브: 포위당하면 기사가 나와 크게 휘두르기", col: [13, 14] },
+    { id: "adventurer", name: "모험가", diff: "easy",   desc: "쉬움 난이도 첫 클리어",   reward: "치장: 밀짚모자(기본 슬라임 전용)", col: [12, 7] },
+  ],
 };
 
 // 웨이브 단계: dur초마다 적 구성이 바뀌고 끝에 보스. 마지막 보스 처치 = 클리어. table: 가중치 w, from = 단계 안에서 등장 시작(초), pack = 대열
@@ -606,11 +672,11 @@ const STAGES = [
     table: [{ kind: "bug", w: 10 }, { kind: "frog", from: 15, w: 2.2 }, { kind: "thief", from: 35, w: 1.4 }] },
   { name: "웅덩이 언덕", dur: 90, boss: "bossThief", clearHeal: 2, unlock: "devour", spawnMul: 1.0, capMul: 1.0,
     table: [{ kind: "bug", w: 10 }, { kind: "frog", w: 2 }, { kind: "thief", w: 1.8 }, { kind: "shroom", from: 15, w: 1.6 }, { kind: "spitter", from: 40, w: 1.4 }] },
-  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 2, unlock: "glob", spawnMul: 0.75, capMul: 1.2,
+  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.72, capMul: 1.25, heartMul: 0.45, hit: 2,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
     table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 60, w: 1.2, pack: [4, 5] }] },
-  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 2, unlock: "acid",
+  { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.75, capMul: 1.2, hit: 2, heartMul: 0.2,   // 4단계부터 맞으면 하트 2개
     table: [{ kind: "bug", w: 8 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.4 }, { kind: "ant", w: 1.6, pack: [4, 6] }] },
-  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split",
+  { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split", spawnMul: 0.75, capMul: 1.2, hit: 2, heartMul: 0.15,
     table: [{ kind: "bug", w: 7 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.2 }, { kind: "ant", w: 1.6, pack: [4, 6] }, { kind: "snail", from: 10, w: 1.5 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }] },
 ];
 
@@ -633,9 +699,10 @@ const ENEMIES = {
             layer: { range: 95, tele: 0.9, cd: 4.5, r: 18, life: 4 } },
   // ── 보스: tier boss = 포식 불가(큰 피해만) · 넉백 거의 없음 · 시간 체력 보정 없음(난이도 배수만).
   // patterns를 순서대로 반복. 각 패턴은 tele(예고) → 실행. scale = 그림 배율(임시: 기존 적 도트 확대) · enter = 하늘에서 떨어지는 등장 연출
-  bossBug:   { name: "대왕벌레", frames: ["bug0", "bug1"], colored: true, hp: 150, r: 9, speed: 18, contact: 1, atkCd: 1.2, tier: "boss", stone: 1, stoneN: 8, ai: "boss", scale: 2,
+  bossBug:   { name: "대왕벌레", frames: ["bug0", "bug1"], colored: true, hp: 120,   // 1:1 보스전 전환으로 150 → 120
+              r: 9, speed: 18, contact: 1, atkCd: 1.2, tier: "boss", stone: 1, stoneN: 8, ai: "boss", scale: 2,
             enter: 1.2, gap: 2.2, patterns: ["charge", "summon", "charge"],            // 첫 보스: 돌진만으로도 잡히게(느린 예고·긴 쉬는 시간)
-            charge: { tele: 1.1, time: 0.5, speed: 120 }, summon: { tele: 0.8, kind: "bug", n: 3 }, lunge: { time: 0.6 },
+            charge: { tele: 1.1, time: 0.5, speed: 120 }, summon: { tele: 0.8, kind: "bug", n: 2 }, lunge: { time: 0.6 },
             slam: { tele: 1.0, r: 22, dmg: 1 }, phase2: { at: 0.5, gap: 0.7, speed: 1.3, add: ["slam"] } },   // 체력 절반 = 2페이즈(분노): 빨라지고 패턴 추가
   bossThief: { name: "도둑 대장", frames: ["thief0", "thief1"], colored: true, hp: 420, r: 10, speed: 20, contact: 1, atkCd: 1.0, tier: "boss", stone: 1, stoneN: 10, ai: "boss", scale: 2.5,
             enter: 1.3, gap: 1.5, patterns: ["prism", "charge", "summon", "ring"], prismMul: 1.5,
@@ -686,7 +753,8 @@ const SKILLS = {
               B: { name: "거대 점액포", desc: "연사력 감소, 거대 탄이 경로의 모든 적을 밀치며 큰 피해" } } },
   devour: { name: "포식", icon: "icoDevour", color: 3, tag: "근접 처치·스택 회복",
     // 1마리만 삼키지만 주변(area) 적 모두에게 피해 · 시전 시 대상에게 짧게 돌진(lunge)
-    base: { cd: 2.2, range: 26, area: { r: 34, dmg: 6 }, lunge: { d: 16, t: 0.08 }, need: 3, eliteDmg: 25, cast: 0.3, spray: { r: 22, dmg: 3, slow: 1.5 }, sated: 3, shield: 5, aura: { r: 26, dps: 6 },
+    base: { cd: 2.2, range: 26, area: { r: 34, dmg: 6 }, lunge: { d: 16, t: 0.08 }, need: 3, healCd: 8,   // 회복은 8초에 한 번(후반 처치 폭주 시 무한 회복 방지)
+            eliteDmg: 25, cast: 0.3, spray: { r: 22, dmg: 3, slow: 1.5 }, sated: 3, shield: 5, aura: { r: 26, dps: 6 },
             spit: { max: 3, cd: 0.45, dmg: 14, speed: 190, r: 5, life: 0.9, boom: 16 } },   // 뱉기: 삼킨 적(최대 3)을 근처에 적이 없을 때 탄으로 되쏨
     lv: ["근처 일반 적 1마리에게 짧게 돌진해 삼킴 + 주변 적 모두 피해 · 3스택마다 하트 1 회복 · 삼킬 때마다 공격력 영구 +3% · 근처에 적이 없으면 삼킨 적을 뱉어 공격(최대 3)", "사거리·주변 피해 범위 증가 · 시전 중 피해 50% 감소", "포식 시 소화액: 주변 약한 피해 + 1.5초 둔화",
          "체력 20% 이하 엘리트도 포식(2스택)", "회복 시 3초 '포만감': 이동·공격 속도 증가"],
@@ -728,7 +796,12 @@ const CARDS = {
     common: { name: "일반", w: 62, fr: "cream" },
     rare:   { name: "희귀", w: 28, fr: "sky" },
     epic:   { name: "영웅", w: 10, fr: "butter" },
+    legend: { name: "전설", w: 10, fr: "pink" },
   },
+  // 등급 먼저 뽑고 → 그 등급 카드 중에서 고름(등급 확률이 그대로 체감되게). 평소엔 영웅까지만
+  tier: { common: 60, rare: 30, epic: 10 },
+  // 보스 처치 보상 카드: 1장은 전설 확정, 나머지 2장은 아래 확률(전설 포함)
+  tierBoss: { common: 30, rare: 10, epic: 30, legend: 30 },
   synergyMul: 2.2,                          // 시너지 카드·켜진 색 카드 가중치
   skillRarity: ["common", "common", "rare", "rare", "epic"],   // 장착 스킬 Lv0→1 … Lv4→분기
   pool: [
@@ -750,6 +823,14 @@ const CARDS = {
     { id: "rainbow",  kind: "syn", rarity: "epic", max: 1, icon: "drop@wild", req: { goos: 2 }, name: "무지개 점액", desc: "세 색이 모두 켜지면 피해 +40%",   fx: { rainbow: 0.4 } },
     { id: "tasty",    kind: "syn", rarity: "rare", max: 1, icon: "icoDevour", req: { skill: "devour" }, name: "맛있는 웅덩이", desc: "포식하면 삼킨 적 색 게이지 +2", fx: { tasty: 2 } },
     { id: "splash",   kind: "syn", rarity: "rare", max: 1, icon: "icoDash",   req: { skill: "dash" },   name: "물보라 돌진",  desc: "돌진 중엔 웅덩이를 3배 넓게 흡수", fx: { splash: 3 } },
+    { id: "tough",    kind: "passive", rarity: "epic", max: 2, icon: "heart",  name: "탱탱한 껍질", desc: "최대 하트 +1 · 모든 피해 +8%",  fx: { maxHp: 1, atk: 0.08 } },
+    { id: "swift",    kind: "passive", rarity: "epic", max: 2, icon: "icoSpd", name: "번개 점액",   desc: "이동 +10% · 쿨타임 10% 빨리 참", fx: { spd: 0.1, rate: 0.1 } },
+    // 전설: 보스를 잡았을 때만 나옴(판마다 한 번씩)
+    { id: "crown",    kind: "passive", rarity: "legend", max: 1, icon: "icoAtk",    name: "왕의 점액",   desc: "모든 피해 +35%",                         fx: { atk: 0.35 } },
+    { id: "overclock",kind: "passive", rarity: "legend", max: 1, icon: "icoCd",     name: "폭주 반죽",   desc: "모든 쿨타임 30% 빨리 참",                 fx: { rate: 0.3 } },
+    { id: "undying",  kind: "passive", rarity: "legend", max: 1, icon: "heart",     name: "불사의 젤리", desc: "쓰러지면 한 번 하트 절반으로 부활",       fx: { revive: 1 } },
+    { id: "golden",   kind: "passive", rarity: "legend", max: 1, icon: "heart",     name: "황금 심장",   desc: "최대 하트 +2, 하트 모두 회복",            fx: { maxHp: 2, heal: 99 } },
+    { id: "prismGoo", kind: "goo",     rarity: "legend", max: 1, icon: "drop@wild", name: "삼원색 폭주", desc: "세 색 게이지 즉시 가득 · 줄어드는 속도 절반", fx: { fillGoo: 1, decay: 0.5 } },
   ],
 };
 
@@ -815,6 +896,10 @@ const SPRITES = {
   uiPlus:  ["........", "...11...", "...11...", ".111111.", ".111111.", "...11...", "...11...", "........"],
   uiKey:   ["........", ".111111.", "1CCCCCC1", "1C1CC1C1", "1CCCCCC1", "1C1111C1", "1CCCCCC1", ".111111."],
   uiPhone: ["..1111..", ".1CCCC1.", ".1C55C1.", ".1C55C1.", ".1C55C1.", ".1CCCC1.", ".1C11C1.", "..1111.."],
+  // 치장·명예 보상(코드가 아닌 스프라이트 = 같은 이름 PNG로 교체 가능)
+  hat_straw: ["....11111....", "...1c77771...", "...1333331...", ".117777777711", "17777777777c1", ".11111111111."],
+  helm:      ["...33....", "..333....", "..11111..", ".1777771.", "177c77771", "171111171", "1.......1"],
+  knight:    ["....33....", "...333....", "..111111..", ".1dddddd1.", ".1d1111d1.", ".1dddddd1.", "..111111..", ".14444441.", "1c144441c1", ".14444441.", "..11..11..", "..1e..e1..", "..11..11.."],
   heart: [".11...11.", "1331.1331", "13C333331", "133333321", ".1333321.", "..13321..", "...121...", "....1...."],   // 외곽선 = 게임 외곽선색
   // UI 아이콘 8×8 (스킬)
   icoShot:   ["........", "....1111", "...18891", ".D.19991", "D..19991", ".D.11991", "....1111", "........"],
@@ -857,14 +942,14 @@ const JUICE = {
   hitstop:  { on: true, key: "1", name: "히트 스톱", hit: 0.04, dash: 0.08, kill: 0.1, max: 0.12, hitGap: 0.12, killGap: 0.3,   // 간격: 연사·연쇄 처치 때 계속 멈추지 않게
               noStop: { glob: 1, crit: 1, acid: 1, pool: 1, burn: 1, chain: 1, aura: 1, spit: 1, split: 1, burnboom: 1 } },                    // 광역·지속 피해 처치는 스톱 없음(폭탄 렉 체감 방지)
   flash:    { on: true, key: "2", name: "흰 번쩍임", dur: 0.06, color: 12, blinks: 2, blinkStep: 0.06, invRing: 13 },
-  knockback:{ on: true, key: "3", name: "넉백", dur: 0.1, px: { shot: 4, dash: 12, glob: 6, crit: 6, king: 10, chain: 6, split: 2, devour: 4, spit: 8, default: 4 } },
+  knockback:{ on: true, key: "3", name: "넉백", dur: 0.1, px: { shot: 4, dash: 12, glob: 6, crit: 6, king: 10, knight: 46, chain: 6, split: 2, devour: 4, spit: 8, default: 4 } },
   sound:    { on: true, key: "4", name: "효과음 피치·합치기", pitch: 0.08, merge: 0.05 },
   shake:    { on: true, key: "5", name: "화면 흔들림", dash: [2, 0.1], kill: [3, 0.15], hurt: [4, 0.2], elite: [4, 0.25], big: [2, 0.12], dead: [5, 0.3], boss: [5, 0.45], bossSlam: [3, 0.2] },
   debris:   { on: true, key: "6", name: "파편·숫자", n: [4, 6], size: 2, life: 0.3, speed: 70, merge: 0.35 },
   killFx:   { on: true, key: "7", name: "쇼크웨이브·슬로", ring: 10, ringBig: 30, bossDie: { t: 0.8, k: 0.25 }, slow: { t: 0.3, k: 0.3 }, perfect: { t: 0.35, k: 0.3 }, multi: { t: 0.25, k: 0.3 } },
 };
 
-return { get CFG() { return CFG; }, get DIFFS() { return DIFFS; }, get SKINS() { return SKINS; }, get SLIME_BASE() { return SLIME_BASE; }, get PALETTE() { return PALETTE; }, get FOREST() { return FOREST; }, get DANGER() { return DANGER; }, get LOBBY() { return LOBBY; }, get META() { return META; }, get STAGES() { return STAGES; }, get ENEMIES() { return ENEMIES; }, get SLOT_N() { return SLOT_N; }, get SKILL_COST() { return SKILL_COST; }, get SKILLS() { return SKILLS; }, get CARDS() { return CARDS; }, get SPRITES() { return SPRITES; }, get GOO() { return GOO; }, get JUICE() { return JUICE; } };
+return { get CFG() { return CFG; }, get DIFFS() { return DIFFS; }, get SKINS() { return SKINS; }, get UPDATE() { return UPDATE; }, get HATS() { return HATS; }, get SLIME_BASE() { return SLIME_BASE; }, get PALETTE() { return PALETTE; }, get FOREST() { return FOREST; }, get DANGER() { return DANGER; }, get LOBBY() { return LOBBY; }, get META() { return META; }, get STAGES() { return STAGES; }, get ENEMIES() { return ENEMIES; }, get SLOT_N() { return SLOT_N; }, get SKILL_COST() { return SKILL_COST; }, get SKILLS() { return SKILLS; }, get CARDS() { return CARDS; }, get SPRITES() { return SPRITES; }, get GOO() { return GOO; }, get JUICE() { return JUICE; } };
 })();
 __M.atlas = (() => {
 // 그리드/플레이스홀더 → 런타임 아틀라스. 팔레트 밖 색은 생성 단계에서 차단.
@@ -1070,7 +1155,7 @@ function createGame(seed = 1, opt = {}) {
     goo: { red: 0, blue: 0, yellow: 0 }, belly: [], eshots: [], epools: [],   // 적 탄 · 적 독 장판
     stage: 0, stageT: 0, boss: null, bossKills: 0,                         // 웨이브 단계 · 현재 보스 id
     unlocked: opt.unlocked || null,                                        // 판 밖에서 해금한 스킬(null = 전부: 봇·개발용)
-    mods: { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, ...(opt.mods || {}) },   // 영구 강화 보정
+    mods: { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, magnet: 0, luck: 0, boss: 0, revive: 0, ...(opt.mods || {}) },   // 영구 강화 보정
     cards: {}, picks: 0, offer: null, newSkills: [], booms: [],            // 판 안 카드: 뽑은 횟수 · 현재 제시된 3장 · 이번 판 새로 해금한 스킬
     cm: { spd: 0, atk: 0, rate: 0, magnet: 0, burn: 0, chill: 0, haste: 0, need: 0, decay: 0, goo: 0, burnBoom: 0, shatter: 0, zap: 0, rainbow: 0, tasty: 0, splash: 0 },   // 카드 누적 효과
   };
@@ -1085,7 +1170,8 @@ function createGame(seed = 1, opt = {}) {
   s.slotOpen = s.unlocked ? Math.min(SLOT_N, s.unlocked.length) : SLOT_N;
   if (!s.unlocked) s.preset.forEach((id, i) => { if (i && id && !s.slots.includes(id)) s.slots[i] = id; });
   const D = DIFFS[s.diff], M = s.mods; s.p.max = s.p.hp = P.hp + D.hearts + M.hp; s.eliteT = D.elite;
-  s.atkMul = 1 + M.atk; s.stones = M.stones;                    // 지난 판 프리셋 이어쓰기(열린 칸만)
+  s.atkMul = 1 + M.atk; s.stones = M.stones; s.cm.magnet += M.magnet; s.revives = M.revive;
+  s.knight = !!opt.knight; s.knightCd = 3; s.hat = opt.hat || null;   // 명예 보상: 기사 패시브 · 치장                    // 지난 판 프리셋 이어쓰기(열린 칸만)
   s.ev.length = 0;
   return s;
 }
@@ -1184,8 +1270,10 @@ function hurtPlayer(s, n) {
   if (p.shieldT > 0) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (p.castT > 0 && s.lv.devour >= 1 && rand(s) < 0.5) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (s.splitT > 0) return;                                        // 분열 중: 본체 없음(미니가 대신 맞음)
+  n = Math.max(n, STAGES[s.stage]?.hit || 1);                        // 후반 단계: 한 번에 하트 2개
   p.hp -= n; p.inv = P.iframes; s.stats.hurt++;
   s.ev.push({ type: "hurt", x: p.x, y: p.y, hp: p.hp });
+  if (p.hp <= 0 && s.revives > 0) { s.revives--; p.hp = Math.ceil(p.max / 2); p.inv = 2.5; s.ev.push({ type: "revive", x: p.x, y: p.y, hp: p.hp }); return; }   // 영구 강화: 다시 말랑(부활)
   if (p.hp <= 0) { s.mode = "dead"; s.ev.push({ type: "dead" }); }
 }
 
@@ -1199,6 +1287,7 @@ function dmgEnemy(s, e, n, kx = 0, ky = 0, src = "") {
   n = Math.round(n * 10) / 10;
   if (e.st === "enter") return;                                      // 보스 등장 연출 중 무적
   const BK = ENEMIES[e.kind];
+  if (BK.tier === "boss") n *= 1 + s.mods.boss;                      // 영구 강화: 보스 사냥꾼
   if (BK.prismMul && src in COLOR_SRC && gooOn(s, e.col)) n *= BK.prismMul;   // 최종 보스: 같은 색 효과가 켜져 있으면 큰 피해
   e.hp -= n; e.hurtT = 2.5;
   if (kx || ky) knock(e, kx, ky, src);
@@ -1265,7 +1354,7 @@ function kill(s, e, eaten, src = "") {
   }
   if (s.cm.burnBoom && e.burnT > 0) s.booms.push({ x: e.x, y: e.y });   // 시너지: 화염 터짐(연쇄 재귀 방지: 틱 끝에 처리)
   if (e.acidT > 0 && has(s, "acid") && s.lv.acid >= 4) { const A = acidP(s); addPool(s, e.x, e.y, A.pool.r, A.pool.life); }
-  if (rand(s) < CFG.items.heartDrop) s.items.push({ x: e.x, y: e.y, kind: "heart", pop: 0.3 });
+  if (rand(s) < CFG.items.heartDrop * (STAGES[s.stage]?.heartMul ?? 1)) s.items.push({ x: e.x, y: e.y, kind: "heart", pop: 0.3 });
   s.ev.push({ type: "kill", id: e.id, x: e.x, y: e.y, kind: e.kind, col: e.col, eaten, src, elite: K.tier !== "normal", boss: K.tier === "boss" });
 }
 
@@ -1395,6 +1484,8 @@ AI.bomber = (s, e, K, tgt, d, sp, dt) => {
 function spawnBoss(s) {
   const id = STAGES[s.stage].boss, K = ENEMIES[id], p = s.p;
   spawnEnemy(s, id, p.x + p.fx * 50, p.y + p.fy * 30);
+  for (const o of s.en) if (ENEMIES[o.kind].tier !== "boss") { o.dead = true; s.ev.push({ type: "poof", x: o.x, y: o.y }); }   // 보스 등장 = 일반 몬스터 흩어짐(보상 없음) → 1:1
+  s.en = s.en.filter(o => !o.dead);
   const e = s.en[s.en.length - 1]; e.st = "enter"; e.tm = K.enter; e.pi = 0; e.cd = K.gap;
   s.boss = e.id; s.ev.push({ type: "bossWarn", name: K.name, stage: s.stage, x: e.x, y: e.y });
 }
@@ -1419,13 +1510,14 @@ function bossDown(s, e) {
   p.hp = Math.min(p.max, p.hp + ST.clearHeal); s.ev.push({ type: "heal", hp: p.hp });
   s.stage++; s.stageT = 0;
   s.ev.push({ type: "stageClear", name: K.name, next: STAGES[s.stage].name, stage: s.stage });
+  s.bossOffer = true;                                                // 보스 보상: 전설 1장 확정 카드(강화석 없이)
 }
 const GRANT = ["dash", "shot", "devour", "glob", "acid", "split"];     // 판 안 기술 지급 순서(단계 보상과 겹칠 때)
 // 보스 AI: 등장 → (걷기 gap초 → 패턴 예고 → 실행) 반복
 const BOSS_PAT = {
   charge: { start(s, e, P, tgt, d) { e.dx = (tgt.x - e.x) / d; e.dy = (tgt.y - e.y) / d; },
             act(s, e, P) { e.st = "lunge"; e.tm = P.time; } },
-  summon: { act(s, e, P) { for (let i = 0; i < P.n; i++) { const a = i / P.n * Math.PI * 2; spawnEnemy(s, P.kind, e.x + Math.cos(a) * 22, e.y + Math.sin(a) * 16); } s.ev.push({ type: "bossSummon", x: e.x, y: e.y }); } },
+  summon: { act(s, e, P) { for (let i = 0; i < P.n; i++) { const a = i / P.n * Math.PI * 2; spawnEnemy(s, P.kind, e.x + Math.cos(a) * 22, e.y + Math.sin(a) * 16); const m = s.en[s.en.length - 1]; m.minion = true; m.hp = m.max = Math.round(m.hp * CFG.bossFight.minionHp[Math.min(s.stage, 4)]); m.col = "wild"; } /* 보스 소환 = 정예(체력↑·보라 웅덩이·왕관 표시) */ s.ev.push({ type: "bossSummon", x: e.x, y: e.y }); } },
   slam:   { start(s, e, P, tgt) { e.sx = e.x; e.sy = e.y; e.tx = tgt.x; e.ty = tgt.y; e.air = true; },
             act(s, e, P) { e.air = false; e.x = e.tx; e.y = e.ty; const p = s.p;
               if (s.splitT <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) / 0.7) < P.r) hurtPlayer(s, P.dmg);
@@ -1485,8 +1577,20 @@ function ringPos(s) {
 }
 
 // ---------- 메인 틱 ----------
+// 기사(명예 '기사' 영구 패시브): 포위(반경 r 안 n마리↑)되면 잠깐 나와 크게 휘둘러 피해 + 밀치기
+function knightStep(s, dt) {
+  const C = CFG.knight, p = s.p;
+  if (!s.knight || (s.knightCd -= dt) > 0) return;
+  let n = 0, sx = 0, sy = 0;
+  for (const e of s.en) if (!e.dead && dist(e, p) < C.r) { n++; sx += e.x - p.x; sy += e.y - p.y; }
+  if (n < C.n) return;
+  s.knightCd = C.cd;
+  for (const e of s.en) { const d = dist(e, p); if (e.dead || d > C.swing || e.st === "enter") continue; dmgEnemy(s, e, C.dmg, (e.x - p.x) / (d || 1), (e.y - p.y) / (d || 1), "knight"); }
+  s.ev.push({ type: "knight", x: p.x, y: p.y, a: Math.atan2(sy, sx), n });
+}
 function step(s, inp, dt) {
   if (s.mode !== "play") return;
+  knightStep(s, dt);
   // 히트 스톱·슬로모션은 연출(JuiceManager)이 timeScale로 처리 → 로직은 받은 dt만 사용(봇·Unity 동일)
   if ((s.comboT -= dt) <= 0 && s.combo) { s.combo = 0; s.comboMark = 0; s.ev.push({ type: "comboEnd" }); }
   s.t += dt;
@@ -1610,7 +1714,7 @@ function step(s, inp, dt) {
         if (s.cm.tasty) gooAdd(s, e.col, s.cm.tasty, ex, ey, true);     // 시너지: 맛있는 웅덩이
         s.stacks += gain; say(s, p.x, p.y - 14, `포식 ${Math.min(s.stacks, o.need)}/${o.need}`, "#55d27a");
         if (s.stacks >= o.need) {
-          s.stacks = 0; p.hp = Math.min(p.max, p.hp + 1); s.ev.push({ type: "heal", hp: p.hp });
+          s.stacks = 0; if (s.t >= (s.devHealAt || 0) && p.hp < p.max) { p.hp++; s.devHealAt = s.t + (o.healCd || 0); s.ev.push({ type: "heal", hp: p.hp }); }
           if (l >= 4) p.satedT = o.sated;
           if (s.branch.devour === "B") { p.shieldT = o.shield; p.auraT = o.shield; }
         }
@@ -1782,7 +1886,8 @@ function step(s, inp, dt) {
     if (e.burnT > 0) { e.burnT -= dt; if ((e.burnAcc += dt) >= 0.5) { e.burnAcc = 0; dmgEnemy(s, e, GOO.colors.red.burn.dps * 0.5 * (1 + s.cm.burn), 0, 0, "burn"); if (e.dead) continue; } }
     // 목표: 킹 슬라임이 가까우면 어그로
     const tgt = s.king && dist(e, s.king) < dist(e, p) + 30 ? s.king : p, d = dist(e, tgt) || 1;
-    const sp = K.speed * (e.slowT > 0 ? e.slowK : 1), rooted = e.rootT > 0 || !!e.kb;   // 넉백 중엔 AI 이동 정지
+    const far = K.tier === "boss" && tgt === p ? Math.max(0, d - CFG.bossFight.chaseFrom) : 0;   // 보스전 1:1 — 도망가도 따라옴(멀수록 빨라짐)
+    const sp = K.speed * (e.slowT > 0 ? e.slowK : 1) * (1 + Math.min(CFG.bossFight.chaseMax, far / 60)), rooted = e.rootT > 0 || !!e.kb;   // 넉백 중엔 AI 이동 정지
     if (e.rootT > 0) { e.tm += dt; e.cd += dt; }                         // 속박: 이동·공격 정지(상태 타이머도 멈춤)
     if (!rooted) AI[K.ai || "chase"](s, e, K, tgt, d, sp, dt);
     if (e.st === "tele" && e._ps !== "tele") e.teleAt = s.t;            // 예고 시작 시각 → 바닥 하이라이트 겹침 순서(늦게 시전한 게 위)
@@ -1851,7 +1956,7 @@ function step(s, inp, dt) {
   const IC = CFG.items.cell * T, gx = Math.floor(p.x / IC), gy = Math.floor(p.y / IC), gr = Math.ceil(s.spawnR / IC);
   for (let y = gy - gr; y <= gy + gr; y++) for (let x = gx - gr; x <= gx + gr; x++) {
     const k = tileKey(x, y); if (s.gen.has(k)) continue; s.gen.add(k);
-    if ((x || y) && rand(s) < CFG.items.cellChance) s.items.push({ x: (x + 0.15 + rand(s) * 0.7) * IC, y: (y + 0.15 + rand(s) * 0.7) * IC, kind: "heart", pop: 0 });
+    if ((x || y) && rand(s) < CFG.items.cellChance * (STAGES[s.stage]?.heartMul ?? 1)) s.items.push({ x: (x + 0.15 + rand(s) * 0.7) * IC, y: (y + 0.15 + rand(s) * 0.7) * IC, kind: "heart", pop: 0 });
   }
   for (const it of s.items) {
     it.pop -= dt;
@@ -1883,7 +1988,7 @@ function step(s, inp, dt) {
   s.stageT += dt;
   if (!s.boss && s.stageT >= STAGES[s.stage].dur) spawnBoss(s);
   // 스폰: 무리 구성 + 시간에 따라 빨라짐
-  if ((s.spawnT -= dt) <= 0) {
+  if (!s.boss && (s.spawnT -= dt) <= 0) {                          // 보스전엔 일반 스폰 없음(보스가 부르는 정예만)
     const STG = STAGES[s.stage];                                     // 단계별 스폰 배수(초반 단계는 느리고 적게)
     s.spawnT = Math.max(SPN.minEvery, SPN.every - s.t * SPN.ramp) * DIFFS[s.diff].spawn * (s.boss ? SPN.bossSpawnMul : 1) * (STG.spawnMul || 1);
     if (s.en.length < (SPN.cap + SPN.capPerMin * Math.floor(s.t / 60)) * (STG.capMul || 1)) {
@@ -1897,8 +2002,9 @@ function step(s, inp, dt) {
       }
     }
   }
-  if ((s.eliteT -= dt) <= 0) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnEnemy(s, "beetle", c.x, c.y); s.ev.push({ type: "elite" }); }
+  if (!s.boss && (s.eliteT -= dt) <= 0) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnEnemy(s, "beetle", c.x, c.y); s.ev.push({ type: "elite" }); }
   if (s.booms.length) { const B = s.booms.splice(0, 8); for (const b of B) { aoe(s, b.x, b.y, b.r || 16, b.dmg || 6, 0, 0, b.src || "burnboom"); if (!b.src) s.ev.push({ type: "boom", x: b.x, y: b.y, fire: true }); } s.booms.length = 0; }
+  if (!s.offer && s.bossOffer) { s.bossOffer = false; s.offer = rollOffer(s, true); s.offer.boss = true; s.ev.push({ type: "offer", n: s.offer.length, boss: true }); }
   if (!s.offer && s.stones >= cardCost(s)) {      // 강화석이 모이면 카드 3장 제시(고를 때까지 다음 제시 없음)
     s.stones -= cardCost(s); s.picks++; s.offer = rollOffer(s); s.ev.push({ type: "offer", n: s.offer.length });
   }
@@ -1924,20 +2030,26 @@ function cardList(s) {                                        // 지금 뽑힐 �
   for (const C of CARDS.pool) {
     if (!s.feat.goo && (C.kind === "goo" || (C.req && (C.req.card || C.req.goos)))) continue;   // 웅덩이 색을 배우기 전엔 색 카드 없음
     if (cardN(s, C.id) >= C.max || !reqOk(s, C.req) || (C.need === "hurt" && s.p.hp >= s.p.max)) continue;
-    let w = RW[C.rarity].w;
+    let w = RW[C.rarity].w * (C.rarity !== "common" ? 1 + s.mods.luck : 1);   // 영구 강화: 행운
     if (C.kind === "syn" || (C.col && s.goo[C.col] > 0)) w *= CARDS.synergyMul;   // 시너지 · 지금 모으는 색
     out.push({ ...C, syn: C.kind === "syn", w });
   }
   return out;
 }
-function rollOffer(s) {
-  const L = cardList(s), pick = [];
-  if (s.picks === 1) { const i = L.findIndex(c => c.kind === "skill"); if (i >= 0) pick.push(L.splice(i, 1)[0]); }   // 첫 카드: 지금 기술 강화 1장 보장(바로 체감)
+// 카드 3장: 등급을 먼저 뽑고(CARDS.tier) 그 등급 카드 중 가중치로 고름. 그 등급이 비면 남은 등급끼리 다시 비율 맞춤.
+// boss = 보스 처치 보상: 전설 1장 확정 + 나머지는 CARDS.tierBoss(전설 포함)
+function rollOffer(s, boss = false) {
+  const L = cardList(s).filter(c => boss || c.rarity !== "legend"), pick = [], T = boss ? CARDS.tierBoss : CARDS.tier;
+  const take = c => { L.splice(L.indexOf(c), 1); pick.push(c); if (c.branch) for (let k = L.length - 1; k >= 0; k--) if (L[k].skill === c.skill && L[k].branch) L.splice(k, 1); };   // 분기 카드는 한 장만
+  const fromTier = t => { const C = L.filter(c => c.rarity === t); let r = rand(s) * C.reduce((a, c) => a + c.w, 0); for (const c of C) if ((r -= c.w) < 0) return c; return C[C.length - 1]; };
+  if (boss && L.some(c => c.rarity === "legend")) take(fromTier("legend"));
+  if (!boss && s.picks === 1) { const c = L.find(c => c.kind === "skill"); if (c) take(c); }   // 첫 카드: 지금 기술 강화 1장 보장(바로 체감)
   while (pick.length < 3 && L.length) {
-    let r = rand(s) * L.reduce((a, c) => a + c.w, 0), i = 0;
-    for (; i < L.length - 1; i++) if ((r -= L[i].w) < 0) break;
-    const c = L.splice(i, 1)[0]; pick.push(c);
-    if (c.branch) for (let k = L.length - 1; k >= 0; k--) if (L[k].skill === c.skill && L[k].branch) L.splice(k, 1);   // 분기 카드는 한 장만(나머지 분기는 강화 창에서)
+    const tiers = Object.keys(T).filter(t => L.some(c => c.rarity === t));
+    if (!tiers.length) break;
+    let r = rand(s) * tiers.reduce((a, t) => a + T[t], 0), t = tiers[tiers.length - 1];
+    for (const k of tiers) if ((r -= T[k]) < 0) { t = k; break; }
+    take(fromTier(t));
   }
   if (!pick.length) pick.push({ id: "tiny", kind: "passive", rarity: "common", icon: "icoAtk", name: "점액 덩어리", desc: "모든 피해 +4%", fx: { atk: 0.04 } });
   return pick;
@@ -1950,6 +2062,8 @@ function pickCard(s, i) {
     const v = c.fx[k], p = s.p;
     if (k === "maxHp") { p.max += v; p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "maxHp" }); }
     else if (k === "heal") { p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "heal", hp: p.hp }); }
+    else if (k === "revive") s.revives = (s.revives || 0) + v;
+    else if (k === "fillGoo") for (const c in s.goo) { s.goo[c] = GOO.max; s.ev.push({ type: "gooOn", col: c }); }
     else s.cm[k] += v;
   }
   s.ev.push({ type: "card", id: c.id, kind: c.kind, rarity: c.rarity });
@@ -1973,7 +2087,7 @@ const lobbyLayout = portrait => (portrait ? LOBBY.port : LOBBY);   // 세로 화
 const lobbyRoom = (portrait, hide = []) => { const B = lobbyLayout(portrait); return hide.length ? { ...B, base: B, objs: B.objs.filter(o => !hide.includes(o.id)) } : B; };   // 아직 안 열린 오브젝트는 숨김
 function createLobby(opt = {}) {
   const L = lobbyRoom(opt.portrait, opt.hide);
-  return { lobby: L, mode: "lobby", t: 0, ev: [], eshots: [], epools: [], skin: opt.skin || "base", near: null, splitT: 0, view: null,
+  return { lobby: L, mode: "lobby", t: 0, ev: [], eshots: [], epools: [], skin: opt.skin || "base", hat: opt.hat || null, flags: opt.flags || {}, near: null, splitT: 0, view: null,
     p: { x: L.spawn.x, y: L.spawn.y, vx: 0, vy: 0, fx: 0, fy: -1, dx: 0, dy: -1, hp: 1, max: 1, inv: 0, dashT: 0, flash: 0, size: 1, shieldT: 0, auraT: 0, satedT: 0 },
     en: [], shots: [], globs: [], bombs: [], pools: [], minis: [], drops: [], items: [], splats: [], king: null };
 }
@@ -1986,7 +2100,7 @@ function stepLobby(s, inp, dt) {
   if (el <= m) { p.vx = tx; p.vy = ty; } else { p.vx += ex / el * m; p.vy += ey / el * m; }
   for (const ax of ["x", "y"]) {                                   // 축별 이동 + 오브젝트 상자 충돌
     const o = p[ax]; p[ax] += (ax === "x" ? p.vx : p.vy) * dt;
-    for (const b of L.objs) {
+    for (const b of [...L.objs, ...(L.deco || [])]) {
       const [x0, y0, x1, y1] = b.box;
       if (p.x > b.x + x0 - 5 && p.x < b.x + x1 + 5 && p.y > b.y + y0 - 3 && p.y < b.y + y1 + 3) { p[ax] = o; if (ax === "x") p.vx = 0; else p.vy = 0; }
     }
@@ -2000,7 +2114,7 @@ return { get tileKey() { return tileKey; }, get createGame() { return createGame
 })();
 __M.render = (() => {
 // 렌더 어댑터: core 상태는 읽기만. 카메라·연출(스프링·파티클·흔들림·체력바)은 시각 전용 상태. Unity: Camera + SpriteRenderer + FeelController
-const { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, FOREST, DANGER, SKILLS: SK0 } = __M.data;
+const { CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, FOREST, DANGER, META, SKILLS: SK0 } = __M.data;
 const SK = { devour: SK0.devour.base };
 
 const T = CFG.tile, J = JUICE, SP = J.spring;
@@ -2044,110 +2158,130 @@ function buildGround(cx, cy) {
 // ── 로비: 정적인 숲 바닥·테두리 나무는 한 번만 그려 캐시(뒤 레이어 / 앞 레이어) ──
 const LM = 230;                                                    // 방 바깥 숲 여백(도트): 세로 폰(화면 437도트)에서도 위아래가 숲으로 꽉 차게
 const hex = c => typeof c === "string" ? c : PALETTE[c];
-const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgbOf = c => { const h = hex(c); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
 function gCircle(g, x, y, r, c, ry = 1) { g.fillStyle = hex(c); const h = Math.round(r * ry);
   for (let dy = -h; dy <= h; dy++) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - (dy / (h + 0.5)) ** 2))); g.fillRect(Math.round(x - w), Math.round(y + dy), w * 2 + 1, 1); } }
-// 숲 = 나무 도장 반복이 아니라 하나의 수관(樹冠) 덩어리. 보로노이(Worley) 칸 = 잎 뭉치:
-// 칸마다 크기 제각각 · 왼쪽 위 빛/오른쪽 아래 그늘 · 칸 경계 = 어두운 틈. 방에서 멀수록 어두워져(깊이 4단 + 디더) 방이 또렷하게 보임.
-// 방 가장자리는 뭉치 중심이 안으로 둥글게 튀어나와 자연스러운 숲 가장자리. 아래쪽 숲은 앞 레이어(슬라임보다 앞)
+// 숲 = 나무 도장 반복이 아니라 하나의 수관 덩어리: 겹친 둥근 잎 뭉치(앞 = 중심 y가 큰 것).
+// 픽셀 원칙: 팔레트 번호만 · 디더(체크무늬) 없음 · 외톨이 점 없음 · 1px 외곽선. 깊이(방에서 먼 정도)는 뭉치 단위로 정해 경계가 깔끔.
 function buildLobby(L) {
   const W = L.w + LM * 2, H = L.h + LM * 2, ox = LM, oy = LM, mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; };
   const back = mk(), front = mk(), g = back.getContext("2d"), f = front.getContext("2d");
   const D = FOREST.depth.map(r => r.map(rgbOf)), FL = rgbOf(FOREST.floor);
-  const G = 15, pts = (cx, cy) => { const j = hash(cx * 7 + 3, cy * 13 + 1); return [cx * G + 2 + hash(cx, cy + 50) * (G - 4), cy * G + 2 + hash(cx + 90, cy) * (G - 4), 0.7 + j * 0.55]; };
-  const roomD = (x, y) => { const dx = Math.max(-x, x - L.w, 0), dy = Math.max(-y, y - L.h, 0);   // 방 밖 거리(+), 안쪽은 가장자리까지 거리(-)
+  const G = 15, pts = (cx, cy) => [cx * G + 2 + hash(cx, cy + 50) * (G - 4), cy * G + 2 + hash(cx + 90, cy) * (G - 4), 0.7 + hash(cx * 7 + 3, cy * 13 + 1) * 0.55];
+  const roomD = (x, y) => { const dx = Math.max(-x, x - L.w, 0), dy = Math.max(-y, y - L.h, 0);
     return dx || dy ? Math.hypot(dx, dy) : -Math.min(x, L.w - x, y, L.h - y); };
   const mask = new Uint8Array(W * H), bi = g.createImageData(W, H), fi = f.createImageData(W, H);
+  const put = (im, X, Y, c) => { const o = (Y * W + X) * 4; im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255; };
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
     const x = X - ox, y = Y - oy, d = roomD(x, y);
     if (d < -14) continue;
     const cx = Math.floor(X / G), cy = Math.floor(Y / G);
-    let bx = 0, by = 0, bs = 0, n = 2, gap = 9;                                  // 겹친 둥근 잎 뭉치 중 가장 앞(중심 y 큰 것)
+    let bx = 0, by = 0, bs = 0, n = 2;
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
-      const [px0, py0, sc] = pts(cx + i, cy + j), rr = G * 0.78 * sc, dd = Math.hypot((X - px0) * 0.95, (Y - py0) * 1.08) / rr;
+      const [px0, py0, sc] = pts(cx + i, cy + j), dd = Math.hypot((X - px0) * 0.95, (Y - py0) * 1.08) / (G * 0.78 * sc);
       if (dd < 1 && (bs === 0 || py0 > by)) { bx = px0; by = py0; bs = sc; n = dd; }
-      gap = Math.min(gap, dd);
     }
-    const cd = roomD(bx - ox, by - oy), edge = d + (1 - Math.min(1, n)) * 10 * bs - 3;
-    if (!bs) { if (d > 2) { mask[Y * W + X] = 1; const o = (Y * W + X) * 4, im = y > L.h - 12 ? fi : bi; im.data[o] = FL[0]; im.data[o + 1] = FL[1]; im.data[o + 2] = FL[2]; im.data[o + 3] = 255; } continue; }
+    const im = y > L.h - 12 ? fi : bi;
+    if (!bs) { if (d > 2) { mask[Y * W + X] = 1; put(im, X, Y, FL); } continue; }
+    const cd = roomD(bx - ox, by - oy), edge = d + (1 - n) * 10 * bs - 3;
     if (cd < -2 || edge < 0) continue;
     mask[Y * W + X] = 1;
-    const k = Math.min(3, Math.max(0, Math.floor((cd + hash(X, Y) * 10 - 4) / 26)));   // 깊이 단계(디더 경계)
+    const k = Math.min(3, Math.max(0, Math.floor((cd + hash(bx | 0, by | 0) * 10 - 4) / 26)));   // 깊이: 뭉치마다 하나
     const P = D[k], lx = (X - bx) / (G * 0.78 * bs), ly = (Y - by) / (G * 0.78 * bs), lit = -(lx * 0.7 + ly);
     let c;
-    if (n > 0.9 || edge < 1.2) c = k < 2 && edge >= 1.2 ? D[Math.min(3, k + 1)][2] : P[0];   // 뭉치 테두리(뒤 뭉치와 구분)
-    else if (lit > 0.5 && n < 0.72) c = lit > 0.8 && hash(X, Y + 7) > 0.5 ? P[4] : P[3];
-    else if (lit > 0.25 && (X + Y) & 1 && n < 0.8) c = P[3];                      // 빛 디더
-    else if (lit < -0.4 || n > 0.8) c = P[2];
-    else if (lit < -0.15 && (X + Y) & 1) c = P[2];
+    if (n > 0.9 || edge < 1.2) c = P[0];                                         // 뭉치 테두리 · 방 쪽 외곽선
+    else if (lit > 0.85 && n < 0.45) c = P[4];                                   // 반짝(작은 덩어리)
+    else if (lit > 0.42 && n < 0.75) c = P[3];                                   // 빛
+    else if (lit < -0.3 || n > 0.78) c = P[2];                                   // 그늘
     else c = P[1];
-    const im = y > L.h - 12 ? fi : bi, o = (Y * W + X) * 4;
-    im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255;
+    put(im, X, Y, c);
   }
-  // 방 바닥(잔디) + 숲 그늘(수관 아래 오른쪽·아래로 드리움)
-  const gr = [PALETTE[8], FOREST.grassShade, FOREST.edgeShade].map(rgbOf);
+  // 방 바닥(잔디) + 숲 그늘(수관 아래 2~3도트 단색 띠)
+  const G0 = rgbOf(8), GS = rgbOf(FOREST.edgeShade);
   for (let y = -2; y < L.h + 2; y++) for (let x = -2; x < L.w + 2; x++) {
-    const X = x + ox, Y = y + oy, o = (Y * W + X) * 4; if (mask[Y * W + X]) continue;
-    let sh = 0; for (let t = 1; t <= 5; t++) if (mask[(Y - t) * W + X - (t >> 1)]) { sh = t <= 3 ? 2 : (X + Y) & 1 ? 2 : 1; break; }
-    const nn = noise(x / 22, y / 22) * 0.7 + noise(x / 7 + 30, y / 7) * 0.3;
-    const c = sh === 2 ? gr[2] : sh || (nn > 0.62 && (x + y) & 1) || nn > 0.7 ? gr[1] : gr[0];
-    bi.data[o] = c[0]; bi.data[o + 1] = c[1]; bi.data[o + 2] = c[2]; bi.data[o + 3] = 255;
+    const X = x + ox, Y = y + oy; if (mask[Y * W + X]) continue;
+    let sh = false; for (let t = 1; t <= 3; t++) if (mask[(Y - t) * W + X]) { sh = true; break; }
+    put(bi, X, Y, sh ? GS : G0);
   }
   for (let i = 0; i < bi.data.length; i += 4) if (!bi.data[i + 3]) { bi.data[i] = FL[0]; bi.data[i + 1] = FL[1]; bi.data[i + 2] = FL[2]; bi.data[i + 3] = 255; }
   g.putImageData(bi, 0, 0); f.putImageData(fi, 0, 0);
-  // 잔디 포기(ㅅ 모양)
-  for (let i = 0; i < 70; i++) { const x = ox + 6 + hash(i, 41) * (L.w - 12) | 0, y = oy + 6 + hash(i, 42) * (L.h - 12) | 0; if (mask[y * W + x]) continue;
-    g.fillStyle = FOREST.grassTuft; g.fillRect(x, y, 1, 1); g.fillRect(x - 1, y - 1, 1, 1); g.fillRect(x + 1, y - 1, 1, 1); g.fillRect(x + 2, y - 2, 1, 1); }
+  // 잔디 포기(2도트 폭 ㅅ 모양)
+  g.fillStyle = hex(FOREST.grassTuft);
+  for (let i = 0; i < 46; i++) { const x = ox + 6 + hash(i, 41) * (L.w - 12) | 0, y = oy + 8 + hash(i, 42) * (L.h - 14) | 0; if (mask[y * W + x] || mask[(y - 4) * W + x]) continue;
+    g.fillRect(x - 2, y - 2, 1, 2); g.fillRect(x, y - 3, 1, 3); g.fillRect(x + 2, y - 2, 1, 2); }
   // 위쪽 숲 가장자리 줄기(수관 아래로 드러난 나무 기둥)
   for (let x = 10; x < L.w - 8; x += 20 + (hash(x, 5) * 10 | 0)) {
     const X = ox + x; let Y = oy + 30; while (Y > oy - 20 && !mask[Y * W + X]) Y--; if (!mask[Y * W + X] || Y < oy - 8) continue;
-    g.fillStyle = FOREST.bark[0]; g.fillRect(X - 3, Y - 1, 7, 6); g.fillStyle = FOREST.bark[1]; g.fillRect(X - 2, Y - 1, 5, 5); g.fillStyle = FOREST.bark[2]; g.fillRect(X - 2, Y - 1, 1, 4);
-    g.fillStyle = FOREST.edgeShade; g.fillRect(X - 2, Y + 5, 6, 1);
+    g.fillStyle = PALETTE[1]; g.fillRect(X - 3, Y - 1, 7, 6); g.fillStyle = PALETTE[2]; g.fillRect(X - 2, Y - 1, 5, 5); g.fillStyle = PALETTE[13]; g.fillRect(X - 2, Y - 1, 1, 4);
   }
   // 워프 게이트로 가는 흙길(징검돌)
   for (let y = L.spawn.y - 8, i = 0; y > 66; y -= 12, i++) { const x = L.w / 2 + Math.round(Math.sin(i * 1.3) * 6); gCircle(g, ox + x, oy + y + 1, 5, 15, 0.55); gCircle(g, ox + x, oy + y, 5, 15, 0.55); gCircle(g, ox + x, oy + y - 1, 4, 7, 0.5); g.fillStyle = PALETTE[12]; g.fillRect(ox + x - 2, oy + y - 2, 2, 1); }
-  // 꽃·버섯·덤불·돌 장식(숲 가장자리 쪽에 더 모임)
-  for (let i = 0; i < 40; i++) { const x = ox + 8 + hash(i, 9) * (L.w - 16), y = oy + 10 + hash(i, 10) * (L.h - 18), X = x | 0, Y = y | 0;
-    if (Math.abs(x - ox - L.w / 2) < 20 || mask[Y * W + X] || mask[(Y + 3) * W + X]) continue;
-    const near = -roomD(x - ox, y - oy) < 30;
-    if (i % 5 === 0 && near) { gCircle(g, x + 1, y + 1, 6, FOREST.depth[0][2], 0.6); gCircle(g, x, y, 6, FOREST.depth[0][0], 0.6); gCircle(g, x, y - 1, 5, FOREST.depth[0][1], 0.55); gCircle(g, x - 2, y - 2, 2, FOREST.depth[0][3], 0.7);   // 덤불
-      g.fillStyle = PALETTE[3]; g.fillRect(x + 2, y - 2, 1, 1); g.fillRect(x - 3, y, 1, 1); }
+  // 꽃·버섯·덤불·돌 장식(외톨이 1점 없이 2도트 이상 덩어리)
+  for (let i = 0; i < 40; i++) { const x = Math.round(ox + 8 + hash(i, 9) * (L.w - 16)), y = Math.round(oy + 10 + hash(i, 10) * (L.h - 18));
+    if (Math.abs(x - ox - L.w / 2) < 20 || mask[y * W + x] || mask[(y + 3) * W + x]) continue;
+    const near = -roomD(x - ox, y - oy) < 30, P0 = FOREST.depth[0];
+    if (i % 5 === 0 && near) { gCircle(g, x, y, 6, P0[0], 0.6); gCircle(g, x, y - 1, 5, P0[1], 0.55); gCircle(g, x - 2, y - 2, 2, P0[3], 0.7); gCircle(g, x + 2, y + 1, 3, P0[2], 0.4); g.fillStyle = PALETTE[3]; g.fillRect(x + 2, y - 3, 2, 2); g.fillRect(x - 4, y, 2, 2); }   // 덤불(열매 2×2)
     else if (i % 5 === 1) { g.fillStyle = PALETTE[1]; g.fillRect(x - 3, y - 1, 6, 3); g.fillStyle = PALETTE[15]; g.fillRect(x - 2, y - 1, 4, 2); g.fillStyle = PALETTE[13]; g.fillRect(x - 2, y - 1, 2, 1); }   // 돌
-    else if (i % 5 === 2) { g.fillStyle = PALETTE[1]; g.fillRect(x - 2, y - 3, 5, 3); g.fillStyle = PALETTE[3]; g.fillRect(x - 1, y - 3, 3, 2); g.fillStyle = PALETTE[12]; g.fillRect(x, y - 3, 1, 1); g.fillRect(x - 1, y, 3, 2); }   // 버섯
-    else { g.fillStyle = PALETTE[[3, 12, 5, 7][i % 4]]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.fillStyle = PALETTE[7]; g.fillRect(x, y, 1, 1); } }
+    else if (i % 5 === 2) { g.fillStyle = PALETTE[1]; g.fillRect(x - 2, y - 3, 5, 3); g.fillStyle = PALETTE[3]; g.fillRect(x - 1, y - 3, 3, 2); g.fillStyle = PALETTE[12]; g.fillRect(x - 1, y, 3, 2); }   // 버섯
+    else { g.fillStyle = PALETTE[[3, 12, 5, 7][i % 4]]; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); } }   // 꽃(십자 5도트)
   return { back, front };
 }
-// 옷장 나무: 뿌리 뻗은 굵은 고목 줄기에 두짝 옷장 문 + 잎 뭉치 수관 (한 번 그려 캐시, 흔들리는 모자·목도리만 매 프레임)
-let wardC = null;
-function buildWardrobe() {
-  const c = document.createElement("canvas"); c.width = 72; c.height = 84; const g = c.getContext("2d"), X = 36, Y = 76, B = FOREST.bark, Wd = FOREST.wood, P = FOREST.depth[0];
-  const R = (x, y, w, h, col) => { g.fillStyle = hex(col); g.fillRect(x, y, w, h); };
-  gCircle(g, X + 2, Y + 2, 22, "#7cc85e", 0.3);                                                     // 그림자
-  // 뿌리
-  [[-15, 2, 10], [10, 2, 9], [-6, 4, 6], [5, 4, 5]].forEach(([dx, dy, w]) => { R(X + dx - 1, Y + dy - 3, w + 2, 4, B[0]); R(X + dx, Y + dy - 3, w, 2, B[1]); R(X + dx, Y + dy - 3, w >> 1, 1, B[2]); });
-  // 줄기(아래로 넓어짐)
-  for (let y = Y - 40; y < Y; y++) { const t = (y - (Y - 40)) / 40, w = Math.round(11 + t * t * 6);
-    R(X - w - 1, y, w * 2 + 2, 1, B[0]); R(X - w, y, w * 2, 1, B[1]); R(X - w, y, 3, 1, B[2]); R(X + w - 3, y, 3, 1, "#6a2f58");
-    if (hash(y, 3) > 0.8) R(X - w + 4 + (hash(y, 4) * 4 | 0), y, 2, 1, B[0]); }                          // 나무결
-  // 옷장(문틀 → 두짝 문 → 판넬 → 손잡이 → 위 간판 옷걸이)
-  const dx = X - 9, dy = Y - 30;
-  R(dx - 2, dy - 2, 22, 30, B[0]); R(dx - 1, dy - 1, 20, 28, Wd[0]);
-  R(dx, dy, 9, 26, Wd[1]); R(dx + 9, dy, 9, 26, Wd[1]); R(dx + 8, dy, 2, 26, Wd[0]);
-  R(dx, dy, 8, 1, Wd[2]); R(dx + 10, dy, 8, 1, Wd[2]); R(dx, dy, 1, 26, Wd[2]); R(dx + 10, dy, 1, 26, Wd[2]);
-  [[dx + 2, dy + 3], [dx + 12, dy + 3], [dx + 2, dy + 15], [dx + 12, dy + 15]].forEach(([x, y]) => { R(x, y, 5, 9, Wd[0]); R(x + 1, y + 1, 4, 8, Wd[2]); R(x + 1, y + 1, 3, 7, Wd[1]); });
-  R(dx + 6, dy + 12, 2, 2, Wd[3]); R(dx + 11, dy + 12, 2, 2, Wd[3]); R(dx + 6, dy + 12, 1, 1, "#fff7ec"); R(dx + 11, dy + 12, 1, 1, "#fff7ec");
-  R(dx - 1, dy + 26, 20, 2, Wd[0]);                                                                     // 문턱
-  R(X - 4, dy - 7, 9, 5, B[0]); R(X - 3, dy - 6, 7, 3, Wd[3]); R(X - 1, dy - 6, 3, 1, Wd[0]); R(X - 2, dy - 5, 5, 1, Wd[0]);   // 옷걸이 간판
-  // 수관: 잎 뭉치 7개(외곽선 → 그늘 → 몸통 → 빛)
-  const cl = [[0, -60, 16], [-17, -53, 12], [17, -53, 12], [-9, -68, 11], [10, -67, 11], [-24, -45, 8], [24, -45, 8], [0, -48, 12]];
-  cl.forEach(([cx, cy, r]) => gCircle(g, X + cx, Y + cy, r + 1, P[0], 0.85));
-  cl.forEach(([cx, cy, r]) => { gCircle(g, X + cx, Y + cy, r, P[2], 0.85); gCircle(g, X + cx - 1, Y + cy - 2, r - 2, P[1], 0.8); });
-  cl.forEach(([cx, cy, r]) => { gCircle(g, X + cx - r * 0.35, Y + cy - r * 0.45, r * 0.38, P[3], 0.8); R(X + cx - (r * 0.5 | 0), Y + cy - (r * 0.6 | 0), 2, 1, P[4]); });
-  [[-12, -50], [8, -58], [18, -48], [-4, -66], [-20, -44]].forEach(([x, y]) => { R(X + x, Y + y, 3, 3, PALETTE[1]); R(X + x, Y + y, 2, 2, PALETTE[3]); R(X + x, Y + y, 1, 1, "#fff7ec"); });   // 열매
-  // 오른쪽 가지
-  R(X + 10, Y - 42, 14, 3, B[0]); R(X + 10, Y - 41, 13, 1, B[1]);
-  c._x = X; c._y = Y; return c;
+// 단독 나무 생성기(레퍼런스 화풍 → 우리 팔레트·픽셀 원칙): 잎 뭉치 수십 개 · 뭉치 안 왼쪽 위 빛 + 수관 전체 위→아래 어두워짐 ·
+// 단계 명암(디더 없음) · 뭉치 아랫단 그늘 · 틈 사이 가지 · 굽은 줄기 + 뿌리 · 1px 외곽선. 반환 캔버스 _x·_y = 밑동
+const treeC = new Map();
+function makeTree(o) {
+  const key = JSON.stringify(o); if (treeC.has(key)) return treeC.get(key);
+  const { rx, ry, th, tw, v, seed = 1 } = o, P = FOREST.trees[v], CR = P.crown.map(rgbOf), BK = P.bark.map(rgbOf);
+  const W = rx * 2 + 14, H = ry * 2 + th + 12, X = W >> 1, Y = H - 5, CX = X, CY = Y - th - ry + 8;
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), im = g.createImageData(W, H), Dd = im.data;
+  const tone = new Int8Array(W * H).fill(-1), kind = new Uint8Array(W * H);
+  const put = (x, y, col, k) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x, q = i * 4; Dd[q] = col[0]; Dd[q + 1] = col[1]; Dd[q + 2] = col[2]; Dd[q + 3] = 255; kind[i] = k; };
+  const hs = (i, j) => hash(i * 31 + seed * 977, j * 17 + seed * 131);
+  for (let y = CY; y <= Y; y++) {                                               // 줄기: 왼쪽 빛 · 오른쪽 어둠(세로 띠, 노이즈 없음)
+    const t = Math.max(0, (y - (Y - th)) / th), bend = Math.round(Math.sin((y - CY) * 0.14 + seed) * 1.6), w = Math.max(2, Math.round(tw * (0.7 + t * t * 0.9)));
+    for (let x = -w; x <= w; x++) { const u = (x + w) / (2 * w); put(X + x + bend, y, u < 0.25 ? BK[3] : u > 0.7 ? BK[1] : BK[2], 2); }
+  }
+  [[-1, 0.9], [1, 0.8]].forEach(([dir, len]) => {                                // 뿌리 2갈래(2도트 두께)
+    const L = Math.round(tw * 1.6 * len + 3);
+    for (let s2 = 0; s2 < L; s2++) { const x = Math.round(X + dir * (tw * 0.6 + s2)), y = Y - 1 + Math.round(s2 * 0.3); put(x, y, BK[2], 2); put(x, y - 1, BK[3], 2); }
+  });
+  const cl = [], N = Math.round(rx * ry / 24), sc = Math.max(0.8, Math.min(1.3, rx / 28));
+  for (let i = 0; i < N; i++) { const a = hs(i, 1) * 6.283, r = Math.sqrt(hs(i, 2)) * 0.8; cl.push([CX + Math.cos(a) * r * rx, CY + Math.sin(a) * r * ry, (5 + hs(i, 3) * 3) * sc]); }
+  const M = Math.round((rx + ry) * 0.38);
+  for (let i = 0; i < M; i++) { const a = i / M * 6.283 + hs(i, 4) * 0.3, rr = 0.86 + hs(i, 5) * 0.1; cl.push([CX + Math.cos(a) * rr * rx, CY + Math.sin(a) * rr * ry * (a > 0.3 && a < 2.8 ? 0.82 : 1), (5.5 + hs(i, 6) * 2.5) * sc]); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let best = -1, bn = 0, bdx = 0, bdy = 0, br = 1;
+    for (let i = 0; i < cl.length; i++) { const [px0, py0, r] = cl[i], dx = x - px0, dy = y - py0; if (Math.abs(dx) > r + 1 || Math.abs(dy) > r + 1) continue;
+      const n = Math.hypot(dx, dy * 1.1) / r;
+      if (n < 1 && (best < 0 || py0 > cl[best][1])) { best = i; bn = n; bdx = dx; bdy = dy; br = r; } }
+    const inside = ((x - CX) / (rx * 0.92)) ** 2 + ((y - CY) / (ry * 0.9)) ** 2 < 1;
+    if (best < 0 && !inside) continue;
+    let t;
+    if (best < 0) t = 1;
+    else {
+      const local = -((bdx / br) * 0.55 + (bdy / br) * 0.85), glob = -(((x - CX) / rx) * 0.45 + ((y - CY) / ry) * 0.95);
+      t = (bn > 0.8 && bdy > -0.2 * br) ? 1.6 + glob * 0.8 : 2.4 + local * 1.2 + glob * 1.1;   // 뭉치 아랫단 = 한 단계 어둡게(테두리 역할)
+      t = t > 4.6 && bn < 0.42 ? 5 : Math.max(1, Math.min(4, Math.floor(t)));
+    }
+    tone[y * W + x] = t; put(x, y, CR[t], 1);
+  }
+  // 외톨이 점 정리: 같은 색 이웃이 하나도 없으면 주변 다수 색으로
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x, t = tone[i]; if (t < 0) continue;
+    const nb = [tone[i - 1], tone[i + 1], tone[i - W], tone[i + W]]; if (nb.includes(t)) continue;
+    const m = nb.filter(v => v >= 0).sort((a, b) => nb.filter(v => v === b).length - nb.filter(v => v === a).length)[0]; if (m != null) { tone[i] = m; put(x, y, CR[m], 1); } }
+  [[-1, 0.7], [1, 0.6]].forEach(([dir, len]) => {                                // 수관 틈(속 그늘) 사이로 보이는 가지(2도트)
+    for (let s2 = 0; s2 < ry * len; s2++) { const x = Math.round(X + dir * s2 * 0.8), y = Math.round(CY + ry * 0.55 - s2), i = y * W + x;
+      if (tone[i] === 1 && tone[i + 1] === 1) { put(x, y, BK[2], 1); put(x + 1, y, BK[1], 1); } }
+  });
+  const out = [];                                                                // 1px 외곽선
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (kind[i]) continue;
+    if ((x > 0 && kind[i - 1]) || (x < W - 1 && kind[i + 1]) || (y > 0 && kind[i - W]) || (y < H - 1 && kind[i + W])) out.push(i); }
+  for (const i of out) { const q = i * 4; Dd[q] = CR[0][0]; Dd[q + 1] = CR[0][1]; Dd[q + 2] = CR[0][2]; Dd[q + 3] = 255; }
+  g.putImageData(im, 0, 0);
+  c._x = X; c._y = Y; treeC.set(key, c); return c;
 }
+const TREE_SHAPE = { autumn: { rx: 18, ry: 15, th: 16, tw: 4, v: "autumn", seed: 5 }, teal: { rx: 17, ry: 16, th: 17, tw: 4, v: "teal", seed: 8 } };
+const DZ = Object.fromEntries(Object.entries(DANGER).map(([k, v]) => [k, hex(v)]));   // 공격 범위 색(팔레트)
 const NOJ = { shake: () => ({ x: 0, y: 0 }), flash: () => false, hidden: () => false, blinking: () => false };
 function createRenderer(ctx, atlas, hooks = {}) {
   const R = atlas.rects, img = atlas.canvas;
@@ -2186,15 +2320,53 @@ function createRenderer(ctx, atlas, hooks = {}) {
   const ground = new Map();
   let lobbyC = null;
   // 옷장 나무: 큰 나무 줄기에 옷장 문 · 가지에 걸린 모자
-  function drawWardrobe(o, t) {
-    if (!wardC) wardC = buildWardrobe();
-    ctx.drawImage(wardC, Math.round(o.x - ox) - wardC._x, Math.round(o.y - oy) - wardC._y);
-    const x = o.x, y = o.y, sw = Math.round(Math.sin(t * 1.6) * 1.2);
-    px(x + 20, y - 39, 1, 1, 4 + (sw > 0 ? 1 : 0));                                                            // 끈
-    px(x + 16 + sw, y - 35, 1, 9, 4); px(x + 17 + sw, y - 34, 3, 7, 2); px(x + 17 + sw, y - 34, 12, 7, 1); px(x + 15 + sw, y - 32, 1, 11, 2); px(x + 16 + sw, y - 32, 3, 9, 1);   // 걸린 모자
-    px(x - 22, y - 42, 1, 4, 1); for (let i = 0; i < 9; i++) px(x - 22 + Math.round(Math.sin(t * 2 + i * 0.5) * (i / 9) * 1.5), y - 41 + i, i % 3 ? 5 : 12, 3, 1);   // 목도리
-    if (((t * 2) | 0) % 5 === 0) px(x - 8 + ((t * 7) % 16), y - 26, 12);                                    // 문 반짝
+  // 슬라임 연못(스킨 고르기): 이끼 낀 돌 테두리 + 지금 스킨 색 점액 물 · 물결 · 떠오르는 방울 · 가끔 눈만 빼꼼 · 새 스킨이면 빨간 느낌표
+  function drawPond(o, t, frame, s) {
+    const x = o.x, y = o.y, K = SKINS[s.skin] || SKINS.base, [cl, cm, cd] = K.idx, RX = 22, RY = 10;
+    disc(x, y + 1, RX + 6, 1, 1, 0.5);                                                     // 돌 테두리 바닥(외곽선)
+    disc(x, y, RX + 5, 15, 15, 0.5);
+    disc(x, y + 1, RX + 1, 1, 1, RY / (RX + 1));                                           // 물 외곽선
+    disc(x, y + 1, RX, cd, cd, RY / RX);                                                   // 깊은 곳
+    disc(x, y, RX - 1, cm, cm, (RY - 1.5) / (RX - 1));                                     // 몸통
+    disc(x - 5, y - 4, 9, cl, cl, 0.22);                                                   // 위쪽 빛 띠
+    px(x - 12, y - 4, 12, 3, 1); px(x + 8, y - 5, 12, 2, 1);                              // 반사
+    // 물결: 1.6초마다 한 곳에서 퍼짐(2도트 끊긴 점선 타원)
+    const k = (t % 1.6) / 1.6, rx0 = (hash(Math.floor(t / 1.6), 3) - 0.5) * 18;
+    if (k < 0.85) ring(x + rx0, y + 2, 2 + k * 9, cl, 0.4, 1);
+    // 떠오르는 방울 → 터짐
+    for (let i = 0; i < 3; i++) { const q = (t * 0.6 + i / 3) % 1, bx = x - 12 + i * 11 + Math.round(Math.sin(t * 2 + i) * 1);
+      if (q < 0.8) { px(bx, y + 4 - Math.round(q * 8), cl, 2, 2); px(bx, y + 4 - Math.round(q * 8), 12, 1, 1); } else ring(bx + 1, y - 3, 3, cl, 0.6, 1); }
+    // 연못 주인: 6초마다 눈만 빼꼼
+    const pk = (t % 6) / 6; if (pk > 0.72) { const up = Math.round(Math.sin((pk - 0.72) / 0.28 * Math.PI) * 4);
+      if (up > 0) { disc(x + 6, y + 2 - up, 6, cm, cd, 0.6); px(x + 3, y - up, 1, 2, 2); px(x + 8, y - up, 1, 2, 2); px(x + 3, y - up, 12, 1, 1); px(x + 8, y - up, 12, 1, 1); } }
+    // 돌 테두리(타원 둘레 돌 14개, 일부 이끼)
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2 + 0.2, sx = Math.round(x + Math.cos(a) * (RX + 3)), sy = Math.round(y + Math.sin(a) * (RY + 3)), w = 5 + (i % 3 === 0 ? 1 : 0);
+      if (Math.sin(a) < -0.2 || Math.sin(a) > -0.2) { px(sx - (w >> 1) - 1, sy - 2, 1, w + 2, 5); px(sx - (w >> 1), sy - 2, 14, w, 3); px(sx - (w >> 1), sy - 2, 13, w - 2, 1); px(sx - (w >> 1), sy + 1, 15, w, 1); }
+      if (i % 4 === 1) { px(sx - 2, sy - 3, 9, 3, 1); px(sx - 1, sy - 4, 9, 2, 1); } }
+    if (s.flags && s.flags.pond) bang(x, y - 24 + ((frame >> 4) % 2), frame);
   }
+  // 빨간 느낌표 말풍선(픽셀): 새 항목 알림
+  function bang(x, y, frame) {
+    px(x - 4, y - 9, 1, 9, 13); px(x - 3, y - 8, 3, 7, 11); px(x - 3, y - 8, 12, 2, 1);   // 몸통
+    px(x - 1, y + 4, 1, 3, 2); px(x, y + 4, 3, 1, 1);                                       // 꼬리
+    px(x, y - 6, 12, 2, 5); px(x, y + 0, 12, 2, 2);                                         // 느낌표
+  }
+  // 명예의 전당: 돌 단 위 기둥 3개 + 슬라임 모양 트로피(얻으면 그 색 · 반짝 / 못 얻으면 회색 실루엣)
+  function drawHall(o, t, frame, s) {
+    const x = o.x, y = o.y, H = (s.flags && s.flags.honors) || [];
+    disc(x + 1, y + 3, 26, 11, 11, 0.25);
+    px(x - 25, y - 6, 1, 51, 10); px(x - 24, y - 5, 15, 49, 8); px(x - 24, y - 5, 13, 49, 2); px(x - 24, y + 2, 1, 49, 1);   // 돌 단
+    [["hero", -16], ["knight", 0], ["adventurer", 16]].forEach(([id, dx]) => {
+      const cx = x + dx, got = H.includes(id), C = got ? HONOR_COL[id] : [13, 15, 1];
+      px(cx - 4, y - 16, 1, 9, 11); px(cx - 3, y - 15, 14, 7, 10); px(cx - 3, y - 15, 13, 2, 10); px(cx - 4, y - 16, 1, 9, 1);   // 기둥
+      px(cx - 3, y - 18, 1, 7, 2); px(cx - 2, y - 18, got ? 7 : 15, 5, 1);                                                       // 받침(금)
+      disc(cx, y - 22, 5, C[1], 1, 0.75); disc(cx - 1, y - 23, 2, C[0], C[0], 0.8);                                              // 슬라임 트로피
+      if (got) { px(cx - 2, y - 22, 1, 1, 2); px(cx + 2, y - 22, 1, 1, 2); if (((frame >> 3) + dx) % 12 === 0) { px(cx + 3, y - 28, 12, 1, 3); px(cx + 2, y - 27, 12, 3, 1); } }
+      else { px(cx - 1, y - 25, 1, 2, 1); px(cx + 1, y - 24, 1, 1, 2); px(cx, y - 22, 1, 1, 1); px(cx, y - 20, 1, 1, 1); }       // ? 표시
+    });
+    if (s.flags && s.flags.hall) bang(x + 24, y - 30 + ((frame >> 4) % 2), frame);
+  }
+  function drawTree(o) { const c = makeTree(TREE_SHAPE[o.v]); disc(o.x + 2, o.y + 1, 14, 11, 11, 0.28); ctx.drawImage(c, Math.round(o.x - ox) - c._x, Math.round(o.y - oy) - c._y); }
   // 워프 게이트: 무너진 폐허 속 이끼 낀 아치 + 파랑·남색이 일렁이는 포털
   function drawGate(o, t, frame) {
     const x = o.x, y = o.y, ax = x, ay = y - 40, R0 = 24;
@@ -2235,8 +2407,9 @@ function createRenderer(ctx, atlas, hooks = {}) {
     const k = (t * 0.7) % 1, k2 = (t * 0.7 + 0.5) % 1;                                                                      // 떠오르는 젤리 방울
     px(x - 9, y - 30 - Math.round(k * 16), SKINS.base.idx[1], 2, 2); px(x + 8, y - 28 - Math.round(k2 * 16), SKINS.base.idx[0], 2, 2);
   }
-  const LOBJ = { gate: drawGate, wardrobe: drawWardrobe, altar: drawAltar };
-  const st = { cam: null, face: "", globMarks: [], parts: [], gooT: 0, goo: [], ghosts: [], rings: [], sucks: [], deaths: [], red: 0,
+  const LOBJ = { gate: drawGate, pond: drawPond, hall: drawHall, altar: drawAltar, tree: drawTree };
+  const HONOR_COL = Object.fromEntries((META.honors || []).map(H => [H.id, H.col]));
+  const st = { knights: [], cam: null, face: "", globMarks: [], parts: [], gooT: 0, goo: [], ghosts: [], rings: [], sucks: [], deaths: [], red: 0,
     q: sp(), u: sp(), hop: 0, moveT: 0, lastHopSign: 1, ghostN: 0, en: new Map(), vw: 320, vh: 180 };
   const enJ = id => { let o = st.en.get(id); if (!o) st.en.set(id, o = { q: sp(), chip: 1, chipT: 0, shake: 0, flash: 0 }); return o; };
   const burst = (x, y, n, cols, spd, life, grav = 0, up = 0, size = 0) => {
@@ -2256,6 +2429,8 @@ function createRenderer(ctx, atlas, hooks = {}) {
       // 타격·처치의 파편·흔들림·번쩍임은 JuiceManager(juice.js)가 처리. 여기선 몸 반응만
       case "hit": if (e.counter) burst(e.x, e.y, 8, [6, 12], 110, 0.25); st.q.x = -0.25; st.q.v = 0; break;
       case "dmg": { const o = enJ(e.id); o.q.x = Math.max(o.q.x, e.src === "pool" || e.src === "aura" || e.src === "burn" ? 0.08 : 0.4); o.shake = 0.18; o.chipT = 0.35; break; }
+      case "knight": st.knights.push({ x: e.x, y: e.y, a: e.a, t: 0 }); break;
+      case "poof": burst(e.x, e.y - 2, 6, [12, 13, 15], 30, 0.45, 0, 10); break;
       case "kill": st.en.delete(e.id); if (e.eaten) { st.sucks.push({ x: e.x, y: e.y, t: 0, kind: e.kind, col: e.col }); st.u.v += J.gulp; }
         else if (!e.boss) st.deaths.push({ x: e.x, y: e.y, t: 0, kind: e.kind, col: e.col, sz: ENEMIES[e.kind].scale || 1 }); break;   // 사망: 흰 번쩍 → 옆으로 퍼지며 납작
       case "hopLand": st.rings.push({ x: e.x, y: e.y, r: 4, max: e.r, life: 0.3, c: 3 }); burst(e.x, e.y + 2, 8, [13, 12], 60, 0.3, 80, 10); break;
@@ -2369,7 +2544,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
       if (!lobbyC || lobbyC.L !== s.lobby) { lobbyC = buildLobby(s.lobby); lobbyC.L = s.lobby; }   // 가로/세로 방 전환 시 다시 그림
       ctx.fillStyle = PALETTE[10]; ctx.fillRect(0, 0, vw, vh);
       ctx.drawImage(lobbyC.back, -LM - ox, -LM - oy);
-      for (const o of s.lobby.objs) if (o.y <= p.y) LOBJ[o.id](o, s.t, frame);                  // 슬라임보다 뒤
+      for (const o of [...s.lobby.objs, ...(s.lobby.deco || [])].sort((a, b) => a.y - b.y)) if (o.y <= p.y) LOBJ[o.id](o, s.t, frame, s);                  // 슬라임보다 뒤
     } else drawWorld(s);
     // 쓰러진 적 자리 웅덩이(적 색): 25초 뒤부터 줄무늬로 흐려지고 40초에 사라짐
     for (const q of s.splats) {
@@ -2423,6 +2598,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
       const swell = K.bomb && e.st === "tele" ? 1 + (1 - Math.max(0, e.tm) / K.bomb.tele) * 0.5 : 1;   // 폭탄버섯: 부풀어 오름
       if (K.tier === "boss") disc(e.x, e.y + 3, Math.round(K.r * (lift ? Math.max(0.4, 1 - lift / 160) : 1)), 11, 11, 0.45, true);
       squish(id, e.x + jx, e.y + (beetle ? 4 : 2) + bob - lift, (1 + q) * z * swell, (1 - q) * z * swell, -Math.round(r0.w / 2), -(r0.h - 2));
+      if (e.minion) { const cx = e.x, cy = e.y - r0.h + (beetle ? 2 : 0) - lift - 1; px(cx - 3, cy - 1, 1, 7, 3); px(cx - 2, cy - 2, 14, 5, 2); px(cx - 3, cy - 3, 14, 1, 1); px(cx, cy - 3, 14, 1, 1); px(cx + 3, cy - 3, 14, 1, 1); px(cx - 3, cy - 4, 1, 1, 1); px(cx, cy - 4, 1, 1, 1); px(cx + 3, cy - 4, 1, 1, 1); px(cx - 1, cy - 1, 12, 1, 1); }   // 보스 소환 정예 = 보라 왕관
       if (e.slowT > 0 && (frame >> 3) % 2) px(e.x - 1, e.y - ENEMIES[e.kind].r - 2, 5, 2, 1);
       if (e.burnT > 0 && (frame + e.id) % 6 === 0) burst(e.x + rnd(-3, 3), e.y - 2, 1, [3, 7], 6, 0.3, -50);       // 화상 불씨
       if (e.rootT > 0) {                                                       // 속박: 점액 고치(줄무늬 = 반투명)
@@ -2454,13 +2630,24 @@ function createRenderer(ctx, atlas, hooks = {}) {
       if (f !== st.face) { st.face = f; st.q.x = -0.2; st.q.v = 0; }                                      // 몸 돌릴 때 살짝 출렁
       const sk = s.skin && R["slime" + f + "@" + s.skin] ? "@" + s.skin : "";
       squish("slime" + f + sk, p.x, p.y + 3 - st.hop, sx, sy, -8, -13);
+      { const top = Math.round(p.y + 3 - st.hop - 10 * sy * (p.size || 1));                                   // 머리 위 치장(정수 좌표·확대 없음 = 픽셀 원칙)
+        if (SKINS[s.skin]?.gear === "helm") spr("helm", p.x - 4, top - 5); else if (s.hat === "straw") spr("hat_straw", p.x - 6, top - 4); }
       if (p.inv > 0 && !jv.blinking() && s.mode === "play" && (frame >> 2) % 2) ring(p.x, p.y - 2, 10, JUICE.flash.invRing, 0.85, true);   // 남은 무적 시간 표시
     }
     if (s.lobby) {
-      for (const o of s.lobby.objs) if (o.y > p.y) LOBJ[o.id](o, s.t, frame);                   // 슬라임보다 앞
+      for (const o of [...s.lobby.objs, ...(s.lobby.deco || [])].sort((a, b) => a.y - b.y)) if (o.y > p.y) LOBJ[o.id](o, s.t, frame, s);                   // 슬라임보다 앞
       ctx.drawImage(lobbyC.front, -LM - ox, -LM - oy);
       if (s.near) { const o = s.lobby.objs.find(q => q.id === s.near); ring(o.x, o.y + 4, 14 + Math.sin(s.t * 6), 12, 0.35, true); }
     }
+    // 기사: 슬라임 옆에 나타나 원을 그리며 크게 휘두름(칼끝 궤적 2도트 두께) → 깜빡이며 사라짐
+    for (const k of st.knights) {
+      k.t += dt; const C = CFG.knight, side = Math.cos(k.a) > 0 ? -1 : 1, kx = p.x + side * 14, ky = p.y;
+      if (k.t < C.show - 0.15 || (frame >> 1) % 2) spr("knight", kx - 5, ky - 13);
+      const sw = Math.min(1, k.t / 0.22);
+      if (k.t < 0.4) for (let i = 0; i < 28; i++) { const q = i / 27; if (q > sw) break; const an = k.a - Math.PI + q * Math.PI * 2, rr = C.swing * (0.55 + 0.45 * q);
+        const ax = p.x + Math.cos(an) * rr, ay = p.y + Math.sin(an) * rr * 0.75; px(ax - 1, ay - 1, q > sw - 0.2 ? 12 : 13, 2, 2); }
+    }
+    st.knights = st.knights.filter(k => k.t < CFG.knight.show);
     if (p.shieldT > 0) ring(p.x, p.y - 2, 11 + Math.sin(s.t * 10), p.shieldT < 1 && (frame >> 2) % 2 ? 5 : 6, 0.9);
     if (p.auraT > 0) { const a = s.t * 3; for (let i = 0; i < 10; i++) { const b = a + i * 0.63; px(p.x + Math.cos(b) * 26, p.y + Math.sin(b) * 21, 8); } }
     if (p.satedT > 0 && frame % 6 === 0) burst(p.x + rnd(-6, 6), p.y + 2, 1, [7], 10, 0.4, -40);
@@ -2548,25 +2735,25 @@ function createRenderer(ctx, atlas, hooks = {}) {
   // 줄무늬 패턴(사선 경고 줄무늬): 한 번 만들어 재사용
   let stripe = null;
   const stripePat = () => { if (!stripe) { const c = document.createElement("canvas"); c.width = c.height = 6; const g = c.getContext("2d");
-    g.fillStyle = DANGER.fill; for (let i = 0; i < 6; i++) { g.fillRect(i, (6 - i) % 6, 1, 1); g.fillRect(i, (7 - i) % 6, 1, 1); } stripe = ctx.createPattern(c, "repeat"); } return stripe; };
+    g.fillStyle = DZ.fill; for (let i = 0; i < 6; i++) { g.fillRect(i, (6 - i) % 6, 1, 1); g.fillRect(i, (7 - i) % 6, 1, 1); } stripe = ctx.createPattern(c, "repeat"); } return stripe; };
   // 원(착지·폭발·내려찍기·독 장판): 도트 타원 줄 단위. 옅은 바탕 → 흐르는 사선 → 가운데서 차오르는 진한 원 → 차오름 앞선 밝은 테 → 바깥 도트 테두리 + 십자 조준
   function zCirc(z, fade, hot, T) {
     const [wx, wy, r0] = z.circ, R0 = Math.max(3, Math.round(r0)), H = Math.max(2, Math.round(R0 * 0.7)), cx = Math.round(wx - ox), cy = Math.round(wy - oy);
     const row = (dy, rr, hh) => Math.round(rr * Math.sqrt(Math.max(0, 1 - (dy / (hh + 0.5)) ** 2)));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!z.thin) {
-      ctx.globalAlpha = 0.24 * fade; ctx.fillStyle = DANGER.fill;
+      ctx.globalAlpha = 0.24 * fade; ctx.fillStyle = DZ.fill;
       for (let dy = -H; dy <= H; dy++) { const w = row(dy, R0, H); ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
       ctx.globalAlpha = 0.32 * fade; ctx.fillStyle = stripePat(); const sh = (T * 10 | 0) % 6;
       ctx.save(); ctx.translate(sh, 0); for (let dy = -H; dy <= H; dy++) { const w = row(dy, R0, H); ctx.fillRect(cx - w - sh, cy + dy, w * 2 + 1, 1); } ctx.restore();
       const r = Math.max(1, Math.round(R0 * z.k)), h = Math.max(1, Math.round(H * z.k));
-      ctx.globalAlpha = (0.35 + z.k * 0.3) * fade; ctx.fillStyle = DANGER.fill;
+      ctx.globalAlpha = (0.35 + z.k * 0.3) * fade; ctx.fillStyle = DZ.fill;
       for (let dy = -h; dy <= h; dy++) { const w = row(dy, r, h); ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
-      ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = DANGER.edge; dotRing(cx, cy, r, h, 1);   // 차오르는 앞선
+      ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = DZ.edge; dotRing(cx, cy, r, h, 1);   // 차오르는 앞선
     }
-    ctx.fillStyle = DANGER.dark; ctx.globalAlpha = 0.75 * fade; dotRing(cx, cy, R0 + 1, H + 1, z.thin ? 2 : 1);   // 바깥 어두운 테(모래·풀 위에서도 또렷)
-    ctx.globalAlpha = fade; ctx.fillStyle = hot ? DANGER.hot : DANGER.fill; dotRing(cx, cy, R0, H, z.thin ? 2 : 1);
-    if (!z.thin) { ctx.globalAlpha = fade; ctx.fillStyle = hot ? DANGER.hot : DANGER.edge; ctx.fillRect(cx - 2, cy, 5, 1); ctx.fillRect(cx, cy - 1, 1, 3); }
+    ctx.fillStyle = DZ.dark; ctx.globalAlpha = 0.75 * fade; dotRing(cx, cy, R0 + 1, H + 1, z.thin ? 2 : 1);   // 바깥 어두운 테(모래·풀 위에서도 또렷)
+    ctx.globalAlpha = fade; ctx.fillStyle = hot ? DZ.hot : DZ.fill; dotRing(cx, cy, R0, H, z.thin ? 2 : 1);
+    if (!z.thin) { ctx.globalAlpha = fade; ctx.fillStyle = hot ? DZ.hot : DZ.edge; ctx.fillRect(cx - 2, cy, 5, 1); ctx.fillRect(cx, cy - 1, 1, 3); }
   }
   // 도트 타원 테두리(빈틈 없는 1px 외곽선). step 2 = 점선
   function dotRing(cx, cy, r, h, step) {
@@ -2585,22 +2772,22 @@ function createRenderer(ctx, atlas, hooks = {}) {
     const P = (u, v, col, al) => { ctx.globalAlpha = al * fade; ctx.fillStyle = col; ctx.fillRect(Math.round(X0 + c * u - sn * v), Math.round(Y0 + sn * u + c * v), 1, 1); };
     // 띠 바탕·차오름(회전 사각형, 반투명이라 가장자리 번짐은 아래 도트 테두리가 덮음)
     ctx.setTransform(1, 0, 0, 1, Math.round(X0), Math.round(Y0)); ctx.rotate(a);
-    ctx.globalAlpha = 0.24 * fade; ctx.fillStyle = DANGER.fill; ctx.fillRect(0, -hw, L, Wd);
-    ctx.globalAlpha = (0.35 + z.k * 0.3) * fade; ctx.fillStyle = DANGER.fill; ctx.fillRect(0, -hw, Math.round(L * z.k), Wd);
+    ctx.globalAlpha = 0.24 * fade; ctx.fillStyle = DZ.fill; ctx.fillRect(0, -hw, L, Wd);
+    ctx.globalAlpha = (0.35 + z.k * 0.3) * fade; ctx.fillStyle = DZ.fill; ctx.fillRect(0, -hw, Math.round(L * z.k), Wd);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const thin = Wd <= 4, edgeC = hot ? DANGER.hot : DANGER.fill;
-    if (!thin) for (let u = 0; u <= L; u++) { P(u, -hw - 1, DANGER.dark, 0.75); P(u, hw + 1, DANGER.dark, 0.75); P(u, -hw, edgeC, 1); P(u, hw, edgeC, 1); }
-    else for (let u = 0; u <= L; u++) { P(u, -1, DANGER.dark, 0.5); P(u, 1, DANGER.dark, 0.5); P(u, 0, DANGER.fill, 0.7); }
+    const thin = Wd <= 4, edgeC = hot ? DZ.hot : DZ.fill;
+    if (!thin) for (let u = 0; u <= L; u++) { P(u, -hw - 1, DZ.dark, 0.75); P(u, hw + 1, DZ.dark, 0.75); P(u, -hw, edgeC, 1); P(u, hw, edgeC, 1); }
+    else for (let u = 0; u <= L; u++) { P(u, -1, DZ.dark, 0.5); P(u, 1, DZ.dark, 0.5); P(u, 0, DZ.fill, 0.7); }
     // 흐르는 쐐기: 간격 9도트, 시간에 따라 앞으로. 차오른 구간은 밝게
     const gap = thin ? 6 : 9, off = (T * (thin ? 30 : 22)) % gap, ch = thin ? 1 : Math.min(hw - 1, 4);
     for (let u = off; u < L - 4; u += gap) {
-      const al = u < L * z.k ? 1 : 0.65, col = DANGER.hot;
+      const al = u < L * z.k ? 1 : 0.65, col = DZ.hot;
       if (thin) { P(u, 0, col, al); P(u + 1, 0, col, al); continue; }
       for (let v = -ch; v <= ch; v++) { P(u - Math.abs(v), v, col, al); P(u - Math.abs(v) - 1, v, col, al * 0.6); }
     }
     // 끝 화살촉
     const ah = thin ? 3 : hw + 2;
-    for (let v = -ah; v <= ah; v++) for (let u = 0; u <= ah - Math.abs(v); u++) P(L - 2 + u, v, u === ah - Math.abs(v) ? edgeC : DANGER.fill, u === ah - Math.abs(v) ? 1 : 0.55);
+    for (let v = -ah; v <= ah; v++) for (let u = 0; u <= ah - Math.abs(v); u++) P(L - 2 + u, v, u === ah - Math.abs(v) ? edgeC : DZ.fill, u === ah - Math.abs(v) ? 1 : 0.55);
   }
   // 예고 표시: 원거리 = 조준 점선(짧게) · 돌격 = 돌격 경로 점선 · 도둑 = 웅덩이에서 빨려 드는 방울
   function teleMark(e, K, frame) {
@@ -2688,15 +2875,13 @@ function createInput(stage, onPress) {
 return { get createInput() { return createInput; } };
 })();
 __M.sfx = (() => {
-// 임시 사운드: WebAudio 합성(파일 없음). 전자음(사각·톱니파 + 8비트 크러셔) 효과음 + 배경음악 3곡.
+// 임시 사운드: WebAudio 합성(파일 없음). 전자음(사각·톱니파 + 8비트 크러셔) 효과음 + 배경음악 4곡(로비·전투 2·보스).
 // 정식 음원 도착 시 같은 키 이름으로 교체. Unity: AudioMixer(BGM/SFX 버스) + AudioClip 테이블
 let ac = null, master = null;
 const bus = { bgm: null, sfx: null, ui: null };
 const LS = "goo.audio";
 const conf = { vol: { bgm: 0.5, sfx: 0.8 }, mute: { bgm: false, sfx: false } };
 try { const c = JSON.parse(localStorage.getItem(LS) || "{}"); Object.assign(conf.vol, c.vol); Object.assign(conf.mute, c.mute); } catch {}
-let track = 0;                    // 배경음악: 장면별 3곡 로테이션(로비/전투, 설정에서 고르지 않음)
-const LOOPS = 2;                  // 한 곡당 4마디×2회 반복 후 다음 곡
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(conf)); } catch {} };
 const now = () => ac.currentTime;
 const apply = () => {
@@ -2859,79 +3044,141 @@ function play(id, arg) {
   pitchMul = 1;
 }
 
-// ── 배경음악: 로비 3곡 · 전투 3곡 (16스텝 × 4마디 루프, 스케줄러) ──
-// mel: 기본 = 코드 근음 기준 반음 / melMode "ct" = 코드 구성음 번호(0·1·2 = 근·3·5음, 3 이상은 한 옥타브 위) → 어느 코드에서도 안 어긋남
+// ── 배경음악: 곡 단위 작곡(구간 intro·A·B·C + form 순서) ──
+// mel = "음 길이(16분)" 나열, r = 쉼표. 코드 = 마디당 1개("Am", "F", "E7"). 두 번째 반복부터 화음(3도 아래)·카운터 아르페지오가 더해져 덜 단조로움.
+// 구간 마지막 마디 = 드럼 필인. 리드 = 펄스파(25%·12.5%) + 늦은 비브라토 + 점8분 에코. Unity: 정식 음원 도착 시 AudioClip으로 교체(같은 키)
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
-const TRACKS = {
-  lobby: [
-    { name: "말랑 들판", bpm: 104, chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], lead: "triangle",
-      mel: [0, 2, 4, 2, 7, 4, 2, 0, 4, 2, 0, -1, 0, 2, 4, 7], bassEvery: 4, hat: [2, 6, 10, 14], arp: false },
-    { name: "끈적 탐험", bpm: 122, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], lead: "square",
-      mel: [0, null, 2, 4, null, 4, 2, null, 0, null, -3, null, 0, 2, null, null], bassEvery: 2, hat: [2, 6, 10, 14], arp: true },
-    { name: "물컹 추격", bpm: 148, chords: [[52, 55, 59], [48, 52, 55], [50, 53, 57], [47, 50, 54]], lead: "sawtooth",
-      mel: [7, null, 7, 5, null, 4, null, 2, 4, null, 5, 4, 2, null, 0, null], bassEvery: 1, hat: [0, 2, 4, 6, 8, 10, 12, 14], arp: true },
-  ],
-  // 전투: 빠르고 스네어가 들어간 칩튠. 멜로디는 매 마디 연주(melAll), 32스텝 프레이즈
-  battle: [
-    { name: "끈적 돌격", bpm: 138, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], lead: "square", melMode: "ct", melAll: true,
-      mel: [3, null, 3, 4, null, 5, 4, null, 3, null, 2, null, 1, 2, 3, null, 5, null, 4, null, 3, null, 4, 5, 6, null, 5, 4, 3, null, null, null],
-      bassEvery: 2, oct: true, hat: [2, 6, 10, 14], snare: [4, 12], kick: [0, 8, 10], arp: true },
-    { name: "젤리 난타", bpm: 156, chords: [[52, 55, 59], [48, 52, 55], [50, 54, 57], [47, 51, 54]], lead: "sawtooth", melMode: "ct", melAll: true,
-      mel: [5, 4, 3, null, 3, 4, 5, null, 6, null, 5, 4, 3, null, 2, null, 3, 3, 4, null, 5, null, 3, null, 4, 5, 6, 7, 6, null, null, null],
-      bassEvery: 1, oct: true, hat: [0, 2, 4, 6, 8, 10, 12, 14], snare: [4, 12, 15], kick: [0, 6, 8], arp: false },
-    { name: "슬라임 폭주", bpm: 172, chords: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]], lead: "square", melMode: "ct", melAll: true,
-      mel: [3, 5, 4, 5, 3, 5, 4, 5, 6, null, 5, null, 4, null, 3, null, 2, 4, 3, 4, 2, 4, 3, 4, 5, null, 6, null, 7, null, null, null],
-      bassEvery: 1, oct: true, hat: [2, 6, 10, 14], snare: [4, 12], kick: [0, 3, 8, 11], arp: true },
-  ],
+const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+const pitch = t => { const m = /^([a-g])(#|b)?(\d)$/.exec(t); return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); };
+const chord = n => { const m = /^([A-G])(#|b)?(m)?(7)?$/.exec(n), r = 48 + NOTE[m[1].toLowerCase()] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); const c = [r, r + (m[3] ? 3 : 4), r + 7]; if (m[4]) c.push(r + 10); return c; };
+const SONGS = {
+  lobby: { name: "말랑 숲 오후", bpm: 96, swing: 0.12, lead: { wave: "p25", v: 0.11, vib: 5 }, bass: "half", drums: "soft", pad: true,
+    sec: {
+      A: { ch: "F Am Bb C F Dm Gm C", mel: "a4 4 c5 2 a4 2 g4 4 f4 4 | e4 4 a4 2 c5 2 e5 6 d5 2 | d5 4 c5 2 bb4 2 f4 8 | g4 2 a4 2 bb4 2 c5 2 e5 4 g5 4 | f5 4 e5 2 c5 2 a4 4 c5 4 | d5 6 f5 2 e5 4 d5 4 | bb4 4 d5 2 bb4 2 a4 4 g4 4 | e4 2 f4 2 g4 4 c5 8" },
+      B: { ch: "Bb C Am Dm Bb C F F", mel: "d5 2 f5 2 d5 2 bb4 2 f5 8 | e5 2 g5 2 e5 2 c5 2 g5 8 | a5 4 g5 2 e5 2 c5 4 e5 4 | f5 6 e5 2 d5 8 | bb4 2 d5 2 f5 4 f5 2 g5 2 f5 4 | e5 4 c5 2 d5 2 e5 4 g5 4 | a5 6 g5 2 f5 4 c5 4 | f5 12 r 4" },
+    }, form: ["A", "B"] },
+  battle: { name: "끈적 돌격", bpm: 140, swing: 0, lead: { wave: "p25", v: 0.1, vib: 6 }, bass: "oct8", drums: "rock", arp: true,
+    sec: {
+      I: { ch: "Am F G E", mel: "r 16 | r 16 | r 16 | r 8 e5 2 g#5 2 b5 4" },
+      A: { ch: "Am Am F G Am Am Dm E", mel: "a4 2 r 2 a4 2 c5 2 e5 4 d5 2 c5 2 | b4 2 c5 2 a4 4 e4 4 r 4 | f4 2 a4 2 c5 2 f5 2 e5 4 c5 4 | d5 2 r 2 d5 2 e5 2 d5 2 b4 2 g4 4 | a4 2 r 2 a4 2 c5 2 e5 4 a5 4 | g5 2 e5 2 c5 2 e5 2 a5 8 | f5 2 e5 2 d5 2 c5 2 d5 4 a4 4 | g#4 4 b4 4 e5 6 r 2" },
+      B: { ch: "F G Em Am F G E E", mel: "c6 4 a5 2 c6 2 f5 4 a5 4 | b5 4 g5 2 b5 2 d5 4 g5 4 | e5 2 g5 2 b5 4 g5 2 e5 2 b4 4 | c5 2 e5 2 a5 8 g5 2 e5 2 | a5 2 g5 2 f5 2 e5 2 f5 4 c5 4 | d5 2 e5 2 f5 2 g5 2 b5 4 d6 4 | e6 6 d6 2 b5 4 g#5 4 | e5 2 f5 2 e5 2 d#5 2 e5 4 r 4" },
+      C: { ch: "Dm Am Bb E", mel: "d5 8 f5 8 | e5 8 c5 8 | d5 8 f5 4 bb5 4 | b5 4 g#5 4 e5 4 b4 4" },
+    }, form: ["I", "A", "B", "A", "B", "C"], loopFrom: 1 },
+  battle2: { name: "산성 질주", bpm: 150, swing: 0, lead: { wave: "p12", v: 0.1, vib: 6 }, bass: "oct8", drums: "rock", arp: true,
+    sec: {
+      A: { ch: "Em C D B Em C Am B", mel: "e5 2 g5 2 b5 4 a5 2 g5 2 f#5 2 g5 2 | e5 4 c5 4 g4 4 c5 4 | d5 2 f#5 2 a5 4 g5 2 f#5 2 e5 2 f#5 2 | d#5 4 f#5 4 b5 8 | b5 2 a5 2 g5 2 f#5 2 e5 4 b4 4 | c5 2 e5 2 g5 4 e5 2 g5 2 c6 4 | a5 4 c6 2 b5 2 a5 4 e5 4 | f#5 2 d#5 2 b4 4 f#5 2 a5 2 b5 4" },
+      B: { ch: "C D Bm Em C D B B", mel: "g5 4 e5 2 g5 2 c6 8 | a5 4 f#5 2 a5 2 d6 8 | b5 2 a5 2 f#5 2 d5 2 b4 4 d5 4 | e5 6 f#5 2 g5 4 b5 4 | c6 2 b5 2 g5 2 e5 2 g5 4 c6 4 | d6 2 c6 2 a5 2 f#5 2 a5 4 d6 4 | d#6 6 b5 2 f#5 4 a5 4 | b5 8 a5 2 g5 2 f#5 2 d#5 2" },
+    }, form: ["A", "B", "A", "B"] },
+  boss: { name: "왕의 점액", bpm: 164, swing: 0, lead: { wave: "p25", v: 0.11, vib: 7 }, bass: "drive", drums: "boss", arp: true,
+    sec: {
+      A: { ch: "Dm Dm Bb C Dm Dm Gm A", mel: "d5 2 d5 2 r 2 d5 2 f5 2 e5 2 d5 2 c5 2 | a4 4 c5 2 d5 2 r 4 a4 4 | bb4 2 d5 2 f5 4 bb5 4 a5 2 f5 2 | g5 2 e5 2 c5 4 e5 4 g5 4 | a5 2 a5 2 r 2 a5 2 c6 2 bb5 2 a5 2 g5 2 | f5 2 e5 2 d5 4 a4 4 d5 4 | g5 4 bb5 2 g5 2 d5 4 bb4 4 | a4 2 c#5 2 e5 2 g5 2 c#6 4 a5 4" },
+      B: { ch: "Bb C Am Dm Bb C A A", mel: "f5 2 f5 2 d5 2 f5 2 bb5 4 a5 4 | g5 2 g5 2 e5 2 g5 2 c6 4 bb5 4 | a5 2 g5 2 e5 2 c5 2 e5 4 a5 4 | f5 6 e5 2 d5 8 | d6 4 bb5 4 f5 4 d5 4 | e6 4 c6 4 g5 4 e5 4 | c#6 4 e6 4 a5 4 c#6 4 | a5 8 r 4 a4 2 c#5 2" },
+    }, form: ["A", "B"] },
 };
-let mode = "lobby", pending = null, bgmStep = 0, bgmNext = 0;
-// 장면 전환 시 호출: 다음 16분음표부터 해당 묶음의 첫 곡으로 교체 (Unity: AudioSource 크로스페이드로 대체)
-function setBgm(m) { if (!TRACKS[m] || (m === mode && pending == null)) return; pending = m; if (!ac) { mode = m; pending = null; track = 0; bgmStep = 0; } }
-function note(type, f, t0, dur, v) {
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g).connect(bus.bgm); o.start(t0); o.stop(t0 + dur + 0.02);
+// 곡을 16분음표 칸 배열로 펼침(한 번만): 칸마다 { ch, mel:[음, 길이] | null, bar, fill }
+const compiled = {};
+function compile(id) {
+  if (compiled[id]) return compiled[id];
+  const S = SONGS[id], steps = [];
+  let loopAt = 0;
+  S.form.forEach((nm, fi) => {
+    if (fi === (S.loopFrom || 0)) loopAt = steps.length;
+    const sec = S.sec[nm], chs = sec.ch.split(" ").map(chord), bars = sec.mel.split("|").map(b => b.trim().split(/\s+/));
+    bars.forEach((tok, bi) => {
+      const base = steps.length; for (let k = 0; k < 16; k++) steps.push({ ch: chs[bi], mel: null, k, fill: bi === bars.length - 1, sec: nm });
+      for (let i = 0, at = 0; i < tok.length; i += 2) { const d = +tok[i + 1]; if (tok[i] !== "r") steps[base + at].mel = [pitch(tok[i]), d]; at += d; }
+    });
+  });
+  return compiled[id] = { steps, loopAt };
 }
-function hat(t0, v) {
-  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  n.buffer = nb(); f.type = "highpass"; f.frequency.value = 7000; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.035);
-  n.connect(f).connect(g).connect(bus.bgm); n.start(t0, Math.random() * 0.5); n.stop(t0 + 0.05);
+// 펄스파(듀티 비율) PeriodicWave
+const waves = {};
+function wave(kind) {
+  if (waves[kind]) return waves[kind];
+  const d = kind === "p12" ? 0.125 : 0.25, n = 32, re = new Float32Array(n), im = new Float32Array(n);
+  for (let i = 1; i < n; i++) im[i] = 2 / (i * Math.PI) * Math.sin(i * Math.PI * d);
+  return waves[kind] = ac.createPeriodicWave(re, im);
+}
+let mode = "lobby", pending = null, bgmStep = 0, bgmNext = 0, pass = 0, echo = null;
+// 장면 전환 시 호출: 다음 16분음표부터 해당 곡 처음으로 (Unity: AudioSource 크로스페이드로 대체)
+function setBgm(m) { if (!SONGS[m] || (m === mode && pending == null)) return; pending = m; if (!ac) { mode = m; pending = null; bgmStep = 0; pass = 0; } }
+function voice(t0, f, dur, v, { wave: w = "triangle", vib = 0, out = bus.bgm, send = 0, glideFrom = 0 } = {}) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  if (w[0] === "p") o.setPeriodicWave(wave(w)); else o.type = w;
+  if (glideFrom) { o.frequency.setValueAtTime(glideFrom, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.03); } else o.frequency.value = f;
+  if (vib && dur > 0.22) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = vib; lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(f * 0.012, t0 + Math.min(0.35, dur * 0.6)); l.connect(lg).connect(o.frequency); l.start(t0); l.stop(t0 + dur + 0.05); }
+  const rel = Math.min(0.06, dur * 0.3);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.005); g.gain.exponentialRampToValueAtTime(v * 0.6, t0 + 0.09);
+  g.gain.setValueAtTime(v * 0.6, t0 + Math.max(0.1, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  o.connect(g).connect(out); if (send && echo) { const sg = ac.createGain(); sg.gain.value = send; g.connect(sg).connect(echo.in); }
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function makeEcho() {
+  const inp = ac.createGain(), d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
+  lp.type = "lowpass"; lp.frequency.value = 2600; fb.gain.value = 0.32;
+  inp.connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(bus.bgm);
+  return { in: inp, d };
+}
+function hat(t0, v, open) {
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), len = open ? 0.12 : 0.035;
+  n.buffer = nb(); f.type = "highpass"; f.frequency.value = 7000; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len);
+  n.connect(f).connect(g).connect(bus.bgm); n.start(t0, Math.random() * 0.5); n.stop(t0 + len + 0.02);
 }
 function snare(t0, v) {
   const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   n.buffer = nb(); f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.7; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
   n.connect(f).connect(g).connect(bus.bgm); n.start(t0, Math.random() * 0.5); n.stop(t0 + 0.13);
-  note("triangle", 190, t0, 0.06, v * 0.8);
+  voice(t0, 190, 0.06, v * 0.8, { glideFrom: 260 });
 }
-function kick(t0) {
+function kick(t0, v = 0.5) {
   const n = ac.createOscillator(), g = ac.createGain(); n.type = "sine"; n.frequency.setValueAtTime(150, t0); n.frequency.exponentialRampToValueAtTime(40, t0 + 0.1);
-  g.gain.setValueAtTime(0.5, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12); n.connect(g).connect(bus.bgm); n.start(t0); n.stop(t0 + 0.14);
+  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12); n.connect(g).connect(bus.bgm); n.start(t0); n.stop(t0 + 0.14);
 }
+const DRUMS = {   // 마디 16칸: k 킥 · s 스네어 · h 하이햇 · o 오픈햇
+  soft: { k: [0, 8], s: [], h: [4, 12], o: [], sB: [12] },
+  rock: { k: [0, 8, 10], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], o: [14] },
+  boss: { k: [0, 3, 6, 8, 11, 14], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], o: [6, 14] },
+};
 function startBgm() {
   bgmNext = now() + 0.1;
   setInterval(() => {
     if (!ac || ac.state !== "running") return;
+    if (!echo) echo = makeEcho();
     while (bgmNext < now() + 0.2) {
-      if (pending) { mode = pending; pending = null; track = 0; bgmStep = 0; }
-      const L = TRACKS[mode];
-      if (bgmStep > 0 && bgmStep % (64 * LOOPS) === 0) { track = (track + 1) % L.length; bgmStep = 0; }
-      const T = L[track % L.length], STEP = 60 / T.bpm / 4, i = bgmStep % 64, k = i % 16, ch = T.chords[i >> 4], t = bgmNext;
-      if (k % T.bassEvery === 0) note("triangle", mtof(ch[0] - 24 + (T.oct ? (k / T.bassEvery) % 2 * 12 : (T.bassEvery === 1 && k % 2 ? 12 : 0))), t, STEP * Math.max(1.5, T.bassEvery * 0.9), 0.5);
-      if (T.arp) note("square", mtof(ch[k % 3] + 12), t, STEP * 0.9, 0.05);
-      const m = T.mel[(T.melAll ? i : k) % T.mel.length];
-      if (m != null && (T.melAll || (i >> 4) % 2 === 1)) {
-        const pitch = T.melMode === "ct" ? ch[m % 3] + 12 * Math.floor(m / 3) + 12 : ch[0] + 12 + m;
-        note(T.lead, mtof(pitch), t, STEP * 1.8, T.lead === "sawtooth" ? 0.06 : 0.1);
+      if (pending) { mode = pending; pending = null; bgmStep = 0; pass = 0; }
+      const S = SONGS[mode], C = compile(mode);
+      if (bgmStep >= C.steps.length) { bgmStep = C.loopAt; pass++; }
+      const st = C.steps[bgmStep], k = st.k, B = 60 / S.bpm / 4, t = bgmNext + (k % 2 ? B * S.swing : 0), ch = st.ch, Dm = DRUMS[S.drums];
+      echo.d.delayTime.setValueAtTime(B * 3, t);
+      const intro = st.sec === "I";
+      // 리드(+ 두 번째 반복부터 3도 아래 화음)
+      if (st.mel && !(intro && st.mel == null)) {
+        const [m, d] = st.mel, oct = mode === "lobby" && pass % 2 ? 12 : 0;
+        voice(t, mtof(m + oct), B * d * 0.95, S.lead.v, { wave: S.lead.wave, vib: S.lead.vib, send: 0.35 });
+        if (pass % 2 === 1 && !intro) { const below = [...ch, ...ch.map(x => x + 12), ...ch.map(x => x + 24), ...ch.map(x => x + 36)].filter(x => x < m - 2).pop(); if (below) voice(t, mtof(below), B * d * 0.9, S.lead.v * 0.45, { wave: "p12" }); }
       }
-      if (T.hat.includes(k)) hat(t, 0.07);
-      if (T.snare && T.snare.includes(k)) snare(t, 0.2);
-      if ((T.kick || [0, 8]).includes(k)) kick(t);
-      bgmNext += STEP; bgmStep++;
+      // 베이스
+      const R = ch[0] - 12;
+      if (S.bass === "half" && k % 8 === 0) voice(t, mtof(k ? R + 7 : R), B * 7, 0.34, { wave: "triangle" });
+      if (S.bass === "oct8" && k % 2 === 0) voice(t, mtof(R + (k % 4 ? 12 : 0)), B * 1.8, 0.42, { wave: "triangle" });
+      if (S.bass === "drive") voice(t, mtof(R + ([0, 0, 12, 0][k % 4]) + (k >= 12 ? 7 : 0)), B * 0.9, 0.42, { wave: "triangle" });
+      // 아르페지오(전투) · 패드 분산화음(로비) · 반복 때 카운터 아르페지오
+      if (S.arp && !intro && k % 2 === 0) voice(t, mtof(ch[(k >> 1) % ch.length] + 12), B * 1.6, pass % 2 ? 0.045 : 0.03, { wave: "p12" });
+      if (intro && k % 2 === 0) voice(t, mtof(ch[(k >> 1) % ch.length] + 12), B * 1.6, 0.04 + bgmStep / C.steps.length * 0.02, { wave: "p12" });
+      if (S.pad && k % 4 === 0) voice(t, mtof(ch[(k >> 2) % 3] + 12 + (pass % 2 && k === 12 ? 12 : 0)), B * 3.6, 0.045, { wave: "triangle", send: 0.2 });
+      // 드럼 + 구간 끝 필인(마지막 4칸 스네어 연타)
+      const fillNow = st.fill && k >= 12 && S.drums !== "soft";
+      if (Dm.k.includes(k) && !fillNow) kick(t, S.drums === "soft" ? 0.3 : 0.5);
+      if (fillNow) snare(t, 0.1 + (k - 12) * 0.04);
+      else if (Dm.s.includes(k) || (Dm.sB && st.sec === "B" && Dm.sB.includes(k))) snare(t, S.drums === "soft" ? 0.08 : 0.2);
+      if (Dm.h.includes(k)) hat(t, S.drums === "soft" ? 0.04 : 0.06, Dm.o.includes(k));
+      if (st.fill && k === 15 && S.drums !== "soft") hat(t + B, 0.09, true);
+      bgmNext += B; bgmStep++;
     }
   }, 40);
 }
 
-return { get unlock() { return unlock; }, get getVol() { return getVol; }, get isMuted() { return isMuted; }, get setVol() { return setVol; }, get setMuted() { return setMuted; }, get configure() { return configure; }, get play() { return play; }, get TRACKS() { return TRACKS; }, get setBgm() { return setBgm; } };
+return { get unlock() { return unlock; }, get getVol() { return getVol; }, get isMuted() { return isMuted; }, get setVol() { return setVol; }, get setMuted() { return setMuted; }, get configure() { return configure; }, get play() { return play; }, get SONGS() { return SONGS; }, get setBgm() { return setBgm; } };
 })();
 __M.juice = (() => {
 // JuiceManager: 전투 연출(히트 스톱·timeScale·번쩍임·화면 흔들림·파편·숫자·효과음)을 한 곳에서 처리.
@@ -3028,11 +3275,12 @@ __M.meta = (() => {
 const { META, SKILLS, STAGES } = __M.data;
 
 function newMeta() {
-  return { jelly: 0, skills: [...META.startSkills], perks: {}, ach: [], skins: [], total: { runs: 0, kills: 0, absorbed: 0, clears: 0, bossKills: 0 } };
+  return { jelly: 0, skills: [...META.startSkills], perks: {}, ach: [], skins: [], honors: [], hats: [], fresh: {}, total: { runs: 0, kills: 0, absorbed: 0, clears: 0, bossKills: 0 } };
 }
 function loadMeta(raw) {                                    // 저장본 + 새 필드 보충(버전이 올라도 깨지지 않게)
   const m = newMeta(); if (!raw) return m;
   try { const o = JSON.parse(raw); Object.assign(m, o); m.total = { ...newMeta().total, ...(o.total || {}) }; } catch {}
+  for (const k of ["honors", "hats"]) if (!Array.isArray(m[k])) m[k] = []; if (!m.fresh) m.fresh = {};
   for (const id of META.startSkills) if (!m.skills.includes(id)) m.skills.push(id);
   return m;
 }
@@ -3043,7 +3291,7 @@ const perkCost = (m, P) => P.cost[perkLv(m, P.id)];        // 최대면 undefine
 
 // 판 시작에 넘길 보정값
 function mods(m) {
-  const o = { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0 };
+  const o = { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, magnet: 0, luck: 0, boss: 0, jelly: 0, revive: 0 };
   for (const P of META.perks) for (const k in P.mod) o[k] += P.mod[k] * perkLv(m, P.id);
   return o;
 }
@@ -3057,7 +3305,7 @@ const skillBoss = id => { const i = STAGES.findIndex(S => S.unlock === id); retu
 const ok = (t, o) => t && (t.eq !== undefined ? o[t.k] === t.eq : (o[t.k] || 0) >= t.gte);
 // 판 정산: run = { kills, absorbed, bossKills, clear, maxChain, maxCombo, minutes, diff, fled } → 결과 요약
 function settle(m, run) {
-  const E = META.earn, mul = (META.diffMul[run.diff] || 1) * (run.fled ? E.fleeMul : 1);
+  const E = META.earn, mul = (META.diffMul[run.diff] || 1) * (run.fled ? E.fleeMul : 1) * (1 + mods(m).jelly);
   const earned = Math.round((run.kills * E.kill + run.absorbed * E.absorbed + run.bossKills * E.boss + (run.clear ? E.clear : 0) + run.minutes * E.minute) * mul);
   m.jelly += earned;
   for (const id of run.newSkills || []) if (!m.skills.includes(id)) m.skills.push(id);   // 판에서 보스를 잡아 연 스킬 = 영구
@@ -3069,18 +3317,26 @@ function settle(m, run) {
     m.ach.push(A.id); got.push(A);
     const R = A.reward; if (R.jelly) m.jelly += R.jelly; if (R.skill && !m.skills.includes(R.skill)) m.skills.push(R.skill); if (R.skin && !m.skins.includes(R.skin)) m.skins.push(R.skin);
   }
-  return { earned, got };
+  // 명예의 전당: 난이도별 첫 클리어 → 트로피 + 보상(새 항목은 fresh에 표시 → 로비 빨간 느낌표)
+  const honor = run.clear && !run.fled && META.honors.find(H => H.diff === run.diff && !m.honors.includes(H.id));
+  if (honor) {
+    m.honors.push(honor.id); m.fresh.hall = true;
+    if (honor.id === "hero" && !m.skins.includes("hero")) { m.skins.push("hero"); m.fresh.pond = true; m.fresh.skin = "hero"; }
+    if (honor.id === "adventurer" && !m.hats.includes("straw")) { m.hats.push("straw"); m.fresh.pond = true; }
+  }
+  return { earned, got, honor };
 }
+const hasHonor = (m, id) => (m.honors || []).includes(id);
 function rewardText(R) {
   return [R.jelly && `젤리 ${R.jelly}`, R.skill && `${SKILLS[R.skill].name} 해금`, R.skin && "스킨"].filter(Boolean).join(" · ");
 }
 
-return { get newMeta() { return newMeta; }, get loadMeta() { return loadMeta; }, get skillOpen() { return skillOpen; }, get skinOpen() { return skinOpen; }, get perkLv() { return perkLv; }, get perkCost() { return perkCost; }, get mods() { return mods; }, get buyPerk() { return buyPerk; }, get skillBoss() { return skillBoss; }, get settle() { return settle; }, get rewardText() { return rewardText; } };
+return { get newMeta() { return newMeta; }, get loadMeta() { return loadMeta; }, get skillOpen() { return skillOpen; }, get skinOpen() { return skinOpen; }, get perkLv() { return perkLv; }, get perkCost() { return perkCost; }, get mods() { return mods; }, get buyPerk() { return buyPerk; }, get skillBoss() { return skillBoss; }, get settle() { return settle; }, get hasHonor() { return hasHonor; }, get rewardText() { return rewardText; } };
 })();
 __M.main = (() => {
 // 조립: 고정 틱 루프 · 화면 적응 · 픽셀 아트 DOM UI(고정 px) · 말캉 버튼(+효과음) · 팝업 · 스킬 선택창 · 프리셋 저장
-const { CFG, SKILLS, SLOT_N, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS } = __M.data;
-const { loadMeta, mods, settle, buyPerk, skillBoss, skillOpen, skinOpen, perkLv, perkCost, rewardText } = __M.meta;
+const { CFG, SKILLS, SLOT_N, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS, HATS, UPDATE, PALETTE: PAL } = __M.data;
+const { loadMeta, mods, settle, buyPerk, skillBoss, skillOpen, skinOpen, perkLv, perkCost, rewardText, hasHonor } = __M.meta;
 const { buildAtlas } = __M.atlas;
 const { createGame, step, equip, unequip, upgrade, upgradeCost, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, lobbyRoom } = __M.core;
 const { createRenderer } = __M.render;
@@ -3150,8 +3406,14 @@ function icon(id, k = 4) {
   return blobURL(c);
 }
 const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "uiClose", "uiSound", "uiMute", "uiKey", "uiPhone",
-  "icoSpd", "icoAtk", "uiArrow", "phoneV", "phoneH", "slimeUp", "uiPause", "icoCd", "drop@red", "drop@blue", "drop@yellow", "drop@wild",
+  "icoSpd", "icoAtk", "uiArrow", "phoneV", "phoneH", "slimeUp", "uiPause", "icoCd", "hat_straw", "drop@red", "drop@blue", "drop@yellow", "drop@wild",
   ...Object.values(SKILLS).map(k => k.icon), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)].map(id => [id, icon(id)]));
+const trophyIco = (a, b, got) => {                                     // 슬라임 모양 트로피(픽셀, 팔레트 색)
+  const G = ["..1111..", ".1aabb1.", "1abbbbb1", "1b1bb1b1", "1bbbbbb1", ".111111.", "..1771..", "...77...", "..1771..", ".111111."];
+  const c = document.createElement("canvas"); c.width = 8; c.height = 10; const g = c.getContext("2d");
+  G.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === ".") return; g.fillStyle = PAL[ch === "a" ? (got ? a : 13) : ch === "b" ? (got ? b : 15) : ch === "7" ? (got ? 7 : 15) : 1]; g.fillRect(x, y, 1, 1); }));
+  const k = document.createElement("canvas"); k.width = 32; k.height = 40; const q = k.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(c, 0, 0, 32, 40); return blobURL(k);
+};
 const skinIco = k => ICO[k === "base" ? "slime" : "slime@" + k];
 const css = document.documentElement.style;
 { const d = (c, n = 2) => { const k = document.createElement("canvas"); k.width = k.height = n; const g = k.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 1, 1); g.fillRect(1, 1, 1, 1); return `url(${blobURL(k)})`; };
@@ -3203,8 +3465,11 @@ let s = null, seed = (Date.now() % 100000) | 0, acc = 0, last = 0, frame = 0, op
 let startSkill = "dash"; try { startSkill = SKILLS[localStorage.getItem("proto.start")] ? localStorage.getItem("proto.start") : "dash"; } catch {}
 // ---- 장면: 타이틀 → 로비 → (워프 게이트) → 전투 → (사망) → 로비/다시 ----
 let scene = "title", diff = "normal", busy = false;
+const bannerQ = []; let tipQ = null;                                // 알림 대기열(겹침 방지)
 let skin = "base"; try { skin = SKINS[localStorage.getItem("goo.skin")] ? localStorage.getItem("goo.skin") : "base"; } catch {}
-function setScene(n) { scene = n; document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
+let hat = null; try { hat = HATS[localStorage.getItem("goo.hat")] ? localStorage.getItem("goo.hat") : null; } catch {}
+const hatOn = () => (hat && HATS[hat].only.includes(skin) ? hat : null);   // 스킨에 맞지 않는 모자는 안 씀
+function setScene(n) { scene = n; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
 function iris(mid) {                                                 // 원형 전환: 화면 도트 해상도 캔버스에 계단진 원을 그림(픽셀 원칙, 부드러운 마스크 대신)
   if (busy) return; busy = true; sfx.play("warp");
@@ -3224,19 +3489,20 @@ function iris(mid) {                                                 // 원형 �
 }
 // 처음 3판은 하나씩: 1판 = 기본(돌진·카드) · 2판부터 웅덩이 색·점액 제단 · 3판부터 도전 과제 · 시작 기술 고르기(해금 2개 이상)
 const feats = () => { const r = meta.total.runs; return { goo: r >= 1, altar: r >= 1, ach: r >= 2 }; };
-const lobbyHide = () => (feats().altar ? [] : ["altar"]);
+const lobbyHide = () => [];                                         // 로비 필수 4종(연못·게이트·제단·전당)은 항상 보임
 const FEAT_MSG = { altar: ["점액 제단이 열렸어요!", "젤리로 영구 강화 · 로비 오른쪽"], goo: ["웅덩이 색이 열렸어요!", "같은 색을 모으면 모든 공격에 효과"], ach: ["도전 과제가 열렸어요!", "점액 제단에서 확인"] };
 function featNews() {                                                // 새로 열린 기능을 로비에서 한 번 알림
   const f = feats(), seen = meta.seen || (meta.seen = []), n = Object.keys(FEAT_MSG).find(k => f[k] && !seen.includes(k));
   if (!n) return; seen.push(n); saveMeta(); setTimeout(() => { banner(FEAT_MSG[n][0], FEAT_MSG[n][1]); sfx.play("slotOpen"); }, 700);
 }
+const lobbyFlags = () => ({ pond: !!meta.fresh.pond, hall: !!meta.fresh.hall, honors: [...meta.honors] });   // 로비 그림용: 새 항목 느낌표 · 트로피
 function goLobby() {
-  iris(() => { ov.hidden = true; s = createLobby({ skin, portrait: VH > VW, hide: lobbyHide() }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; featNews(); });
+  iris(() => { ov.hidden = true; s = createLobby({ skin, hat: hatOn(), flags: lobbyFlags(), portrait: VH > VW, hide: lobbyHide() }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; featNews(); });
 }
 function start() {
   redraw = true; ov.hidden = true; setScene("game"); COMBO.hidden = true; sfx.setBgm("battle");
   if (!meta.skills.includes(startSkill)) startSkill = "dash";
-  s = createGame(++seed, { spawnR: Math.hypot(VW, VH) / 2 + 30, preset: [startSkill, null, null], freeStones: dev, diff, skin, unlocked: [startSkill], owned: [...meta.skills], mods: mods(meta), features: feats() });
+  s = createGame(++seed, { spawnR: Math.hypot(VW, VH) / 2 + 30, preset: [startSkill, null, null], freeStones: dev, diff, skin, hat: hatOn(), knight: hasHonor(meta, "knight"), unlocked: [startSkill], owned: [...meta.skills], mods: mods(meta), features: feats() });
   document.body.classList.toggle("nogoo", !s.feat.goo);
   setTimeout(() => banner(STAGES[0].name, "보스를 잡으면 새 기술!"), 500); acc = 0; selSlot = 0; settled = null;
   juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); unlockMsg = ""; holdCard = 0;          // 스킬 창은 미리 만들어 둠
@@ -3286,8 +3552,22 @@ const skillCd = id => {
 };
 // 개발자 옵션: 강화석 무제한(∞ 표기) — localStorage 유지
 let dev = false; try { dev = localStorage.getItem("goo.dev") === "1"; } catch {}
+let devUnlocked = false; try { devUnlocked = localStorage.getItem("goo.devUnlock") === "1"; } catch {}
+if (!devUnlocked) dev = false;                                       // 숨김 상태에선 개발자 기능 꺼 둠
+const devVis = () => $("devBtn").classList.toggle("hide", !devUnlocked);
+// 숨은 개발자 옵션: 로비 워프 게이트 앞에서 3초 안에 좌·우·좌·우(방향 4번 바꾸기) → 켤지 묻는 창
+const devG = { last: 0, flips: [], };
+function devGesture(inp) {
+  if (devUnlocked || !s || !s.lobby || open.length) return;
+  const g = s.lobby.objs.find(o => o.id === "gate"); if (!g || Math.hypot(s.p.x - g.x, s.p.y - (g.y + 14)) > 46) { devG.flips.length = 0; return; }
+  const d = inp.mx > 0.5 ? 1 : inp.mx < -0.5 ? -1 : 0, now = performance.now();
+  if (d && d !== devG.last) { devG.last = d; devG.flips.push(now); }
+  while (devG.flips.length && now - devG.flips[0] > 3000) devG.flips.shift();
+  if (devG.flips.length >= 4) { devG.flips.length = 0; open.push("devAsk"); $("devAsk").hidden = false; input.ui.paused = true; sfx.play("dev"); }
+}
 const stoneTxt = () => `${s.stones}/${cardCost(s)}`;               // 다음 카드까지(모이면 카드 3장 중 1장)
-function drawDev() { $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; }
+function drawDev() { devVis(); $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; }
+jelly($("devYes"), () => { devUnlocked = true; try { localStorage.setItem("goo.devUnlock", "1"); } catch {} devVis(); closeDim(); toast("개발자 옵션이 설정에 나타났어요"); }, "click");
 jelly($("devBtn"), () => { dev = !dev; try { localStorage.setItem("goo.dev", dev ? "1" : "0"); } catch {} if (s) s.freeStones = dev; drawDev(); if (dev) sfx.play("dev"); if (s) hud(true); }, "click");
 drawDev();
 // 화면 흔들림 끄기(설정, 저장)
@@ -3324,8 +3604,8 @@ function loadRun() { try { const o = JSON.parse(localStorage.getItem("proto.run"
 function resumeRun() {
   const o = loadRun(); if (!o || busy) return;
   iris(() => {
-    ov.hidden = true; setScene("game"); COMBO.hidden = true; sfx.setBgm("battle"); diff = o.diff; startSkill = o.startSkill;
-    s = o.s; s.gen = new Set(s.gen); s.ev = []; s.skin = skin; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;
+    ov.hidden = true; setScene("game"); COMBO.hidden = true; diff = o.diff; startSkill = o.startSkill;
+    s = o.s; sfx.setBgm(s.boss ? "boss" : s.stage >= 2 ? "battle2" : "battle");   // (수정) s를 읽기 전에 호출해 타이틀 '이어하기'에서 TypeError 나던 문제 s.gen = new Set(s.gen); s.ev = []; s.skin = skin; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;
     document.body.classList.toggle("nogoo", !(s.feat && s.feat.goo));
     juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); openDim("setDim");
   });
@@ -3347,7 +3627,7 @@ function drawMeta() {
     return `<div class="mrow px"><div class="mtxt"><b>${P.name}</b><small>${P.desc}</small><i class="pips">${P.cost.map((_, i) => `<u class="${i < lv ? "on" : ""}"></u>`).join("")}</i></div>
       <button class="jelly px ${max ? "dim" : "butter"}" data-perk="${P.id}" ${max || meta.jelly < c ? "disabled" : ""}>${max ? "최대" : `${META.name} ${c}`}</button></div>`;
   }).join("");
-  else if (metaTab === "skill") h = Object.entries(SKILLS).map(([id, K]) => {
+  else if (metaTab === "skill") h = [...META.startSkills, ...STAGES.map(S => S.unlock)].filter((id, i, a) => SKILLS[id] && a.indexOf(id) === i).map(id => [id, SKILLS[id]]).map(([id, K]) => {   // 단계별 보스 해금 순서
     const open = skillOpen(meta, id), B = skillBoss(id);
     return `<div class="mrow px ${open ? "got" : ""}"><img src="${ICO[K.icon]}" alt=""><div class="mtxt"><b>${K.name}</b><small>${open ? (B ? `해금됨 · ${B.stage}단계 보스 보상` : "처음부터 사용") : `${B.stage}단계 보스 「${ENEMIES[B.boss].name}」 처치 시 해금`}</small></div>
       ${open ? `<span class="done" aria-label="완료"></span>` : `<span class="lock"></span>`}</div>`;
@@ -3375,6 +3655,10 @@ let tipT = 0;
 function tip(key, msg, times = 2) {
   if ((tips[key] || 0) >= times) return;
   tips[key] = (tips[key] || 0) + 1; try { localStorage.setItem("proto.tips", JSON.stringify(tips)); } catch {}
+  if (!$("banner").hidden) { tipQ = msg; return; }                  // 큰 알림이 끝나면 표시
+  showTip(msg);
+}
+function showTip(msg) {
   const t = $("tip"); t.innerHTML = msg; t.hidden = false; t.style.animation = "none"; void t.offsetWidth; t.style.animation = "";
   clearTimeout(tipT); tipT = setTimeout(() => (t.hidden = true), 5000);
 }
@@ -3428,7 +3712,8 @@ function openDim(id) {
   if (id === "slimeDim") requestAnimationFrame(() => drawPicker());
   if (id === "setDim") { drawSettings(); $("setTitle").textContent = scene === "game" ? "일시정지" : "설정"; if (scene === "game") saveRun(); }
   if (id === "guideDim") selectTab(coarse ? "mo" : "pc", true);
-  if (id === "skinDim") drawSkins();
+  if (id === "skinDim") { drawSkins(); if (meta.fresh.pond) { meta.fresh.pond = false; saveMeta(); if (s && s.flags) s.flags.pond = false; } }
+  if (id === "hallDim") { drawHall(); if (meta.fresh.hall) { meta.fresh.hall = false; saveMeta(); if (s && s.flags) s.flags.hall = false; } }
   if (id === "metaDim") drawMeta();
   if (id === "diffDim") drawDiffs();
   if (id === "cardDim") drawCards();
@@ -3452,17 +3737,27 @@ jelly($("fleeBtn"), () => { if (scene !== "game" || busy) return; while (open.le
 $$("[data-close]").forEach(b => jelly(b, () => closeDim(), "click"));
 $$(".dim").forEach(d => d.addEventListener("pointerdown", e => { if (e.target === d) closeDim(); }));
 // ---- 강화 카드: 3장 중 1장 (희귀도 = 테두리 색 · 시너지 표시) ----
+// 추천: 지금 상황에 가장 이득인 카드 1장(점수 3 이상일 때만). 회복 필요 > 장착 스킬 진화·강화 > 시너지 > 켜진 색
+function recommend(offer) {
+  const sc = c => (c.fx && c.fx.heal && s.p.hp <= s.p.max / 2 ? 6 : 0) + (c.kind === "skill" && s.slots.includes(c.skill) ? (c.branch ? 5 : 3) : 0) + (c.syn ? 3 : 0)
+    + (c.kind === "goo" && c.col && s.goo[c.col] > 0 ? 2 : 0) + (c.rarity === "epic" ? 1 : 0);
+  let bi = -1, bs = 2; offer.forEach((c, i) => { const v = sc(c); if (v > bs) { bs = v; bi = i; } }); return bi;
+}
 function drawCards() {
   if (!s || !s.offer) return;
+  const rec = recommend(s.offer);
+  $("cardDim").querySelector("h2").textContent = s.offer.boss ? "보스 보상! 전설 카드" : "강화 카드!";
+  $("cardDim").querySelector(".sub").textContent = s.offer.boss ? "전설 1장 확정 · 한 장을 골라요" : "한 장을 골라요 · 강화석이 모일 때마다 나와요";
   $("cards").innerHTML = s.offer.map((c, i) => {
     const R = CARDS.rarity[c.rarity] || CARDS.rarity.common, tag = c.kind === "skill" ? "스킬" : c.kind === "goo" ? "웅덩이" : c.syn ? "시너지" : "패시브";
-    return `<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${R.name} · ${tag}</span><span class="ci round mint"><img src="${ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${c.name}</b><small>${c.desc}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}<kbd>${i + 1}</kbd></button>`;
+    return `<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${R.name} · ${tag}</span><span class="ci round mint"><img src="${ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${c.name}</b><small>${c.desc}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}${i === rec ? `<span class="rec">추천</span>` : ""}<kbd>${i + 1}</kbd></button>`;
   }).join("");
   $$("[data-card]").forEach((b, i) => { jelly(b, () => choose(i), "pick"); b.style.animationDelay = i * 0.06 + "s"; kick(b, 0.4 + i * 0.1); });
 }
 function choose(i) {
   if (!s || !s.offer || !open.includes("cardDim")) return;
-  const c = s.offer[i]; pickCard(s, i); sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
+  const c = s.offer[i]; if (!c) return;                              // (수정) 카드가 2장 이하일 때 3번 키 → TypeError
+  pickCard(s, i); sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
   closeDim(true); flush(); hud(true);
 }
 addEventListener("keydown", e => {
@@ -3474,18 +3769,43 @@ addEventListener("keydown", e => {
   if (e.code === "KeyR" && scene === "game" && ov.hidden) {        // R: 슬라임 강화 창 열기/닫기
     if (open[open.length - 1] === "slimeDim") closeDim(); else if (!open.length) { kick($("slimeBtn"), 0.3); openDim("slimeDim"); }
   }
-  if (open[open.length - 1] === "cardDim" && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const i = +e.code.slice(-1) - 1; kick($$("[data-card]")[i], 0.35); choose(i); return; }   // 카드: 1·2·3
+  if (open[open.length - 1] === "cardDim" && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const i = +e.code.slice(-1) - 1; if ($$("[data-card]")[i]) { kick($$("[data-card]")[i], 0.35); choose(i); } return; }   // 카드: 1·2·3
   if (scene === "game" && /^Digit[0-7]$/.test(e.code) && !open.length) { const m = juice.toggleKey(e.code.slice(5)); if (m) toast(m); return; }   // 디버그: 연출 토글
   if (e.code === "Space" && scene === "lobby" && ov.hidden && !open.length && !busy) { e.preventDefault(); kick($("startBtn"), 0.3); openDim("diffDim"); return; }   // 로비: Space = 시작
-  if (e.code === "KeyF" && scene === "lobby" && open.length && ["skinDim", "diffDim", "metaDim"].includes(open[open.length - 1])) { closeDim(); input.ui.eTap = false; queueMicrotask(() => (input.ui.eTap = false)); return; }   // 로비 창은 F로 다시 닫기(닫자마자 다시 열리지 않게)
+  if (e.code === "KeyF" && scene === "lobby" && open.length && ["skinDim", "diffDim", "metaDim", "hallDim"].includes(open[open.length - 1])) { closeDim(); input.ui.eTap = false; queueMicrotask(() => (input.ui.eTap = false)); return; }   // 로비 창은 F로 다시 닫기(닫자마자 다시 열리지 않게)
   if ((e.code === "Enter" || e.code === "Space") && !ov.hidden && !open.length) { e.preventDefault(); kick($("go")); sfx.play("click"); setTimeout(goAction, 120); }
 });
 
 // 옷장 나무: 스킨 교체(다음 판에도 유지)
 function drawSkins() {
-  $("skins").innerHTML = Object.entries(SKINS).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && META.achievements.find(A => A.reward.skin === k);
-    return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : A ? A.name : "잠김"}</span></button>`; }).join("");
-  $$("[data-skin]").forEach(b => jelly(b, () => { if (!skinOpen(meta, b.dataset.skin)) { sfx.play("locked"); kick(b, 0.35); return; } skin = b.dataset.skin; try { localStorage.setItem("goo.skin", skin); } catch {} if (s) s.skin = skin; redraw = true; drawSkins(); kick(b, 0.4); }, "skin"));
+  const fresh = meta.fresh.skin;
+  $("skins").innerHTML = Object.entries(SKINS).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
+    return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : A ? A.name : "잠김"}</span>${fresh === k ? `<span class="newb">N</span>` : ""}</button>`; }).join("");
+  $$("[data-skin]").forEach(b => jelly(b, () => {
+    const k = b.dataset.skin; if (!skinOpen(meta, k)) { sfx.play("locked"); kick(b, 0.35); return; }
+    skin = k; try { localStorage.setItem("goo.skin", skin); } catch {}
+    if (hat && !HATS[hat].only.includes(skin)) toast(`${HATS[hat].name}는 ${HATS[hat].only.map(x => SKINS[x].name).join("·")} 슬라임만 쓸 수 있어 벗었어요`);
+    if (meta.fresh.skin === k) { meta.fresh.skin = null; saveMeta(); }
+    if (s) { s.skin = skin; s.hat = hatOn(); } redraw = true; drawSkins(); kick(b, 0.4);
+  }, "skin"));
+  // 치장(모자): 얻은 것만. 스킨이 맞지 않으면 장착 불가 메시지
+  const hs = Object.entries(HATS).filter(([k]) => meta.hats.includes(k));
+  $("hats").hidden = !hs.length;
+  $("hats").innerHTML = hs.length ? `<p class="hint">치장</p>` + hs.map(([k, H]) => `<button class="jelly px ${hatOn() === k ? "butter" : ""}" data-hat="${k}" aria-pressed="${hat === k}"><img src="${ICO["hat_" + k]}" alt=""><span>${H.name}</span><small>${H.only.map(x => SKINS[x].name).join("·")} 전용</small></button>`).join("") : "";
+  $$("[data-hat]").forEach(b => jelly(b, () => {
+    const k = b.dataset.hat, H = HATS[k];
+    if (hat === k) hat = null;
+    else if (!H.only.includes(skin)) { sfx.play("locked"); kick(b, 0.35); toast(`${H.name}는 ${H.only.map(x => SKINS[x].name).join("·")} 슬라임만 쓸 수 있어요`); return; }
+    else hat = k;
+    try { hat ? localStorage.setItem("goo.hat", hat) : localStorage.removeItem("goo.hat"); } catch {}
+    if (s) s.hat = hatOn(); redraw = true; drawSkins(); kick(b, 0.4);
+  }, "skin"));
+}
+// 명예의 전당: 난이도별 첫 클리어 트로피 + 도전 과제 기록
+function drawHall() {
+  $("hallList").innerHTML = META.honors.map(H => { const got = meta.honors.includes(H.id);
+    return `<div class="mrow px ${got ? "" : "off"}"><img class="troph" src="${trophyIco(H.col[0], H.col[1], got)}" alt=""><div class="mtxt"><b>${H.name}${got ? " ★" : ""}</b><small>${H.desc}</small><small>보상: ${H.reward}</small></div></div>`; }).join("")
+    + `<p class="hint">도전 과제 ${meta.ach.length}/${META.achievements.length}</p>` + META.achievements.map(A => `<div class="mrow px ${meta.ach.includes(A.id) ? "" : "off"}"><div class="mtxt"><b>${A.name}${meta.ach.includes(A.id) ? " ★" : ""}</b><small>${A.desc}</small></div></div>`).join("");
 }
 // 워프 게이트: 난이도 선택 → 원형 전환 → 전투
 const DCOL = { easy: "mint", normal: "butter", hard: "pink" };
@@ -3588,7 +3908,7 @@ function drawPicker(force) {
   }).join("");
   $$(".slot").forEach(b => {
     const i = +b.dataset.slot;
-    jelly(b, () => { if (i >= s.slotOpen) { sfx.play("locked"); kick(b, 0.35); return; } selSlot = i; drawPicker(); }, null);
+    jelly(b, () => { if (i >= s.slotOpen) { sfx.play("locked"); kick(b, 0.35); return; } selSlot = i; drawPicker(); if (s.slots[i]) openDetail(s.slots[i]); }, null);   // 장착된 슬롯 = 한 번 눌러도 설명
     if (i < s.slotOpen) dragable(b, () => s.slots[i], i);
   });
   $$(".tile").forEach(b => {
@@ -3628,20 +3948,25 @@ function stageHud(force) {
   if (force || STAGE._v !== txt) { STAGE._v = txt; STAGE.innerHTML = txt; STAGE.classList.toggle("soon", !s.boss && left <= 10); }
   const b = s.boss && s.en.find(e => e.id === s.boss);
   if (b) {
-    if (BOSSBAR.hidden) { BOSSBAR.hidden = false; BOSSBAR.querySelector("span").textContent = ENEMIES[b.kind].name; }
+    if (BOSSBAR.hidden) { BOSSBAR.hidden = false; document.body.classList.add("boss"); BOSSBAR.querySelector("span").textContent = ENEMIES[b.kind].name; }
     const w = Math.max(0, Math.ceil(b.hp / b.max * 50)) * 2; if (BOSSBAR._w !== w) { BOSSBAR._w = w; BOSSBAR.querySelector("b").style.width = w + "%"; }
-  } else if (!BOSSBAR.hidden) BOSSBAR.hidden = true;
+  } else if (!BOSSBAR.hidden) { BOSSBAR.hidden = true; document.body.classList.remove("boss"); }
 }
 let bannerT = 0, unlockMsg = "", holdCard = 0;                    // 큰 알림 중엔 카드 창을 잠깐 미룸
+// 알림 겹침 방지: 큰 알림은 줄 세워 하나씩, 안내 말풍선은 큰 알림이 없을 때만(대기 후 표시)
 function banner(big, small, ico) {
-  const B = $("banner"); B.innerHTML = `${ico ? `<span class="bico round butter"><img src="${ico}" alt=""></span>` : ""}<b>${big}</b><small>${small || ""}</small>`; B.hidden = false;
-  B.classList.remove("on"); void B.offsetWidth; B.classList.add("on"); clearTimeout(bannerT); bannerT = setTimeout(() => (B.hidden = true), 2000);
+  const B = $("banner");
+  if (!B.hidden) { if (bannerQ.length < 3) bannerQ.push([big, small, ico]); return; }
+  B.innerHTML = `${ico ? `<span class="bico round butter"><img src="${ico}" alt=""></span>` : ""}<b>${big}</b><small>${small || ""}</small>`; B.hidden = false;
+  $("tip").hidden = true;
+  B.classList.remove("on"); void B.offsetWidth; B.classList.add("on"); clearTimeout(bannerT);
+  bannerT = setTimeout(() => { B.hidden = true; if (bannerQ.length) setTimeout(() => banner(...bannerQ.shift()), 150); else if (tipQ) { const q = tipQ; tipQ = null; showTip(q); } }, 2000);
 }
 function result(win) {
   const m = Math.floor(s.t / 60), sec = String(Math.floor(s.t % 60)).padStart(2, "0");
   screen(win ? "클리어!" : "녹아내렸다",
     `${DIFFS[s.diff].name} · ${win ? "모든 단계 클리어" : `${s.stage + 1}단계 ${STAGES[s.stage].name}`} · ${m}:${sec}\n처치 ${s.stats.kills} · 보스 ${s.bossKills}/${STAGES.length} · 최대 콤보 ${s.stats.maxCombo || 0} · 최대 연쇄 ${s.stats.maxChain} · 웅덩이 ${s.stats.absorbed}` +
-    (settled ? `\n${META.name} +${settled.earned} (보유 ${meta.jelly})` + settled.got.map(A => `\n★ 과제 달성: ${A.name} → ${rewardText(A.reward)}`).join("") : ""), "다시 하기");
+    (settled ? `\n${META.name} +${settled.earned} (보유 ${meta.jelly})` + settled.got.map(A => `\n★ 과제 달성: ${A.name} → ${rewardText(A.reward)}`).join("") + (settled.honor ? `\n★ 명예의 전당: ${settled.honor.name} → ${settled.honor.reward}` : "") : ""), "다시 하기");
   ov.classList.toggle("win", win);
 }
 // 데미지 숫자: 같은 적에게 merge초 안에 들어간 피해는 합쳐서 하나로(화면 난잡 방지). 위로 튀었다 떨어짐, 치명타는 크게 + 노랑
@@ -3697,13 +4022,15 @@ function handle(e) {
     case "globLand": sfx.play("globLand", e.mega); break;
     case "atkUp": sfx.play("atkUp"); pop(s.p.x, s.p.y - 22, `공격력 +${Math.round((e.mul - 1) * 100)}%`, "#ff6b8b"); break;
     case "hurt": sfx.play("hurt"); heartBreak(e.hp); break;
+    case "knight": sfx.play("slam"); pop(s.p.x, s.p.y - 24, "기사의 일격!", "#e8d8f5", "big"); break;
+    case "revive": sfx.play("heal"); buildHearts(); pop(e.x, e.y - 20, "다시 말랑!", "#b6f37a", "big"); break;
     case "heal": sfx.play("heal"); heartHeal(e.hp - 1); if (e.item) pop(e.x, e.y - 8, "+1", "#ff6b8b"); break;
     case "stone": sfx.play("stone"); bump(RES); kick($("slimeBtn"), 0.12); break;
     case "upgrade": sfx.play("upgrade"); kick($("slimeBtn"), 0.3); break;
     case "slotOpen": sfx.play("slotOpen"); { const b = SKB[e.slot]; b.dataset.k = ""; kick(b, 0.5); } break;
     case "dead": sfx.play("dead"); doSettle(false); setTimeout(() => result(false), 800); break;
     case "gameClear": sfx.play("clear"); doSettle(false); BOSSBAR.hidden = true; banner("클리어!", `${e.name} 처치`); setTimeout(() => result(true), 2200); break;
-    case "bossWarn": sfx.play("bossWarn"); banner("보스 등장!", e.name); holdCard = performance.now() + 1600; break;
+    case "bossWarn": sfx.play("bossWarn"); sfx.setBgm("boss"); banner("보스 등장!", e.name); holdCard = performance.now() + 1600; break;
     case "bossPhase": sfx.play("bossWarn"); banner("분노!", `${e.name}가 빨라졌어요`); break;
     case "hopLand": sfx.play("slam"); break;
     case "shroomBoom": sfx.play("bombLand"); break;
@@ -3713,7 +4040,7 @@ function handle(e) {
     case "bossSlam": sfx.play("globLand", true); break;
     case "bossSummon": sfx.play("gooOn"); break;
     case "prism": sfx.play("gooOn"); tip("prism", `보스가 <b style="color:${GCOL[e.col]}">${GOO.colors[e.col].name}</b>으로 변했어요! 같은 색 웅덩이를 밟아 켜면 훨씬 아프게 맞아요`, 3); break;
-    case "stageClear": sfx.play("clear"); BOSSBAR.hidden = true; holdCard = performance.now() + 2000;
+    case "stageClear": sfx.play("clear"); sfx.setBgm(e.stage >= 2 ? "battle2" : "battle"); BOSSBAR.hidden = true; holdCard = performance.now() + 2000;
       if (unlockMsg) { banner("새 기술!", unlockMsg); unlockMsg = ""; } else banner(`${e.stage}단계 클리어!`, `다음: ${e.next}`); break;
     case "combo": if (e.n >= 3) { COMBO.hidden = false; COMBO.innerHTML = `${e.n}<small>콤보</small>`; COMBO.classList.remove("hit"); void COMBO.offsetWidth; COMBO.classList.add("hit"); } break;
     case "comboEnd": COMBO.hidden = true; break;
@@ -3745,7 +4072,7 @@ jelly(ACT, () => interact(), "click");
 jelly($("startBtn"), () => { if (scene === "lobby" && !open.length && !busy) openDim("diffDim"); }, "click");
 function interact() {
   if (scene !== "lobby" || !s || !s.near || open.length || busy) return;
-  if (s.near === "gate") openDim("diffDim"); else if (s.near === "wardrobe") openDim("skinDim"); else if (s.near === "altar") openDim("metaDim");
+  if (s.near === "gate") openDim("diffDim"); else if (s.near === "pond") openDim("skinDim"); else if (s.near === "hall") openDim("hallDim"); else if (s.near === "altar") openDim("metaDim");
 }
 function lobbyUI() {
   const o = s.near && s.lobby.objs.find(q => q.id === s.near);
@@ -3768,7 +4095,7 @@ function loop(t) {
   if (scene === "lobby" && s && s.lobby) {
     const live = !open.length && !busy;
     const inp = live ? input.read() : (input.read(), { mx: 0, my: 0, skill: [], interact: false });
-    stepLobby(s, inp, dt);
+    devGesture(inp); stepLobby(s, inp, dt);
     if (inp.interact) interact();
     s.ev.length = 0;
     render.draw(s, input.ui, frame++, dt, VW, VH); lobbyUI();
@@ -3799,6 +4126,17 @@ function loop(t) {
   joyUI(); tickJelly(dt);
   requestAnimationFrame(loop);
 }
+// 업데이트 안내: 버전이 바뀐 뒤 첫 실행에 한 번(처음 하는 사람은 건너뜀)
+{ let v = null; try { v = localStorage.getItem("proto.ver"); } catch {}
+  const old = v != null || !!localStorage.getItem("proto.meta");
+  if (v !== UPDATE.ver) { try { localStorage.setItem("proto.ver", UPDATE.ver); } catch {}
+    if (old) { $("updList").innerHTML = UPDATE.notes.map(n => `<li>${n}</li>`).join(""); setTimeout(() => { if (!open.length) { open.push("updDim"); $("updDim").hidden = false; input.ui.paused = true; } }, 400); } } }
+// 모바일 웹앱: 창 밖 끌기·스크롤 끝 튕김이 문서 전체를 끌어올렸다 되돌리던 문제 → 스크롤 가능한 목록 안이 아니면 터치 이동 막기
+document.addEventListener("touchmove", e => {
+  let el = e.target;
+  while (el && el !== document.body) { if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return; el = el.parentElement; }
+  e.preventDefault();
+}, { passive: false });
 fit();
 requestAnimationFrame(loop);
 window.__goo = { get state() { return s; }, get scene() { return scene; }, start, goLobby, openDim, closeDim, interact };   // 디버그 훅
