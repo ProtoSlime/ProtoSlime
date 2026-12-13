@@ -56,6 +56,7 @@ export function buildAtlas() {
   // 원본(8·9·10)에서 스킨 색으로 교체 → 기본 슬라임·미니·킹도 슬라임 전용 팔레트 사용(배경과 구분)
   for (const [sk, K] of Object.entries(SKINS)) for (const f of ["", "R", "L", "U"]) if (out["slime" + f]) out[`slime${f}@${sk}`] = recolor(out["slime" + f], K.map);
   for (const f of ["", "R", "L", "U"]) out["slime" + f] = out[`slime${f}@base`];
+  for (const [sk, K] of Object.entries(SKINS)) { out[`slimeG@${sk}`] = allTo(S.slime, K.idx[1]); out[`slimeG2@${sk}`] = allTo(S.slime, K.idx[0]); }   // 돌진 잔상 = 스킨 색(몸 → 밝은 면)
   out.mini = recolor(out.mini, SKINS.base.map);
   // 슬라임 강화 버튼 아이콘: 슬라임 + 오른쪽 위 노란 위 화살표(외곽선 = 게임 외곽선색)
   { const A = ["..11..", ".1771.", "177771", "117711", ".1771.", ".1111."], up = { ...out.slime, px: [...out.slime.px] };

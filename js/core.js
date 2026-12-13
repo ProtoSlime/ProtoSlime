@@ -216,7 +216,7 @@ function kill(s, e, eaten, src = "") {
   s.combo++; s.comboT = FE.comboWindow; s.stats.maxCombo = Math.max(s.stats.maxCombo || 0, s.combo);
   const mk = FE.comboMarks.find(m => m > s.comboMark && s.combo >= m);
   if (mk) { s.comboMark = mk; s.ev.push({ type: "comboMark", n: mk }); }
-  const CG = FE.comboGuard; if (mk === CG.at) { const p = s.p; p.inv = Math.max(p.inv, CG.inv); if (p.hp < p.max) { p.hp = Math.min(p.max, p.hp + CG.heal); s.ev.push({ type: "heal", x: p.x, y: p.y, hp: p.hp }); } }   // 콤보 50: 1초 무적 + 하트 1
+  const CG = FE.comboGuard; if (mk === CG.at) { const p = s.p; p.inv = Math.max(p.inv, CG.inv); if (p.hp < p.max && s.t >= (s.cgAt || 0)) { s.cgAt = s.t + (CG.healCd || 0); p.hp = Math.min(p.max, p.hp + CG.heal); s.ev.push({ type: "heal", x: p.x, y: p.y, hp: p.hp }); } }   // 콤보 50: 1초 무적 + 하트 1
   s.recent = s.recent.filter(t => s.t - t < FE.multiWindow); s.recent.push(s.t);
   if (s.recent.length >= FE.multiMin && !s.multiShown) { s.multiShown = true; s.ev.push({ type: "multi", n: s.recent.length, x: e.x, y: e.y }); }
   if (s.recent.length === 1) s.multiShown = false;
@@ -260,7 +260,7 @@ function killMini(s, m) {
 
 // 동시 공격 제한: 예고·돌진 중인 일반 적이 maxAtk 이상이면 다음 공격을 잠깐 미룸(여러 마리가 한꺼번에 덮쳐 어지럽던 문제)
 function atkFree(s, e) {
-  if (ENEMIES[e.kind].tier === "boss" || s.atkN < SPN.maxAtk) { s.atkN++; return true; }
+  if (ENEMIES[e.kind].tier === "boss" || s.atkN < (STAGES[s.stage].maxAtk ?? SPN.maxAtk)) { s.atkN++; return true; }
   e.cd = 0.25 + rand(s) * 0.35; return false;
 }
 // ---------- 마나석 돌더미 (필드 채굴) ----------

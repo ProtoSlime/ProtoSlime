@@ -354,8 +354,8 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   function onEvent(e, s) {
     const p = s.p;
     switch (e.type) {
-      case "dash": kickDir(e.dx, e.dy, J.dashStretch); st.u.x = -0.12; burst(p.x - e.dx * 4, p.y + 3 - e.dy * 4, 6, [13, 14, 12], 45, 0.28); break;
-      case "dashEnd": st.q.x = J.landSquash * 0.7; st.q.v = 0; burst(p.x, p.y + 3, 4, [14, 13], 25, 0.25); break;
+      case "dash": { const K = (SKINS[s.skin] || SKINS.base).idx; kickDir(e.dx, e.dy, J.dashStretch); st.u.x = -0.12; burst(p.x - e.dx * 4, p.y + 3 - e.dy * 4, 6, [K[0], K[1], 12], 45, 0.28); break; }   // 돌진 먼지 = 스킨 색
+      case "dashEnd": { const K = (SKINS[s.skin] || SKINS.base).idx; st.q.x = J.landSquash * 0.7; st.q.v = 0; burst(p.x, p.y + 3, 4, [K[1], K[0]], 25, 0.25); break; }
       // 타격·처치의 파편·흔들림·번쩍임은 JuiceManager(juice.js)가 처리. 여기선 몸 반응만
       case "hit": if (e.counter) burst(e.x, e.y, 8, [6, 12], 110, 0.25); st.q.x = -0.25; st.q.v = 0; break;
       case "dmg": { const o = enJ(e.id); o.q.x = Math.max(o.q.x, e.src === "pool" || e.src === "aura" || e.src === "burn" ? 0.08 : 0.4); o.shake = 0.18; o.chipT = 0.35; break; }
@@ -585,7 +585,8 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     for (const k of st.sucks) { const t = k.t / 0.14, b0 = ENEMIES[k.kind].frames[0] + "S"; squish(R[`${b0}@${k.col}`] ? `${b0}@${k.col}` : b0, k.x + (p.x - k.x) * t, k.y + (p.y - k.y) * t + 2, 1 - t, 1 - t * 0.6, -4, -6); }
 
     // 슬라임
-    if (s.splitT <= 0) for (const g of st.ghosts) squish(g.life > 0.08 ? "slimeG" : "slimeG2", g.x, g.y + 3, g.sx * p.size, g.sy * p.size, -8, -13);
+    const gk = R["slimeG@" + s.skin] ? "@" + s.skin : "@base";                // 돌진 잔상 = 지금 스킨 색
+    if (s.splitT <= 0) for (const g of st.ghosts) squish((g.life > 0.08 ? "slimeG" : "slimeG2") + gk, g.x, g.y + 3, g.sx * p.size, g.sy * p.size, -8, -13);
     const blink = jv.hidden();                                             // 피격: 2회 깜빡임(흰색 대신)
     if (!blink && s.mode !== "dead" && s.splitT <= 0) {
       const sx = (1 + st.q.x) * (1 + st.u.x) * p.size, sy = (1 - st.q.x) * (1 + st.u.x * 0.6) * p.size;

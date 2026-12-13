@@ -169,6 +169,8 @@ const D = {
   "언어": ["Language", "言語"], "Language": ["Language", "Language"],
   "언어 선택: 영어(기본)·한국어·일본어 · 도트 글꼴 내장 · 새 타이틀 화면": ["Languages: English (default), Korean, Japanese · Built-in pixel font · New title screen", "言語選択:英語(標準)・韓国語・日本語・ドットフォント内蔵・新タイトル画面"],
   "도망가도 젤리·마나석은 모두 정산(진행도만 잃음) · 게임 아이콘": ["Fleeing keeps all jelly & mana (only the run is lost) · Game icon", "逃げてもゼリー・マナ石はすべて精算(進行だけ失う)・ゲームアイコン"],
+  "난이도 조정: 첫 보스·1단계가 쉬워지고 3단계가 더 매서워요": ["Balance: first boss and stage 1 are gentler, stage 3 bites harder", "難易度調整：最初のボスと1面がやさしく、3面はより手強く"],
+  "돌진 잔상이 슬라임 스킨 색을 따라가요 · 타이틀 글씨 정리": ["Dash trails now match your slime skin · Title text polish", "ダッシュの残像がスキンの色に・タイトル文字を調整"],
   "로비로 돌아왔어요": ["Back in the lobby", "ロビーに戻った"], "언어 · Language": ["Language", "言語 · Language"], "베타": ["beta", "ベータ"],
 };
 // 숫자·이름이 들어가는 문장: [정규식, 영어, 일본어] ($1·$2 = 잡은 값, 이름은 다시 번역)

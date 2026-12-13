@@ -43,7 +43,7 @@ export const CFG = {
   targetRange: 150,                                        // 화면 정보가 없을 때(봇) 자동 타겟 거리
   items: { heartDrop: 0.02, cell: 12, cellChance: 0.25, tmpHeart: 10 },   // tmpHeart = 체력 가득일 때 하트를 먹으면 생기는 임시 하트 유지 시간(초, 마지막 5초 깜빡)  // 하트: 적 드랍 확률 · 맵 배치(12×12칸 구역마다 25%)
   stoneMagnet: 40,
-  feel: { dashIframes: 0.1, armorIframes: 0.4, stagger: 0.4, comboWindow: 2.5, comboMarks: [10, 25, 50, 100, 200], comboGuard: { at: 50, inv: 1, heal: 1 },
+  feel: { dashIframes: 0.1, armorIframes: 0.4, stagger: 0.4, comboWindow: 2.5, comboMarks: [10, 25, 50, 100, 200], comboGuard: { at: 50, inv: 1, heal: 1, healCd: 25 },   // 하트는 25초에 한 번(후반 콤보 회복이 피해를 압도)
           multiWindow: 0.4, multiMin: 3, slowmo: 0.35, slowK: 0.3, perfectR: 6 },   // 컨트롤 체감 보정(조준 보정·퍼펙트 회피·슬로모션·콤보)
   earlyStone: { t: 60, mul: 2 },                           // 첫 1분: 강화석 드랍 2배 → 첫 카드가 20~30초 안에
   devourAtk: { normal: 0.03, elite: 0.06 },                // 포식 1회당 공격력 영구 증가(이번 판)                                 // 스킬 칸 개방 처치 수: 1칸(시작) · 2칸 · 3칸
@@ -71,7 +71,9 @@ export const SKINS = {
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
 // 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
-export const UPDATE = { ver: "0.13", label: "beta", notes: [
+export const UPDATE = { ver: "0.132", label: "beta", notes: [
+  "난이도 조정: 첫 보스·1단계가 쉬워지고 3단계가 더 매서워요",
+  "돌진 잔상이 슬라임 스킨 색을 따라가요 · 타이틀 글씨 정리",
   "언어 선택: 영어(기본)·한국어·일본어 · 도트 글꼴 내장 · 새 타이틀 화면",
   "도망가도 젤리·마나석은 모두 정산(진행도만 잃음) · 게임 아이콘",
   "산성액 오류(화면이 초록색만 보이던 문제) · 돌진이 두 번 나가던 문제 수정 · 프레임 안정화",
@@ -197,12 +199,12 @@ export const META = {
 // Unity: StageDef(ScriptableObject) 배열
 // unlock = 이 단계 보스를 처음 잡으면 영구 해금되는 스킬(보스 1 = 스킬 1). 초반은 짧게 → 새 기술이 빨리 열림
 export const STAGES = [
-  { name: "말랑 들판", dur: 75, boss: "bossBug", clearHeal: 2, unlock: "shot", spawnMul: 1.15, capMul: 0.85, softContact: true,   // 첫 단계: 적이 천천히·적게 · 몸통 접촉은 밀치기만(예고된 공격만 아픔 → 예고 읽는 법을 배움)
+  { name: "말랑 들판", dur: 75, boss: "bossBug", clearHeal: 2, unlock: "shot", spawnMul: 1.15, capMul: 0.85, softContact: true, maxAtk: 3,   // 동시 공격 3마리(초보 사망 대부분 = 벌레 여러 마리 동시 돌진)   // 첫 단계: 적이 천천히·적게 · 몸통 접촉은 밀치기만(예고된 공격만 아픔 → 예고 읽는 법을 배움)
     table: [{ kind: "bug", w: 10 }, { kind: "frog", from: 15, w: 2.2 }, { kind: "thief", from: 35, w: 1.4 }] },
   { name: "웅덩이 언덕", dur: 90, boss: "bossThief", clearHeal: 2, unlock: "devour", spawnMul: 1.0, capMul: 1.0,
     table: [{ kind: "bug", w: 10 }, { kind: "frog", w: 2 }, { kind: "thief", w: 1.8 }, { kind: "shroom", from: 15, w: 1.6 }, { kind: "spitter", from: 40, w: 1.4 }] },
-  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.8, capMul: 1.05, heartMul: 0.45, hit: 1.5,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
-    table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 60, w: 1.2, pack: [4, 5] }] },
+  { name: "끈적 숲", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.75, capMul: 1.1, heartMul: 0.3, hit: 2, maxAtk: 6,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
+    table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 35, w: 1.4, pack: [4, 5] }] },
   { name: "끈적 늪", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.8, capMul: 1.05, hit: 2, heartMul: 0.2,   // 4단계부터 맞으면 하트 2개
     table: [{ kind: "bug", w: 8 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.4 }, { kind: "ant", w: 1.6, pack: [4, 6] }] },
   { name: "산성 동굴", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split", spawnMul: 0.8, capMul: 1.05, hit: 2, heartMul: 0.15,
@@ -231,8 +233,8 @@ export const ENEMIES = {
   bossBug:   { name: "대왕벌레", frames: ["bug0", "bug1"], colored: true, hp: 120,   // 1:1 보스전 전환으로 150 → 120
               r: 9, speed: 18, contact: 1, atkCd: 1.2, tier: "boss", stone: 1, stoneN: 8, ai: "boss", scale: 2,
             enter: 1.2, gap: 2.2, patterns: ["charge", "summon", "charge"],            // 첫 보스: 돌진만으로도 잡히게(느린 예고·긴 쉬는 시간)
-            charge: { tele: 1.1, time: 0.5, speed: 120 }, summon: { tele: 0.8, kind: "bug", n: 2 }, lunge: { time: 0.6 },
-            slam: { tele: 1.0, r: 22, dmg: 1 }, phase2: { at: 0.5, gap: 0.7, speed: 1.3, add: ["slam"] } },   // 체력 절반 = 2페이즈(분노): 빨라지고 패턴 추가
+            charge: { tele: 1.3, time: 0.5, speed: 110 }, summon: { tele: 0.8, kind: "bug", n: 1 }, lunge: { time: 0.6 },
+            slam: { tele: 1.2, r: 20, dmg: 1 }, phase2: { at: 0.4, gap: 0.85, speed: 1.15, add: ["slam"] } },   // 초보 사망 1위 → 예고 1.1→1.3초 · 소환 2→1 · 분노 늦게·약하게   // 체력 절반 = 2페이즈(분노): 빨라지고 패턴 추가
   bossThief: { name: "도둑 대장", frames: ["thief0", "thief1"], colored: true, hp: 420, r: 10, speed: 20, contact: 1, atkCd: 1.0, tier: "boss", stone: 1, stoneN: 10, ai: "boss", scale: 2.5,
             enter: 1.3, gap: 1.5, patterns: ["prism", "charge", "summon", "ring"], prismMul: 1.5,
             prism: { tele: 0.7, drops: 4, spread: 36 }, charge: { tele: 0.9, time: 0.6, speed: 160 }, summon: { tele: 0.8, kind: "thief", n: 3 },
