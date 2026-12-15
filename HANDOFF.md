@@ -1,66 +1,66 @@
-# ProtoSlime(프로토슬라임) 인수인계서 beta 0.9 — 새 채팅용 단일 문서
+# ProtoSlime(프로토슬라임) 인수인계서 beta 0.914 — 새 채팅용 단일 문서
 
-작성일: 2026-12-14 · 구 이름 GOO · data.js `UPDATE.ver = "0.9"`, `label = "beta"`
-흐름: 타이틀(이어하기·언어) → 로비(워프 게이트·명예의 전당·점액 제단·슬라임 연못·떠돌이 상인·슬라임 부화장, 로비 돌진) → 출발 준비(**모드** + 시작 기술 + 난이도) → 5단계(들판·언덕·끈적 숲·끈적 늪·산성 동굴) + 보스 5종 → 보스마다 전설 카드 + 갈림길 → 결과(얻은 전리품만) → 판 밖 성장(점액 나무·저주)
+작성일: 2026-12-15 · 구 이름 GOO · data.js `UPDATE.ver = "0.914"`, `label = "beta"`
+흐름: 타이틀 → 로비(워프 게이트·명예의 전당·점액 제단·슬라임 연못·떠돌이 상인·슬라임 부화장·가운데 스폰 발판, 로비 돌진) → 출발 준비(**모드** + 시작 기술 + 난이도) → 5단계(들판·언덕·끈적 숲·끈적 늪·산성 동굴) + 보스 5종 → 보스마다 전설 카드 + 갈림길 → 결과 → 판 밖 성장(점액 나무·저주)
 
 ## 0. 시작하는 법
-- 아티팩트 slug `2fddbb7f-3045-4018-94e1-d239d36c30fa` (https://claude.ai/artifact/6upeV7xDKW7g2k18h32Uvd) · 배포: GitHub Pages `protoslime.github.io/ProtoSlime/` (저장소 `protoslime/ProtoSlime`, 사용자가 index.html만 직접 교체)
-- 평가·개선 보고서(문서): https://claude.ai/artifact/L3D7BJvX3LY8GHr9JKWTNn — 점수표, 용어 정리 제안, PNG 에셋 주문서
-- **주의**: GitHub 저장소 루트의 core.js·main.js 등은 옛 파일(미사용). 최신 원본은 `js/` 폴더 또는 최신 zip.
-- 파일: `dev.html`(개발용, ES 모듈) · `index.html`(배포용 = 빌드 결과, 직접 수정 금지) · `js/{forageArt,pngArt,data,atlas,pixelui,forage,core,render,input,sfx,juice,meta,i18n,main}.js` · `tools/{build.mjs,bot.mjs,font.py,forage_art.py,export_sprites.py,png_art.py}` · `assets/png_src/`(사용자가 준 PNG 원본) · `assets/forage/`·`assets/lobby/`(Unity용 옛 PNG)
-- 수정 흐름: `js/*.js`·`dev.html` 수정 → (문구 추가 시) `python3 -I tools/font.py` → (PNG 원본 바꿀 때) `python3 -I tools/png_art.py [미리보기.png] [로비미리보기.png]` → `node tools/build.mjs` → 아티팩트 publish + index.html·zip 전달.
-- 헤드리스: `/usr/bin/google-chrome` + python playwright. 디버그 훅 `window.__goo`: state·scene·start·goLobby·openDim·closeDim·interact·sprites.
-- 오류 검사: eslint(`/opt/node-tools/node_modules/.bin/eslint`, no-undef · no-dupe-keys · no-use-before-define{variables:false} · no-unused-vars). i18n.js 중복 키 → 매번 no-dupe-keys.
-- 저장 미리 넣기: `proto.meta`(jelly·mana·skills·perks·curses·total.runs·total.clears·best·daily) · `goo.orientAsked=1` · `proto.ver=0.9` · `goo.devUnlock=1` · `goo.lang` · `goo.species` · `proto.guide` · `proto.run` · `proto.mode`(normal|rush|endless|daily).
+- 게임 아티팩트 slug `2fddbb7f-3045-4018-94e1-d239d36c30fa` (https://claude.ai/artifact/6upeV7xDKW7g2k18h32Uvd) · 배포: GitHub Pages `protoslime.github.io/ProtoSlime/` (저장소 `protoslime/ProtoSlime`, 사용자가 index.html만 교체)
+- 문서: 개선점 보고서 https://claude.ai/artifact/YQwFC187rxQskW4wCSHoWS · 점수 보고서 https://claude.ai/artifact/VsqtSLen8mGhCiAFCS4pe4 · 에셋·음악 주문서 https://claude.ai/artifact/Lc32Pt27AqQDFdidPXD3Gc · 옛 평가 보고서(0.401) https://claude.ai/artifact/L3D7BJvX3LY8GHr9JKWTNn
+- 파일: `dev.html`(개발용) · `index.html`(빌드 결과, 직접 수정 금지) · `js/{forageArt,pngArt,data,atlas,pixelui,forage,core,render,input,sfx,juice,meta,i18n,main}.js` · `tools/{build.mjs,bot.mjs,font.py,forage_art.py,export_sprites.py,png_art.py}` · `assets/png_src/`(받은 PNG 원본 전부) · `assets/png_cut/unused_art.json`(꺼 둔 PNG 슬라임·바닥 타일 보관)
+- 수정 흐름: `js/*.js`·`dev.html` 수정 → (문구 추가) `python3 -I tools/font.py` → (PNG 원본 추가·변경) `python3 -I tools/png_art.py [미리보기.png] [로비미리보기.png]` → `node tools/build.mjs`(순서: forageArt, pngArt, data, …) → 아티팩트에 바뀐 파일만 publish(base_version은 get_artifact로).
+- 헤드리스: `/usr/bin/google-chrome` + python playwright. 디버그 훅 `window.__goo`: state·scene·start·goLobby·openDim·closeDim·interact·sprites. 저장 미리 넣기 시 `proto.ver`를 현재 버전으로(아니면 업데이트 창이 뜸).
+- jelly 버튼 테스트 주의: 창 안 스크롤 직후(180ms) 누르면 '스크롤'로 보고 무시함 → 입력 뒤 0.5초 기다렸다 클릭.
+- 오류 검사: eslint(`/opt/node-tools/node_modules/.bin/eslint`, no-undef · no-dupe-keys). i18n.js 중복 키 주의. 전역에 TextEncoder·TextDecoder 추가 필요.
 
 ## 1. 작업 규칙 (사용자 지정)
 - 대충 말해도 맥락으로 바로 진행, 확인·스크린샷·부가 작업 최소, 답변 짧게. "아니야 다시"면 그 건만 꼼꼼히.
-- **인수인계서·보고서·zip은 사용자가 요구할 때만 올림.**
-- 단계마다 봇 PASS/FAIL 보고. 데이터(data.js)·로직 분리, Unity 포팅 전제. 변경한 부분만 보고.
-- 픽셀 원칙: 팔레트 번호만 · 외톨이 1점 금지 · 1px 외곽선 · 광원 왼쪽 위 · 앵커 발밑 · 정수 확대만. SPRITES 문자열은 0~f만. **예외: PNG 에셋(js/pngArt.js)은 스프라이트마다 자체 팔레트 ≤15색(atlas가 팔레트 뒤에 덧붙임).**
-- 새 버튼·노드에 말캉(jelly)+효과음, UI 고정 px, 가로/세로 모두, `zoom: var(--ui)` 배율 고려(PC 1280×720 확인). 알림·버튼·이름표가 다른 것을 가리지 않게. PC 클릭·모바일 터치 둘 다.
-- 기존 세이브 호환 유지. 롤백 여지(CFG 스위치).
-- 버전 규칙: 큰 업데이트 = 0.9 · 작은 = 0.91 · 버그·수치 = 0.901. 새 문구는 i18n.js D/RULES에 영어·일본어.
-- data.js·main.js 한 줄 중간에 // 주석 금지(0.421 멈춤 오류 원인).
-- 연출 방향: 처치마다 멈칫하는 히트 스톱·슬로 금지(로그라이크 손맛 우선). 보스 처치만 짧은 슬로.
+- **인수인계서·보고서·zip은 사용자가 요구할 때만.**
+- 단계마다 봇 PASS/FAIL. 데이터·로직 분리, Unity 포팅 전제. 변경한 부분만 보고.
+- 픽셀 원칙: 팔레트 번호만 · 1px 외곽선 · 광원 왼쪽 위 · 앵커 발밑. **PNG 에셋은 예외**(자체 팔레트 ≤15색, 적·보스·장애물은 게임 팔레트 최근접색으로 맞춤).
+- **슬라임은 기존 손도트 화풍 유지**(PNG 슬라임 사용 안 함). 말랑 초록 = 연두빛(#d6f79a/#76d14a/#3a9640).
+- 새 버튼에 말캉+효과음, 가로/세로·PC/모바일, `--ui` 배율 고려. UI가 다른 것을 가리지 않게.
+- 세이브 호환 유지. 롤백 스위치(CFG) 남기기. 처치마다 멈칫하는 히트스톱·슬로 금지(보스 처치만).
+- 버전: 큰 = 0.9 · 작은 = 0.91 · 버그·수치 = 0.901. 새 문구는 i18n.js D/RULES에 영·일 추가.
+- data.js·main.js 한 줄 중간 `//` 주석 금지(뒤 코드가 묻힘). render.js의 한 줄 if/else 뒤 주석은 `/* */`로.
 
-## 2. 모듈
-| 파일 | 역할 |
+## 2. 롤백 스위치 (data.js CFG)
+| 스위치 | 현재 | 뜻 |
+|---|---|---|
+| modes | true | 모드 선택(보스 러시·무한·오늘의 도전) |
+| pngArt | true | PNG 적·정예·보스·새 적. false면 새 적 3종은 옛 도트로 대체 |
+| pngLobby | true | 로비 시설 6종 + 스폰 발판 PNG |
+| pngSlime | false | PNG 슬라임(데이터는 unused_art.json으로 빠져 있음) |
+| pngTiles | false | PNG 바닥 타일(데이터 빠져 있음) |
+| pngObst | true | 그루터기·바위·동굴 결정 PNG |
+| pngUi | true | 아이콘 PNG(하트·점액탄·포식·산성액·내려찍기는 제외 = 옛 도트) |
+| pngFx | true | 이펙트 스프라이트 애니(불꽃·얼음·번개·터짐·튐·반짝임) |
+
+## 3. 모듈 요점
+| 파일 | 요점 |
 |---|---|
-| data.js | 팔레트·CFG(롤백 스위치 species·lobbyV·fork·**modes·pngArt·pngLobby**, lobbyDash)·DIFFS·LOBBY_V2(pngLobby면 상자·이름표를 그림 크기로 재계산)·SPECIES·**MODES**·FORK·STAGES(healCdMul)·ENEMIES(pngArt면 정예·보스 3종 frames/teleFrame/scale 교체)·TRAIL(말랑 착지·웅덩이 진공)·META·UPDATE |
-| pngArt.js | tools/png_art.py 생성물. PNG_ART(슬라임 7스킨×6방향, 적 6종×3색×2프레임, 정예·보스, 로비 시설 6종×4프레임) · PNG_LOBBY(크기) |
-| core.js | 게임 로직. `s.gm`(모드)·`s.loop`(무한 바퀴)·`stageDur(s)`·loopMul(무한 체력 배수)·bossDown(러시 회복·강화석, 무한 루프) |
-| atlas.js | 팔레트 스프라이트 + PNG 스프라이트(색을 팔레트 뒤 번호로) → 아틀라스 |
-| render.js | 적 그림자 = 적 색(SHADOW_OF/SHADOW_KIND) · 체력바는 맞았고 최대 체력 아닐 때만 · PNG 로비(PNGL: 4프레임 + 반짝이·거품·불꽃·물결 고리) · teleFrame |
-| meta.js | settle(중간 정산분 paid 차감·모드 기록 best/daily, 명예·누적 클리어는 일반 모드만) · settlePart(로비로 나갈 때) |
-| main.js | 모드 선택(drawDiffs 맨 위 줄)·daily()(날짜 → 시드·슬라임·기술, 보통 고정, 저주 없음)·runInfo·결과 화면 모드/새 기록 |
+| data.js | MODES · STAGE_EVENTS(0~3단계 사건) · BIOMES(cave 추가) · ENEMIES(bat·chest·gslime, teleFrame·hurtFrame) · SPECIES(thorn 추가) · CARDS(새 10장) · HATS(털모자 삭제, 요리사 = 전설 egg) · STAGES(healCdMul, 4·5단계 hit 2.25/3) |
+| core.js | 모드(s.gm·s.loop·stageDur·loopMul) · AI.flee(도망 상자) · 단계 사건 스폰 · K.jelly 보너스 · contact 0이면 몸통 피해 없음 |
+| atlas.js | PNG 색을 팔레트 뒤 번호로 · hurtFrame/teleFrame도 흰 깜빡임 생성 |
+| render.js | 적 좌우 뒤집기(faceFlip, PNG = 오른쪽 기준) · 모자 = 스프라이트 맨윗줄 + sink, 왼쪽 보면 반전 · 보스 그림자(bossShadow: 스프라이트 평균색 어둡게, 발밑 폭) · 일반 적 그림자 = 적 색 · 체력바는 맞았고 만피 아닐 때만 · 접촉 예고 '!' · 때린 적 붉은 고리 · 사망 녹은 웅덩이 · 화면 밖 적 생략 · PNG 이펙트(st.anims) · 로비 PNGL |
+| main.js | 모드 UI(drawDiffs) · daily() · 로비 나갈 때 중간 정산(settlePart) · 저장 백업(PSLIME1. + base64) · 저사양 모드(goo.low) · 카드 더블탭 확정 · 요리사 모자 이스터에그(상인 창 제목 7번) · 단계별 곡(stageSong) |
+| meta.js | settle(중간 정산분 차감·모드 기록·명예는 일반 모드만) · settlePart · shopToday(없는 모자 제거) |
+| sfx.js | 합성 BGM 6곡(lobby·battle·battle2·swamp·cave·boss) |
+| tools/png_art.py | 모든 PNG 처리: 프레임 자르기 · 배경 지우기(unbg) · 면적 축소 · ≤15색 · 외곽선 · 팔레트 맞춤 · 로비 4프레임 색 물결 · 미사용분 분리 |
 
-## 3. 조작
-- PC: WASD · Space/E/Shift 스킬 · F 상호작용/상자 · Esc · 카드·갈림길 1·2·3 고르기, 같은 숫자 다시 또는 Enter 확정. 로비: Space 돌진, Enter 시작(이어하기), G 새 게임.
-- 모바일: 조이스틱 · 스킬 3개 · 상자 '열기' · 로비 돌진 버튼.
-- 개발자 옵션: 베타 동안 설정의 '개발자 옵션 켬/끔'(켜면 모드도 전부 열림).
-
-## 4. 0.801 → 0.9 변경
-- 난이도(봇 10/10 PASS): 각성 위력 srcMul 전체 약 25%↓ · 4단계 maxAtk 8·5단계 9 · 4~5단계 spawnMul 0.8·capMul 1.2/1.25 · 피격 하트 4단계 2·5단계 2.5 · 콤보/포식 회복 간격 4단계 ×2·5단계 ×3(STAGES.healCdMul).
-- 모드(CFG.modes): 보스 러시(12초 정비·회복 3·시작 강화석 23·보스마다 +8, 가진 기술로 칸 3개, 갈림길 없음, 기록 = 최단 클리어) · 무한(5단계 뒤 3단계로, 바퀴마다 적 체력 +50%·보스 +50%·피격 하트 +1, 기록 = 최다 바퀴) · 오늘의 도전(dayKey 해시 시드, 슬라임·기술 고정, 보통·저주 없음, 그날 첫 판만 meta.daily). 해금: 러시·무한 = 일반 클리어 1회, 오늘 = 1판.
-- 처치 슬로 제거(JUICE.killFx slow/perfect/multi t=0), 디버그 '0'키도 히트 스톱은 안 켬.
-- 로비로 나가기 = 중간 정산(settlePart, s.paid 기록) → 클리어·사망·새 게임 때는 차액만(이중 지급 없음, 단위 테스트 확인).
-- PNG 엔티티(CFG.pngArt): 슬라임 스킨 base·berry·sky·sun·mint·lilac·lemon(나머지 스킨은 옛 도트), 적 bug·ant·snail·frog·shroom·thief(빨·파·노), 정예 beetle, 보스 bossBug·bossThief·boss1(예고 자세 프레임). spitter·boss2·boss3·분열체는 옛 도트.
-- PNG 로비(CFG.pngLobby): 시설 6종 교체, 4프레임 색 물결 + 코드 연출. 가로 로비 게이트 y 56→66.
-- 체력이 가득 찬 적은 체력바 숨김 · 적/보스 그림자 = 적 색, 크기 = 그림 너비.
-- 점액 나무 리워크: 긴 돌진(거리 +50%) → **말랑 착지**(돌진 끝 반경 26 피해 5×공격력·밀침) · 점액 발자국 → **웅덩이 진공**(돌진 중 흡수 범위 3배, 흡수마다 돌진 쿨 -0.2초). 노드 id는 그대로(세이브 호환).
-- 로비 돌진 짧게(spd 190·t 0.1).
-- 출발 준비 창: 모드 줄 추가, 난이도 버튼 높이 220→140.
+## 4. 0.9 → 0.914 변경 요약
+- 0.9: 모드 3종 · 난이도 재조정 · 처치 슬로 제거 · 로비 중간 정산 · PNG 적·보스·로비 · 점액 나무 리워크(말랑 착지·웅덩이 진공) · 로비 돌진 짧게
+- 0.901~0.904: 적 좌우 방향 · 모자 위치 · 보스 2·3 PNG · 장애물·아이콘·이펙트·모자 PNG · 웅덩이 진화 = 몸집·체력 1.5배 · 사망 연출 · 기본 언어 한국어 · 화면 밖 생략 · 하트 아이콘 원복
+- 0.91: 4·5단계 곡 · 저장 백업 · 동굴 바닥·결정 · 때린 적 표시 · 저사양 모드
+- 0.911: 카드 더블탭 · 접촉 예고 '!' · 구매 버튼 간격 · 기술 아이콘 4종 원복
+- 0.912~0.913: 산성 박쥐 · 도망 상자 · 황금 점액(받은 시트) · 적 색 팔레트 통일 · 영·일 줄바꿈 · 새 스폰 발판
+- 0.914: 새 카드 10장 · 가시 슬라임 · 3·4단계 사건 · 용어 통일(기술·정예·칸) · 명예의 전당 비밀 힌트 · 보스 그림자 리워크 · 미사용 PNG 분리 · 도망 상자 보상 4개
 
 ## 5. 봇
-- `node tools/bot.mjs [판수] [제한분]` (20판 13분 약 2.5분, 포그라운드 timeout 580초)
-- `MODE=rush|endless` 모드 측정(러시 기준 보통 클리어 30~70%, 무한 기준 보통 평균 1.5~3바퀴) · `SPC=` · `CURSE=` · `PROF=`
-- 현재: 일반 10/10 PASS · 러시 보통 50% PASS(초보 10%·숙련 100%, 클리어 약 110초) · 무한(35분 상한, hitAdd 1) 보통 평균 2.4바퀴 PASS(생존 중앙 33분, 숙련 4.2바퀴).
+- `node tools/bot.mjs [판수] [제한분]`(20판 13분 약 2.5분, 포그라운드 timeout 580초) · `MODE=rush|endless` · `SPC=` · `CURSE=`
+- **현재 10/10 PASS**(보통 13분 생존 90%, 카드 25.9장 — 둘 다 상한 근처라 보상을 더 늘리면 FAIL 가능) · 러시 보통 50% · 무한 보통 2.4바퀴
 
 ## 6. 남은 일
-- 무한 모드: 숙련이 35분 넘게 버팀 → 4바퀴 이후 배수 가속 검토.
-- PNG 미교체분: spitter·boss2·boss3·분열체·나머지 스킨(hero·peach·night·cursed)·장애물·아이콘·이펙트(보고서 '에셋 주문서' 순서).
-- 보스 쓰러짐 프레임(PNG 시트 5~7번) 연출에 쓰기.
-- 용어 통일(보고서 제안, 사용자 확인 후).
-- 다음 계획: 1.0 단계별 BGM·저사양 모드·현지화 검수.
-- 실기기 확인: PNG 적 크기·가독성, 로비 시설 겹침(세로), 모드 창 배치, 로비 돌진 거리.
+- 음악 8곡(주문서) 받으면 파일 재생 + 합성음은 스위치 뒤로.
+- 침뱉이·분열체 PNG(주문서에 추가 필요) · 스킨 4종(hero·peach·night·cursed) 다듬기.
+- 보스 쓰러짐 프레임(시트 5~7번) 연출 · 무한 4바퀴 이후 가속 · 오늘의 도전 순위표(서버).
+- 영·일 문장 사람 검수. pngArt.js 약 160KB(로비 4프레임 반복이 큼 → 차분 저장 검토).
