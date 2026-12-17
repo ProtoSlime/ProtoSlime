@@ -101,7 +101,7 @@ for(const key in FIELD_DEFS) for(const id in ELEMENTS) {
   const extra=()=>hits.filter(h=>h.src==="reaction");
   switch(key+"/"+id) {
     case "lava/fire":assert(c.damage>El.cast(setup(),"shot").damage*1.25);break;
-    case "lava/water":assert(extra().length>=2&&Math.abs(extra()[0].n-13*0.55)<1e-8);break;
+    case "lava/water":assert(extra().length>=2&&Math.abs(extra()[0].n-13*1.05)<1e-8);break;
     case "lava/grass":assert(b.flame?.time>0);break;
     case "abyss/fire":assert(e.pushed&&R.move>1&&R.evade>0);break;
     case "abyss/water":assert(c.turn>3&&R.speed>1&&R.move>1);break;
@@ -110,9 +110,9 @@ for(const key in FIELD_DEFS) for(const id in ELEMENTS) {
     case "rainforest/water":assert(s.el.zones.length&&R.rate>1&&s.p.hp>1);break;
     case "rainforest/grass":assert(s.el.zones[0].r>20&&s.el.zones[0].time>2&&R.magnet>1);break;
     case "thunder/fire":assert(b.pushed&&b.rootT>0&&extra().length>=2);break;
-    case "thunder/water":assert.equal(new Set(extra().map(h=>h.id)).size,3);assert.equal(extra().length,3);break;
+    case "thunder/water":assert.equal(new Set(extra().map(h=>h.id)).size,4);assert.equal(extra().length,4);break;
     case "thunder/grass":assert(s.el.zones[0].time>2&&s.el.zones[0].r>18&&s.el.charge>U.hit);break;
-    case "frost/fire":assert(e.ice===0&&e.rootT===0&&Math.abs(extra()[0].n-26*0.55)<1e-8);break;
+    case "frost/fire":assert(e.ice===0&&e.rootT===0&&Math.abs(extra()[0].n-26*1.05)<1e-8);break;
     case "frost/water":assert(b.rootT>0&&b.slowK<0.3);break;
     case "frost/grass":assert(s.p.shieldT>0&&s.p.hp>1&&s.el.zones.some(z=>z.time>=5));break;
     default:assert.fail(key+"/"+id);

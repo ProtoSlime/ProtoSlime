@@ -32,13 +32,13 @@ const BG_PALETTE = ["#00000000","#3b2d4f","#b02f6e","#ff4d7d","#3f63f0","#4aa8ff
 // - 앵커(피벗): 발밑 = 스프라이트 하단 중앙 (정렬·그림자·충돌 기준점)
 // - 색: PALETTE 번호만 사용(팔레트 밖 hex 금지) · 확대는 정수배만
 export const CFG = {
-  rebootUi:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
+  rebootUi:false, skillIcons:true, legacyLobby:true, legacyFieldArt:true, developerMenu:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
   species: true, lobbyV: 2, fork: true, modes: true, pngArt: true, pngLobby: true, pngSlime: false, pngTiles: false, pngObst: true, pngUi: true, pngFx: true, brightMap: true, bossTint: true, spawnTint: true, killRings: false, minionCrown: false,   // (0.903) PNG 슬라임·바닥 타일은 옛 도트로 되돌림(스위치만 남김)   // (0.7) 롤백 스위치: species=false → 시작 슬라임 끔(모두 기본) · lobbyV=1 → 0.6 로비(배치·그림·부화장 없음)
   tick: 1 / 60,
   lobbyDash: { spd: 190, t: 0.1, cd: 0.4 },   // (0.9) 로비 돌진 거리 짧게(40 → 19)   // (0.8) 로비에선 돌진만 사용(Space / 버튼) · 속도·시간·쿨타임
   tile: 16,
   view: { minDots: 190 },        // 화면 짧은 변에 최소 이만큼 도트가 보이도록 정수 배율 결정(가로·세로 공통)
-  camera: { dead: 0.14, lobbyDead: 0.32, follow: 7 },   // 중앙 데드존(화면 짧은 변 비율) · 벗어나면 따라가는 속도
+  camera: { dead: 0.14, lobbyDead: 0.32, follow: 7, smooth:true, softDead:0.09, damping:18 },   // 중앙 데드존(화면 짧은 변 비율) · 벗어나면 따라가는 속도
   player: { hp: 6, r: 6, speed: 66, accel: 900, decel: 700, turnMul: 1.6,
             dashSpeed: 240, dashTime: 0.18, dashCarry: 1.25, buffer: 0.15, iframes: 1.2, counterMul: 2 },
   chain: { minSpeed: 60, keep: 0.6, dmg: 3, r: 9 },          // 넉백으로 미끄러진 적이 다른 적과 부딪히면 연쇄 피해
@@ -59,7 +59,7 @@ export const CFG = {
   devourAtk: { normal: 0.03, elite: 0.06 },                // 포식 1회당 공격력 영구 증가(이번 판)                                 // 기술 칸 개방 처치 수: 1칸(시작) · 2칸 · 3칸
 };
 
-// 난이도: 원소 관문에서 선택. 기준 = 보통
+// 난이도: 워프 게이트에서 선택. 기준 = 보통
 export const DIFFS = {
   easy:   { name: "쉬움",   desc: "적 체력 70% · 적이 천천히 늘어남 · 하트 +2", hp: 0.7, spawn: 1.35, hearts: 2, elite: 60 },
   normal: { name: "보통",   desc: "기준 난이도",                                 hp: 1,   spawn: 1,    hearts: 0, elite: 45 },
@@ -74,15 +74,18 @@ export const SKINS = {
   sun:   { name: "해바라기",  cols: ["#fff4b8", "#ffc84a", "#e0873a"] },
   lilac: { name: "라벤더",    cols: ["#f4e4ff", "#b993ee", "#7a58bd"] },
   mint:  { name: "청록",      cols: ["#a4f6ee", "#22b9a9", "#2a7c9c"] },
-  hero:  { name: "용사",      cols: ["#d8e6ff", "#5470ff", "#2b2f9e"], gear: "helm" },   // 탐험 기록관 '용사' 보상(금빛 투구 기본 장착)
-  peach: { name: "복숭아",    cols: ["#ffe3cf", "#ff9a6b", "#c95a45"], mana: 15 },   // mana = 마나석 가격(형상 공방에서 구매)
+  hero:  { name: "용사",      cols: ["#d8e6ff", "#5470ff", "#2b2f9e"], gear: "helm" },   // 명예의 전당 '용사' 보상(금빛 투구 기본 장착)
+  peach: { name: "복숭아",    cols: ["#ffe3cf", "#ff9a6b", "#c95a45"], mana: 15 },   // mana = 마나석 가격(슬라임 연못에서 구매)
   night: { name: "밤하늘",    cols: ["#c9c4ff", "#5b4bd6", "#2c2380"], mana: 25 },
   lemon: { name: "레몬",      cols: ["#fbffc4", "#e2f23a", "#8fa31c"], mana: 35 },
   cursed: { name: "저주 받은", cols: ["#e6c6ff", "#9b3fd9", "#4e1f80"], curse: 15 },   // 저주 점수 15 이상으로 처음 클리어하면 받음
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
 // 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
-export const UPDATE = {ver:"1.01",label:"release",notes:[
+export const UPDATE = {ver:"1.02",label:"release",notes:[
+  "기존 UI·로비·타이틀 복원 및 원소 표시 개선",
+  "적 밀도 감소·체력·원소 반응 강화, 황금 점액 비활성화",
+  "직접 기술 강화 · 카드 진행도 분리 · 카메라와 자원 흡수 개선",
   "정식 UI 아이콘 및 원소 기술 분기 아이콘 적용",
   "삼원소 원정 전용 리부트 · 독립 저장",
   "다섯 원소 필드와 다섯 보스 · 전용 공격 모션",
@@ -107,8 +110,8 @@ export const HATS = {
 };
 // (0.903) PNG 모자: 머리에 박히는 깊이(줄 수, 기본 2). 귀덮개·투구류는 깊게, 리본·꽃은 얕게
 if (CFG.pngUi) for (const [k, v] of Object.entries({ cap: 3, beret: 3, pirate: 3, viking: 4, frog: 3, wizard: 2, flowers: 4, bow: 3, straw: 3, crown: 2, tiara: 1 })) HATS[k].sink = v;
-// 교환소(로비 포장마차): 하루마다 치장 최대 3개 · 마나석 refresh개로 즉시 새로고침. Unity: ShopDef
-export const SHOP = { name: "교환소", slots: 3, refresh: 5 };
+// 떠돌이 상인(로비 포장마차): 하루마다 치장 최대 3개 · 마나석 refresh개로 즉시 새로고침. Unity: ShopDef
+export const SHOP = { name: "떠돌이 상인", slots: 3, refresh: 5 };
 // 마나석(필드 채굴): 돌더미에 1~7개 · 공격으로 한 번 칠 때마다 1개씩 튀어나옴 · 가까이 가면 자동으로 주움. 판이 끝나면 영구 보관
 // ===== 필드 파밍(전투·드롭과 별개): 고대 유물 상자 · 점액 식물 — 확률·보상은 여기서만 조정 =====
 // 골드 = 젤리(판이 끝날 때 정산) · 기술 강화 재료 = 강화석 · 회복 = 하트 · 임시 버프 = 공격/이동/쿨타임 · 희귀 유물 = 이번 판 내내 유지
@@ -210,7 +213,7 @@ export const FORK = {
   } },
   elite: { name: "강적 사냥", desc: "다음 단계 시작에 정예 3마리 · 모두 잡으면 전설 카드 + 젤리", n: 3, jelly: 30 },
 };
-// (0.7) 시작 슬라임: 판마다 규칙이 다름(로비 '슬라임 연구소'에서 고름) · unlock = 끝낸 판 수 · CFG.species = false면 모두 기본 규칙(롤백)
+// (0.7) 시작 슬라임: 판마다 규칙이 다름(로비 '슬라임 부화장'에서 고름) · unlock = 끝낸 판 수 · CFG.species = false면 모두 기본 규칙(롤백)
 export const SPECIES = {
   base:    { name: "말랑 슬라임", desc: "기본 규칙", unlock: 0, egg: [6, 10] },
   swamp:   { name: "늪 슬라임", desc: "웅덩이 흡수 2배 · 하트 절반", unlock: 1, goo: 2, hearts: 0.5, egg: [5, 33] },
@@ -241,7 +244,7 @@ export const BOSS_TINT = {
   pBoss2: { map: { "#3b2d4f": "#0b5c74", "#4c3f74": "#14748c", "#126a6a": "#168a98", "#1aa898": "#2cc4b8", "#4a8f40": "#5fc46a" } },
   pBoss3: { map: { "#3b2d4f": "#3f7a1c", "#4c3f74": "#4f9026", "#126a6a": "#3f7a1c", "#4a8f40": "#5aa64a" } },
 };
-// (0.92) 로비 스폰 발판을 원소 관문와 같은 색으로(CFG.spawnTint): edge = 바깥 1px 테두리 · oval = [중심 x, y, 반지름 x, y, 색 바꿈] 안쪽 문양(푸른 빛 웅덩이)
+// (0.92) 로비 스폰 발판을 워프 게이트와 같은 색으로(CFG.spawnTint): edge = 바깥 1px 테두리 · oval = [중심 x, y, 반지름 x, y, 색 바꿈] 안쪽 문양(푸른 빛 웅덩이)
 export const SPAWN_TINT = { edge: "#1b1f54",
   map: { "#554479": "#3a2f66", "#6d5c95": "#513f72", "#7c66a3": "#63508f", "#7d76ab": "#725ea5", "#947eb9": "#8068ae", "#a288c4": "#9478bd", "#ad93cd": "#a07fca", "#b49bd6": "#a78acd", "#b79bd5": "#a78acd", "#bba1d8": "#b69bcf", "#c5abdf": "#c7b2e3", "#cfb8e4": "#dccbf2", "#7dd7ec": "#67d6f0", "#83b2e0": "#368ee6", "#939edc": "#356ada" },
   oval: [45, 26, 24.5, 13.6, { "#554479": "#2f327e", "#6d5c95": "#2f327e", "#7c66a3": "#3654c0", "#7d76ab": "#3654c0", "#947eb9": "#3654c0", "#a288c4": "#3654c0", "#ad93cd": "#3654c0", "#b49bd6": "#356ada", "#b79bd5": "#356ada", "#bba1d8": "#356ada", "#c5abdf": "#356ada", "#cfb8e4": "#4bbadc" }] };
@@ -277,26 +280,26 @@ export const OBST_ART = {
   ] },
 };
 export const DANGER = { fill: 3, edge: 3, hot: 12, dark: 2 };   // 붉은 공격 범위(바닥 예고)
-// (0.7) 로비 리워크(CFG.lobbyV = 2): 넓은 방 · 가운데 돌 광장에서 시설마다 돌길 · 슬라임 연구소 · 이름표(tag = 이름표 높이, 발밑 기준 위로)
+// (0.7) 로비 리워크(CFG.lobbyV = 2): 넓은 방 · 가운데 돌 광장에서 시설마다 돌길 · 슬라임 부화장 · 이름표(tag = 이름표 높이, 발밑 기준 위로)
 export const LOBBY_V2 = {
   v: 2, w: 336, h: 232, spawn: { x: 168, y: 140 }, plaza: { x: 168, y: 140, rx: 34, ry: 22 },
   objs: [
-    { id: "gate", name: "원소 관문", x: 168, y: 56, box: [-30, -14, 30, 4], reach: 34, tag: 66 },
-    { id: "hall", name: "탐험 기록관", x: 278, y: 74, box: [-16, -8, 16, 3], reach: 28, tag: 50 },
-    { id: "altar", name: "공명 제단", x: 290, y: 146, box: [-12, -8, 12, 4], reach: 28, tag: 40 },
-    { id: "cart", name: "교환소", x: 266, y: 214, box: [-24, -7, 20, 4], reach: 30, tag: 46 },
-    { id: "pond", name: "형상 공방", x: 62, y: 94, box: [-26, -7, 26, 6], reach: 34, tag: 22 },
-    { id: "hatch", name: "슬라임 연구소", x: 66, y: 186, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
+    { id: "gate", name: "워프 게이트", x: 168, y: 56, box: [-30, -14, 30, 4], reach: 34, tag: 66 },
+    { id: "hall", name: "명예의 전당", x: 278, y: 74, box: [-16, -8, 16, 3], reach: 28, tag: 50 },
+    { id: "altar", name: "점액 제단", x: 290, y: 146, box: [-12, -8, 12, 4], reach: 28, tag: 40 },
+    { id: "cart", name: "떠돌이 상인", x: 266, y: 214, box: [-24, -7, 20, 4], reach: 30, tag: 46 },
+    { id: "pond", name: "슬라임 연못", x: 62, y: 94, box: [-26, -7, 26, 6], reach: 34, tag: 22 },
+    { id: "hatch", name: "슬라임 부화장", x: 66, y: 186, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
   ],
   deco: [{ id: "tree", v: "autumn", x: 24, y: 36, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 104, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 322, y: 196, box: [-5, -4, 5, 2] }],
   port: { v: 2, w: 208, h: 304, spawn: { x: 104, y: 190 }, plaza: { x: 104, y: 190, rx: 30, ry: 20 },
     objs: [
-      { id: "gate", name: "원소 관문", x: 104, y: 58, box: [-30, -14, 30, 4], reach: 34, tag: 66 },
-      { id: "hall", name: "탐험 기록관", x: 172, y: 112, box: [-16, -8, 16, 3], reach: 28, tag: 50 },
-      { id: "altar", name: "공명 제단", x: 172, y: 182, box: [-12, -8, 12, 4], reach: 28, tag: 40 },
-      { id: "pond", name: "형상 공방", x: 46, y: 128, box: [-26, -7, 26, 6], reach: 34, tag: 22 },
-      { id: "hatch", name: "슬라임 연구소", x: 40, y: 252, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
-      { id: "cart", name: "교환소", x: 154, y: 278, box: [-24, -7, 20, 4], reach: 30, tag: 46 },
+      { id: "gate", name: "워프 게이트", x: 104, y: 58, box: [-30, -14, 30, 4], reach: 34, tag: 66 },
+      { id: "hall", name: "명예의 전당", x: 172, y: 112, box: [-16, -8, 16, 3], reach: 28, tag: 50 },
+      { id: "altar", name: "점액 제단", x: 172, y: 182, box: [-12, -8, 12, 4], reach: 28, tag: 40 },
+      { id: "pond", name: "슬라임 연못", x: 46, y: 128, box: [-26, -7, 26, 6], reach: 34, tag: 22 },
+      { id: "hatch", name: "슬라임 부화장", x: 40, y: 252, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
+      { id: "cart", name: "떠돌이 상인", x: 154, y: 278, box: [-24, -7, 20, 4], reach: 30, tag: 46 },
     ],
     deco: [{ id: "tree", v: "autumn", x: 20, y: 34, box: [-5, -4, 5, 2] }] },   // 세로: 아래 나무는 부화장을 가려 뺌
 };
@@ -307,26 +310,26 @@ if (CFG.pngLobby) LOBBY_V2.objs[0].y = 66;   // 가로: 게이트 그림이 커�
 export const LOBBY = {
   w: 256, h: 192, spawn: { x: 128, y: 112 },
   objs: [
-    { id: "gate", name: "원소 관문", x: 128, y: 52, box: [-30, -14, 30, 4], reach: 34 },
-    { id: "hall", name: "탐험 기록관", x: 208, y: 64, box: [-16, -8, 16, 3], reach: 28 },      // 게이트 기준 오른쪽 위
-    { id: "altar", name: "공명 제단", x: 208, y: 114, box: [-12, -8, 12, 4], reach: 28 },     // 전당 아래
-    { id: "pond", name: "형상 공방", x: 50, y: 92, box: [-26, -7, 26, 6], reach: 34 },       // 왼쪽 중상단
-    { id: "cart", name: "교환소", x: 214, y: 178, box: [-24, -7, 20, 4], reach: 30 },     // 공명 제단에서 조금 떨어진 아래(나무 포장마차, 움직이지 않음)
+    { id: "gate", name: "워프 게이트", x: 128, y: 52, box: [-30, -14, 30, 4], reach: 34 },
+    { id: "hall", name: "명예의 전당", x: 208, y: 64, box: [-16, -8, 16, 3], reach: 28 },      // 게이트 기준 오른쪽 위
+    { id: "altar", name: "점액 제단", x: 208, y: 114, box: [-12, -8, 12, 4], reach: 28 },     // 전당 아래
+    { id: "pond", name: "슬라임 연못", x: 50, y: 92, box: [-26, -7, 26, 6], reach: 34 },       // 왼쪽 중상단
+    { id: "cart", name: "떠돌이 상인", x: 214, y: 178, box: [-24, -7, 20, 4], reach: 30 },     // 점액 제단에서 조금 떨어진 아래(나무 포장마차, 움직이지 않음)
   ],
   deco: [{ id: "tree", v: "autumn", x: 26, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 30, y: 168, box: [-5, -4, 5, 2] }],   // 장식 나무(상호작용 없음, 충돌만)
   // 세로 화면(폰 세로): 좁고 긴 방
   port: { w: 176, h: 248, spawn: { x: 88, y: 150 },
     objs: [
-      { id: "gate", name: "원소 관문", x: 88, y: 56, box: [-30, -14, 30, 4], reach: 34 },
-      { id: "hall", name: "탐험 기록관", x: 146, y: 102, box: [-16, -8, 16, 3], reach: 28 },
-      { id: "altar", name: "공명 제단", x: 146, y: 150, box: [-12, -8, 12, 4], reach: 28 },
-      { id: "pond", name: "형상 공방", x: 40, y: 126, box: [-26, -7, 26, 6], reach: 34 },
-      { id: "cart", name: "교환소", x: 136, y: 220, box: [-24, -7, 20, 4], reach: 30 },
+      { id: "gate", name: "워프 게이트", x: 88, y: 56, box: [-30, -14, 30, 4], reach: 34 },
+      { id: "hall", name: "명예의 전당", x: 146, y: 102, box: [-16, -8, 16, 3], reach: 28 },
+      { id: "altar", name: "점액 제단", x: 146, y: 150, box: [-12, -8, 12, 4], reach: 28 },
+      { id: "pond", name: "슬라임 연못", x: 40, y: 126, box: [-26, -7, 26, 6], reach: 34 },
+      { id: "cart", name: "떠돌이 상인", x: 136, y: 220, box: [-24, -7, 20, 4], reach: 30 },
     ],
     deco: [{ id: "tree", v: "autumn", x: 22, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 28, y: 222, box: [-5, -4, 5, 2] }] },
 };
 
-// ── 판 밖 성장 ── 판이 끝나면 젤리(재화) 정산 → 공명 제단에서 영구 강화·기술 해금. 도전 과제는 기술·스킨·젤리 보상.
+// ── 판 밖 성장 ── 판이 끝나면 젤리(재화) 정산 → 점액 제단에서 영구 강화·기술 해금. 도전 과제는 기술·스킨·젤리 보상.
 // 조건(test): run = 이번 판 결과, total = 누적. { k: 키, gte: 이상 } / { k, eq }. Unity: MetaDef + SaveData
 export const META = {
   name: "젤리",
@@ -336,7 +339,7 @@ export const META = {
   // 기술 해금: 단계 보스를 처음 잡으면 그 단계의 unlock 기술이 영구 해금(STAGES[].unlock). 그 판에서도 바로 사용 가능
   // 점액 나무: 영구 강화 = 노드(id·가지 br·부모 parent(배열 = 그중 하나만 있어도 열림)·단계별 비용 cost·효과 mod·배타 그룹 ex·끝 노드 cap)
   // 기존 10종은 id 그대로(저장 호환) · ex가 같은 노드는 둘 중 하나만(이미 둘 다 산 옛 저장은 그대로 유지)
-  // 저주(하데스 '열기' 방식): 판 시작 전 공명 제단에서만 켜고 끔 · lv 단계별 fx·pt(점수) · 점수 1당 판 끝 젤리 +10% · 모두 끄면 기존과 같음
+  // 저주(하데스 '열기' 방식): 판 시작 전 점액 제단에서만 켜고 끔 · lv 단계별 fx·pt(점수) · 점수 1당 판 끝 젤리 +10% · 모두 끄면 기존과 같음
   curses: [
     { id: "tough",  name: "단단한 적",   lv: [{ d: "적 체력 +20%", fx: { enHp: 0.2 }, pt: 1 }, { d: "적 체력 +40%", fx: { enHp: 0.4 }, pt: 2 }, { d: "적 체력 +60%", fx: { enHp: 0.6 }, pt: 3 }] },
     { id: "frail",  name: "연약한 몸",   lv: [{ d: "최대 하트 -1", fx: { hearts: 1 }, pt: 1 }, { d: "최대 하트 -2", fx: { hearts: 2 }, pt: 2 }] },
@@ -381,9 +384,9 @@ export const META = {
     { id: "hard1",     name: "단단한 각오",   desc: "어려움에서 보스 3마리 처치",       test: { run: { k: "hardBoss", gte: 3 } },    reward: { jelly: 60 } },
   ],
   lockedSkins: ["sun", "lilac", "mint", "hero", "peach", "night", "lemon", "cursed"],    // 과제·명예 보상 스킨 + 마나석 스킨(SKINS[].mana) · 나머지는 처음부터
-  // 탐험 기록관: 난이도별 첫 클리어 트로피(슬라임 색) → 보상. col = 트로피 [빛, 몸통] 팔레트 번호
+  // 명예의 전당: 난이도별 첫 클리어 트로피(슬라임 색) → 보상. col = 트로피 [빛, 몸통] 팔레트 번호
   honors: [
-    { id: "hero",       name: "용사",   diff: "hard",   desc: "어려움 난이도 첫 클리어", reward: "용사 슬라임 스킨(형상 공방)", col: [6, 4] },
+    { id: "hero",       name: "용사",   diff: "hard",   desc: "어려움 난이도 첫 클리어", reward: "용사 슬라임 스킨(슬라임 연못)", col: [6, 4] },
     { id: "knight",     name: "기사",   diff: "normal", desc: "보통 난이도 첫 클리어",   reward: "영구 패시브: 원소 피해 +10%", col: [13, 14] },
     { id: "adventurer", name: "모험가", diff: "easy",   desc: "쉬움 난이도 첫 클리어",   reward: "치장: 밀짚모자(기본 슬라임 전용)", col: [12, 7] },
   ],
@@ -776,22 +779,22 @@ export const FIELD_REACTIONS = {
   lava:{
     fire:reaction("공명","공격 위력 증가",{trigger:"passive",power:1.32}),
     water:reaction("증발","직격 시 수증기 폭발",{dmg:13,r:29,icd:1.35}),
-    grass:reaction("연소","주변으로 번지는 화상",{dot:3,time:3,r:32,spread:1,icd:1.5})
+    grass:reaction("연소","주변으로 번지는 화상",{dot:4.5,time:3,r:32,spread:1,icd:1.5})
   },
   abyss:{
     fire:reaction("증기","가속과 회피, 적중 시 밀치기",{move:1.18,evade:0.14,push:1.4,r:24,icd:1.1}),
-    water:reaction("해류","가속과 빠른 유도탄",{trigger:"passive",move:1.14,speed:1.32,turn:9}),
+    water:reaction("해류","가속과 빠른 유도탄",{trigger:"passive",move:1.14,speed:1.32,turn:9,power:1.12}),
     grass:reaction("부유·정화","넓은 정화 지대와 회복",{zone:2.4,r:32,time:3,heal:1,icd:9,area:1.4})
   },
   rainforest:{
     fire:reaction("산불·연소","불길이 남아 지속 피해",{zone:4.5,r:34,time:3,icd:1.9}),
     water:reaction("수분·성장","쿨타임 가속과 회복 지대",{rate:1.22,zone:2,r:29,time:3.6,heal:1,icd:8}),
-    grass:reaction("맹아","영역과 흡수 거리, 지속시간 증가",{trigger:"passive",area:1.45,magnet:1.75,duration:1.6})
+    grass:reaction("맹아","영역과 흡수 거리, 지속시간 증가",{trigger:"passive",area:1.45,magnet:1.75,duration:1.6,power:1.14})
   },
   thunder:{
     fire:reaction("과부하","폭발로 밀치고 경직",{dmg:8,r:32,push:1.25,stun:0.48,icd:1.65}),
     water:reaction("감전","가까운 적 셋까지 연쇄",{dmg:7,r:45,chain:3,icd:1.1}),
-    grass:reaction("성장","범위와 지속시간, 충전량 증가",{trigger:"passive",area:1.35,duration:1.5,gain:1.45})
+    grass:reaction("성장","범위와 지속시간, 충전량 증가",{trigger:"passive",area:1.35,duration:1.5,gain:1.45,power:1.12})
   },
   frost:{
     fire:reaction("융해","강한 일격, 결빙 해제 시 추가 피해",{dmg:14,thaw:12,icd:1.35}),
@@ -835,7 +838,18 @@ export const ELITE_SPAWN_KINDS=["beetle","ant","snail","frog","shroom","thief"];
 export const CARD_RECOMMEND_RARITY={common:0,rare:2,epic:4,legend:6};
 
 // 1.0 reboot tuning and encounter definitions.
-export const REBOOT = { bossHp:[180,380,650,950,1350], normalHp:1.55, markTime:3.5, reactionScale:0.55, burstRadius:48, orbSpeed:155, orbLife:4 };
+export const TACTICAL_WAVES = {
+  cap:[8,10,12,14,16], interval:[2.45,2.25,2.05,1.9,1.75],
+  maxAttack:[2,3,3,4,4], groupChance:0.14, groupMax:2,
+  normalHp:2.35, eliteHp:1.28, stoneBase:1, stoneBonusChance:0.55, killCharge:3.2
+};
+export const PICKUP_TUNING={stoneSpeed:300,manaSpeed:290,manaDelay:0.12,manaDropSpeed:210};
+export const REACTION_LABELS={
+  fire:{fill:"#ff9080",edge:"#771d29"},
+  water:{fill:"#a5edff",edge:"#193e72"},
+  grass:{fill:"#d1fb9b",edge:"#28583b"}
+};
+export const REBOOT = { bossHp:[180,380,650,950,1350], normalHp:1.55, markTime:3.5, reactionScale:1.05, burstRadius:48, orbSpeed:155, orbLife:4 };
 export const BOSS_DEFS = {
  boss1:{name:"화산거북",art:"fire_tortoise",affinity:"fire",patterns:[{id:"jaw_slam",mode:"line",reach:34,width:16,tele:0.85},{id:"eruption",mode:"area",reach:44,tele:1.1}]},
  bossThief:{name:"심해아귀",art:"water_angler",affinity:"water",patterns:[{id:"abyssal_snap",mode:"charge",reach:55,width:14,tele:0.85},{id:"pressure_jet",mode:"line",reach:104,width:12,tele:1.1}]},
@@ -844,5 +858,5 @@ export const BOSS_DEFS = {
  bossBug:{name:"빙하매머드",art:"ice_mammoth",affinity:"ice",patterns:[{id:"glacier_stomp",mode:"area",reach:42,tele:1.05},{id:"frost_breath",mode:"fan",reach:78,width:11,tele:1.15}]}
 };
 for(const [id,B] of Object.entries(BOSS_DEFS)) Object.assign(ENEMIES[id],{name:B.name,scale:1,prismMul:0,contact:0});
-export const SANCTUARY_NAMES={gate:"원소 관문",hall:"탐험 기록관",altar:"공명 제단",cart:"교환소",pond:"형상 공방",hatch:"슬라임 연구소"};
+export const SANCTUARY_NAMES={gate:"워프 게이트",hall:"명예의 전당",altar:"점액 제단",cart:"떠돌이 상인",pond:"슬라임 연못",hatch:"슬라임 부화장"};
 export const SANCTUARY={...LOBBY_V2,deco:[],objs:LOBBY_V2.objs.map(o=>({...o,y:o.id==="gate"?o.y+17:o.id==="hall"?o.y+10:o.y,name:SANCTUARY_NAMES[o.id],box:[-19,-9,19,4],tag:44})),port:{...LOBBY_V2.port,deco:[],objs:LOBBY_V2.port.objs.map(o=>({...o,name:SANCTUARY_NAMES[o.id],box:[-19,-9,19,4],tag:48}))}};

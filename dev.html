@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>ProtoSlime 1.01</title>
+<title>ProtoSlime</title>
 <meta name="claude:search" content="ProtoSlime(프로토슬라임): 슬라임을 조종하는 픽셀 도트 탑다운 액션 로그라이크 게임. 적을 물리치고 강화 카드를 골라 다섯 단계와 보스 다섯을 깨고, 로비에서 성장과 꾸미기를 한다. 밝은 파스텔 맵. Pixel art slime action roguelike, survivors-like browser game.">
-<script>if (/^ko\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")) document.title = "프로토슬라임 1.01";</script>
+<script>if (/^ko\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")) document.title = "프로토슬라임";</script>
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -145,6 +145,8 @@ body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 #jtoast[hidden]{display:none}
 .pop{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-size:12px;font-family:var(--g11);color:#fff7ec;
   text-shadow:var(--o2);animation:up .8s cubic-bezier(.2,1.6,.4,1) forwards}
+.pop.reaction{font-size:clamp(14px,2.1vmin,20px);font-weight:bold;text-shadow:-2px 0 var(--reaction-edge),2px 0 var(--reaction-edge),0 -2px var(--reaction-edge),0 2px var(--reaction-edge),1px 1px var(--reaction-edge),-1px -1px var(--reaction-edge),1px -1px var(--reaction-edge),-1px 1px var(--reaction-edge);animation-duration:.78s}
+#cardProgress{border-left:1px solid var(--ink);padding-left:5px;color:var(--ink)}#cardProgress[hidden]{display:none}
 .pop.dmg{font-size:15px;font-family:var(--g14);animation-duration:.6s}.pop.big{font-size:20px;font-family:var(--g9)}.pop.small{font-size:10px;font-family:var(--g9)}
 @keyframes up{0%{transform:translate(-50%,-40%) scale(.3,1.7)}20%{transform:translate(-50%,-130%) scale(1.35,.75)}
   34%{transform:translate(-50%,-150%) scale(.92,1.08)}70%{opacity:1}to{transform:translate(-50%,-230%) scale(1);opacity:0}}
@@ -354,7 +356,7 @@ div.dim{position:absolute;inset:0;background:#7a64a8b3;display:grid;place-items:
 #ov p{margin:0;color:#fff7ec;font-size:15px;font-family:var(--g14);max-width:34ch;justify-self:center;text-shadow:2px 2px 0 var(--ink);white-space:pre-line;line-height:1.6}
 #ov.win h1{color:#ffd55a}
 /* 웨이브 단계 HUD · 보스 체력바 · 배너 (픽셀 · 고정 px) */
-/* 판 밖 성장: 젤리 표시 · 공명 제단 목록 (픽셀) */
+/* 판 밖 성장: 젤리 표시 · 점액 제단 목록 (픽셀) */
 .jbadge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;font-size:15px;font-family:var(--g14);border:6px solid transparent;border-image:var(--fr-cream) 12 fill / 6px}
 #ndBuy{display:flex;align-items:center;justify-content:center;gap:8px}#ndBuy .jic{margin:0;flex:none}   /* (0.911) 젤리 아이콘과 글자 사이 일정 간격 */
 .jic{width:16px;height:16px;display:inline-block;background:
@@ -459,7 +461,7 @@ body.rot90 #bossbar{top:max(10px,env(safe-area-inset-top));width:max(160px,min(3
 body.rot90 .panel{max-height:calc(100vw - 28px)}body.rotm90 .panel{max-height:calc(100vh - 28px)}
 @media (prefers-reduced-motion:reduce){.pop,#ov h1 span,.panel,.h.break b{animation-duration:.01s}}
 
-/* v12: 형상 공방·탐험 기록관·업데이트·추천 · 콤보 고정 · 알림 겹침 방지 · 모바일 화면 튐 방지 */
+/* v12: 슬라임 연못·명예의 전당·업데이트·추천 · 콤보 고정 · 알림 겹침 방지 · 모바일 화면 튐 방지 */
 #combo{left:0;right:0;transform:none;text-align:center}
 @keyframes hj{0%{transform:scale(.2,1.6)}40%{transform:scale(1.3,.8)}to{transform:none}}
 @media (min-width:720px){body.boss #combo{top:calc(max(10px,env(safe-area-inset-top)) + 48px)}}
@@ -475,7 +477,7 @@ body.scene-game #jtoast{bottom:auto;top:52%}
 .card .rec{position:absolute;left:-4px;top:-8px;font-size:10px;font-family:var(--g9);padding:1px 4px;background:#ffd55a;color:var(--ink);border:2px solid var(--ink)}
 .mlist,.panel,.updl{overscroll-behavior:contain}
 .dim{touch-action:none}.dim .panel,.dim .mlist{touch-action:pan-y}#skins .jelly{touch-action:pan-y}
-.dim .panel .jelly,.dim .mlist .jelly{touch-action:pan-y}   /* 모든 창: 버튼 위에서 끌어도 스크롤(볼륨 게이지만 가로 끌기) */   /* 형상 공방: 스킨 칸을 눌러 끌면 스크롤 · 장착은 꾹 누르기 */
+.dim .panel .jelly,.dim .mlist .jelly{touch-action:pan-y}   /* 모든 창: 버튼 위에서 끌어도 스크롤(볼륨 게이지만 가로 끌기) */   /* 슬라임 연못: 스킨 칸을 눌러 끌면 스크롤 · 장착은 꾹 누르기 */
 #devBtn.hide,#devAllBtn.hide,#devLogBtn.hide,#devOptBtn.hide{display:none}
 /* 타이틀: 흰(크림) 바탕 · 초록 제목 · 언어 버튼 · 시작만 */
 body.scene-title #ov{background:#fff7ec;gap:28px}
@@ -525,11 +527,12 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
 #elBook img{width:36px;image-rendering:pixelated}
 #elBook small{font:13px/1.4 var(--g11);display:block}
 #elBook b{color:#823d6b}
+.dev-up-row{display:flex;flex-wrap:wrap;gap:4px}.dev-up-row:empty{display:none}.dev-up-row button{font:13px var(--g11);padding:1px 5px;border-width:7px;border-image-width:7px}
 @media(pointer:coarse){#elements kbd{display:none}.tri #trio{bottom:max(74px,calc(env(safe-area-inset-bottom) + 68px))}#elements{top:187px}#elements button{height:56px}}
 @media(max-height:440px) and (orientation:landscape){.tri #side{display:flex;gap:12px}.tri #trio{right:max(18px,env(safe-area-inset-right))}.tri #tip{max-width:230px}}
 #diffDim{overflow-y:auto;touch-action:pan-y}
 #diffDim .diffwrap{max-height:none;margin:auto}
-.tri .sk img{width:48px;height:48px}
+.tri.ab-icons .sk img{width:48px;height:48px}
 .tri #trio{bottom:max(94px,calc(env(safe-area-inset-bottom) + 86px))}
 @media(pointer:coarse){.tri #trio{bottom:max(83px,calc(env(safe-area-inset-bottom) + 76px))}}
 @media(max-height:500px) and (orientation:landscape){
@@ -538,11 +541,11 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
  #diffDim .diffs button small{font-size:12px;line-height:1.25}
  #diffDim .diffs button{height:90px;padding:0 8px}
 }
-body.scene-title #ov{background:#d9ebe5}
-body.scene-title #ov h1{color:#3a8d9b;text-shadow:2px 2px #183d59}
 #ruleset,[data-mt="skill"]{display:none!important}
-.panel.px{--line:#344c6b;background:#f0f6ef}
-#ltags span{background:#e0f0ed;color:#344c6b}
+body:not(.ab-icons) #elements button{background:none;border:6px solid transparent;border-image:var(--fr-cream) 12 fill / 6px;box-shadow:none}
+body:not(.ab-icons) #elements button[aria-pressed=true]{border-image-source:var(--fr-mint);outline:none;box-shadow:none}
+body:not(.ab-icons) #elements kbd{left:0;top:0}
+body:not(.ab-icons) #elMeter{background:none;border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;color:var(--ink);padding:0;box-shadow:none}
 /* Batch A/B: UI sprite labels, retaining all text and original button hitboxes. */
 .ab-icons .asset-btn::before,.ab-icons .cpick::before{content:"";display:inline-block;width:18px;height:18px;vertical-align:middle;margin-right:4px;background:var(--btn-art) center/contain no-repeat;image-rendering:pixelated;pointer-events:none}
 .ab-icons .cpick::before{background-image:var(--confirm-art);width:14px;height:14px;margin-right:3px}
@@ -555,7 +558,7 @@ body.scene-title #ov h1{color:#3a8d9b;text-shadow:2px 2px #183d59}
   <canvas id="cv"></canvas>
   <div id="fx"></div>
   <div id="joy"><i></i></div>
-  <div id="hud"><div id="hearts"></div><div id="res" class="px"><img id="stoneIco" alt="강화석"><span id="stones">0</span><span id="atk" hidden></span></div><div id="goo" role="button" aria-label="웅덩이 색 게이지 (누르면 설명)"></div><button id="elMeter" class="jelly" hidden><span id="fieldLine"></span><span id="chargeLine"><b id="chargeBar"></b><strong id="chargeText"></strong></span></button><div id="stageLbl"></div><div id="boons"></div></div>
+  <div id="hud"><div id="hearts"></div><div id="res" class="px"><img id="stoneIco" alt="강화석"><span id="stones">0</span><small id="cardProgress" hidden></small><span id="atk" hidden></span></div><div id="goo" role="button" aria-label="웅덩이 색 게이지 (누르면 설명)"></div><button id="elMeter" class="jelly" hidden><span id="fieldLine"></span><span id="chargeLine"><b id="chargeBar"></b><strong id="chargeText"></strong></span></button><div id="stageLbl"></div><div id="boons"></div></div>
   <div id="tip" hidden></div>
   <div id="jtoast" hidden></div>
   <div id="side">
@@ -650,8 +653,8 @@ body.scene-title #ov h1{color:#3a8d9b;text-shadow:2px 2px #183d59}
     <p class="hint">한 번 누르면 장착 · 칸으로 끌어다 놓기 · 길게 누르면 설명 · 장착된 칸을 누르면 설명 · 강화는 카드로</p>
   </div></div>
 
-  <div class="dim" id="skinDim" hidden><div class="panel px" role="dialog" aria-label="형상 공방">
-    <h2><span class="grow">형상 공방</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="skinDim" hidden><div class="panel px" role="dialog" aria-label="슬라임 연못">
+    <h2><span class="grow">슬라임 연못</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <div class="skins" id="skins"></div>
     <div class="skins hats" id="hats" hidden></div>
   </div></div>
@@ -660,13 +663,13 @@ body.scene-title #ov h1{color:#3a8d9b;text-shadow:2px 2px #183d59}
     <div class="cards" id="forkCards"></div>
     <div class="ffoot" id="forkFoot"></div>
   </div></div>
-  <div class="dim" id="hatchDim" hidden><div class="panel px" role="dialog" aria-label="슬라임 연구소">
-    <h2><span class="grow">슬라임 연구소</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="hatchDim" hidden><div class="panel px" role="dialog" aria-label="슬라임 부화장">
+    <h2><span class="grow">슬라임 부화장</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <p class="hint">다음 판에 태어날 슬라임을 골라요 · 슬라임마다 규칙이 달라요</p>
     <div class="spcs" id="spcList"></div>
   </div></div>
-  <div class="dim" id="hallDim" hidden><div class="panel px" role="dialog" aria-label="탐험 기록관">
-    <h2><span class="grow">탐험 기록관</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="hallDim" hidden><div class="panel px" role="dialog" aria-label="명예의 전당">
+    <h2><span class="grow">명예의 전당</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <div id="hallList" class="mlist"></div>
     <p class="hint" id="hallHint">비밀 하나: 어떤 창의 제목은 여러 번 두드리면 대답해요</p>
   </div></div>
@@ -675,8 +678,8 @@ body.scene-title #ov h1{color:#3a8d9b;text-shadow:2px 2px #183d59}
     <ul id="updList" class="updl"></ul>
     <button class="jelly px butter wide" data-close>확인</button>
   </div></div>
-  <div class="dim" id="metaDim" hidden><div class="panel px" role="dialog" aria-label="공명 제단">
-    <h2><span class="grow">공명 제단</span><span class="jbadge px"><i class="jic"></i><b id="mJelly">0</b><i class="mic"></i><b id="mMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="metaDim" hidden><div class="panel px" role="dialog" aria-label="점액 제단">
+    <h2><span class="grow">점액 제단</span><span class="jbadge px"><i class="jic"></i><b id="mJelly">0</b><i class="mic"></i><b id="mMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <div class="tabs five"><button class="jelly px" data-mt="perk">점액 나무</button><button class="jelly px" data-mt="skill" hidden>기술 해금</button><button class="jelly px" data-mt="mana">마나석</button><button class="jelly px" data-mt="curse">저주</button><button class="jelly px" data-mt="ach">도전 과제</button></div>
     <div id="metaList" class="mlist"></div>
   </div></div>
@@ -705,13 +708,13 @@ body.scene-title #ov h1{color:#3a8d9b;text-shadow:2px 2px #183d59}
     <button class="jelly px mint wide" id="codeGo">저장 찾기</button>
     <p class="hint">바꾸면 이 기기의 지금 진행도는 사라져요</p>
   </div></div>
-  <div class="dim" id="shopDim" hidden><div class="panel px" role="dialog" aria-label="교환소">
-    <h2><span class="grow">교환소</span><span class="jbadge px"><i class="mic"></i><b id="shopMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="shopDim" hidden><div class="panel px" role="dialog" aria-label="떠돌이 상인">
+    <h2><span class="grow">떠돌이 상인</span><span class="jbadge px"><i class="mic"></i><b id="shopMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <p class="hint">오늘의 치장 · 매일 바뀌어요</p>
     <div id="shopList" class="mlist"></div>
     <button class="jelly px butter wide" id="shopRef"><i class="mic"></i>마나석 5 · 지금 새로고침</button>
   </div></div>
-  <div class="dim diffscr" id="diffDim" hidden><div class="diffwrap" role="dialog" aria-label="원소 관문 난이도 선택">
+  <div class="dim diffscr" id="diffDim" hidden><div class="diffwrap" role="dialog" aria-label="워프 게이트 난이도 선택">
     <h2>출발 준비</h2>
     <p class="sub" id="modesSub">모드</p>
     <div class="modes" id="modes"></div>

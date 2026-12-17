@@ -96,7 +96,7 @@ export function buildAtlas() {
   out.phoneH = { w: out.phoneV.h, h: out.phoneV.w, px: Array.from({ length: out.phoneV.w * out.phoneV.h }, (_, k) => { const x = k % out.phoneV.h, y = (k / out.phoneV.h) | 0; return out.phoneV.px[(out.phoneV.h - 1 - x) * out.phoneV.w + y]; }) };   // 가로 폰 = 세로 폰 90° 회전(도트 그대로)
   if((CFG.elements && CFG.elementMobs) || CFG.eliteMobs) {
     const indices=new Map();
-    for(const [name,d] of Object.entries({...((CFG.elements && CFG.elementMobs)?MOB_FRAMES:{}),...(CFG.eliteMobs?ELITE_FRAMES:{}),...REBOOT_FRAMES})) {
+    for(const [name,d] of Object.entries({...((CFG.elements && CFG.elementMobs)?MOB_FRAMES:{}),...(CFG.eliteMobs?ELITE_FRAMES:{}),...(CFG.rebootUi?REBOOT_FRAMES:Object.fromEntries(Object.entries(REBOOT_FRAMES).filter(([name])=>/^(boss_|fx_(fire|water|grass)_|element_|affinity_|sanct_|ab_)/.test(name))))})) {
       const lut=[0,...d.pal.map(color=>{
         if(!indices.has(color)) indices.set(color,PALETTE.length+EXT.push(color)-1);
         return indices.get(color);
@@ -111,7 +111,8 @@ export function buildAtlas() {
   const list = Object.entries(out).sort((a, b) => b[1].h - a[1].h);
   list.forEach(([id, s]) => {
     if (x + s.w + pad > W) { x = pad; y += rowH + pad; rowH = 0; }
-    rects[id] = { x, y, w: s.w, h: s.h }; x += s.w + pad; rowH = Math.max(rowH, s.h);
+    const first=s.px.findIndex(i=>i!==0);
+    rects[id] = { x, y, w: s.w, h: s.h, top:first<0?s.h:Math.floor(first/s.w) }; x += s.w + pad; rowH = Math.max(rowH, s.h);
   });
   const H = y + rowH + pad;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -122,7 +123,7 @@ export function buildAtlas() {
       if (!(i >= 0 && i < rgb.length)) throw new Error(`팔레트 밖 색 ${id}:${i}`);
       if (!i) return;
       const o = ((r.y + ((k / s.w) | 0)) * W + r.x + (k % s.w)) * 4;
-      img.data.set([...rgb[i].slice(0, 3), 255], o);
+      const c=rgb[i]; img.data[o]=c[0]; img.data[o+1]=c[1]; img.data[o+2]=c[2]; img.data[o+3]=255;
     });
   });
   ctx.putImageData(img, 0, 0);

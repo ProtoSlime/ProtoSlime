@@ -92,10 +92,3 @@ for group in ['ui','skills']:
  for f in sorted((batch/group).glob('*.png')):
   if f.stem not in ('atlas','preview'):add_native('ab_'+f.stem,f)
 Path('js/rebootArt.js').write_text('export const REBOOT_FRAMES='+json.dumps(out,separators=(',',':'))+';\n')
-# New standalone PWA mark
-im=Image.new('RGBA',(64,64),'#293b59');d=ImageDraw.Draw(im)
-d.rounded_rectangle((5,5,58,58),radius=9,fill='#e4f2ed')
-d.polygon([(11,43),(11,32),(18,20),(31,15),(44,20),(53,33),(53,43),(47,48),(17,48)],fill=edge)
-d.polygon([(14,42),(14,33),(21,23),(31,19),(43,23),(50,34),(50,42),(45,45),(19,45)],fill=blue)
-for x,c in [(21,rose),(31,blue),(41,'#a5d88e')]:d.rectangle((x-3,32,x+3,38),fill=c);d.rectangle((x-2,33,x-1,34),fill=ivory)
-for name,size in [('favicon-32',32),('apple-touch-icon',180),('icon-192',192),('icon-512',512)]:im.resize((size,size),Image.Resampling.NEAREST).save(name+'.png')

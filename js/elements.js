@@ -17,7 +17,7 @@ export function enterField(s,rand) {
   a.field=a.route[s.stage%a.route.length];
   a.stage=s.stage;
   for(const e of s.en) if(!e.dead && !boss(e)) {delete e.imbued; tuneEnemy(s,e,rand);}
-  a.zones=[]; a.fx=[]; a.orbs=[]; a.icd={}; a.lastReaction=null;
+  a.zones=[]; a.fx=[]; a.orbs=[]; a.icd={}; a.labelAt={}; a.lastReaction=null;
   s.shots=s.shots.filter(b=>!b.cast);
   s.p.castDash=null;
 }
@@ -33,7 +33,7 @@ export function init(s,rand,restore=false) {
     return;
   }
   s.el={id:"fire",charge:0,hitAt:0,icd:{},zones:[],fx:[],previous:[...s.slots],open:s.slotOpen,...s.el};
-  s.el.icd??={}; s.el.zones??=[]; s.el.fx??=[]; s.el.orbs??=[];
+  s.el.icd??={}; s.el.labelAt??={}; s.el.zones??=[]; s.el.fx??=[]; s.el.orbs??=[];
   if (!ELEMENTS[s.el.id]) s.el.id="fire";
   if (s.el.stage!==s.stage || !field(s) || !s.el.route) enterField(s,rand);
   s.slots=["dash","shot","ult"]; s.slotOpen=3; s.feat.goo=true;
@@ -111,6 +111,7 @@ function trigger(s,c,R,e,damage,knock) {
   if(R.trigger!=="hit" || (a.icd[c.element]||0)>s.t) return;
   a.icd[c.element]=s.t+R.icd;
   a.lastReaction=R.name;
+  s.ev.push({type:"reactionText",name:R.name,element:c.element,id:e.id,x:e.x,y:e.y});
   if(R.shield) s.p.shieldT=Math.max(s.p.shieldT,R.shield);
   if(R.heal && s.p.hp<s.p.max) {
     s.p.hp=Math.min(s.p.hp+R.heal,s.p.max);
@@ -118,6 +119,7 @@ function trigger(s,c,R,e,damage,knock) {
   }
   if(R.zone) zone(s,c,e,R.r,R.time,R.zone*REBOOT.reactionScale);
   if(R.chain) {
+    if(valid(e)){effect(s,c,e,0,"pulse");elementalDamage(s,c,e,R.dmg*REBOOT.reactionScale,damage,0,0,"reaction",true);}
     const used=new Set([e]); let prev=e;
     for(let i=0;i<R.chain;i++) {
       let next=null,d=R.r;
@@ -163,7 +165,13 @@ export function impact(s,c,e,damage,knock,mul=1,kx=0,ky=0,center=e) {
     const d=distance(o,s.p)||1,push=K.push||0;
     elementalDamage(s,c,o,c.damage*Math.min(mul,1.65),damage,kx+(o.x-s.p.x)/d*push,ky+(o.y-s.p.y)/d*push,c.id,true);
   }
-  if(c.field===s.el.field && s.mode==="play") trigger(s,c,R,e,damage,knock);
+  if(c.field===s.el.field && s.mode==="play"){
+    if(R.trigger==="passive"&&R.name&&(s.el.labelAt[c.element]||0)<=s.t){
+      s.el.labelAt[c.element]=s.t+2;
+      s.ev.push({type:"reactionText",name:R.name,element:c.element,id:e.id,x:e.x,y:e.y});
+    }
+    trigger(s,c,R,e,damage,knock);
+  }
 }
 export function tick(s,inp,dt,target,damage,knock) {
   const a=s.el,p=s.p;

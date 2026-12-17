@@ -2,6 +2,7 @@
 // 전투·드롭·카드 로직과 분리. core.step에서 forageStep 한 번만 부름. 수치는 data.js FORAGE.
 // 보상은 기존 자원으로만 지급: 젤리(판 끝 정산) · 강화석 · 하트 · 임시 버프/유물(s.boon으로 합산 → core가 곱함)
 // Unity: ForageSystem(MonoBehaviour) + ScriptableObject(FORAGE) 로 옮기기 쉬운 구조
+import {grantStones} from "./resources.js";
 import { FORAGE, CFG } from "./data.js";
 
 const T = () => CFG.tile;
@@ -26,7 +27,7 @@ function sumBoon(s) {
 function give(s, kind, amt, x, y, src) {                 // 보상 지급(기존 자원) + 화면 표시 이벤트
   const F = s.forage, p = s.p;
   if (kind === "jelly") { F.jelly += amt; s.ev.push({ type: "forageGet", res: "jelly", n: amt, x, y, src }); }
-  else if (kind === "stones") { s.stones += amt; s.ev.push({ type: "forageGet", res: "stones", n: amt, x, y, src }); }
+  else if (kind === "stones") { grantStones(s,amt); s.ev.push({ type: "forageGet", res: "stones", n: amt, x, y, src }); }
   else if (kind === "heal") {
     const before = p.hp; p.hp = Math.min(p.max, p.hp + amt); const got = p.hp - before;
     if (got > 0) s.ev.push({ type: "heal", hp: p.hp, x, y, item: false });

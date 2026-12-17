@@ -1,5 +1,6 @@
 import {bossStep} from "./bosses.js";
-import {REBOOT,SANCTUARY,BOSS_DEFS} from "./data.js";
+import {grantStones,pullPickup} from "./resources.js";
+import {REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES as TW,PICKUP_TUNING as PICK} from "./data.js";
 import {eliteAttack,eliteStep} from "./elite.js";
 // 순수 게임 로직: DOM·렌더 의존 없음. 같은 seed + 같은 입력 → 같은 결과 (Unity C# 1:1 포팅 대상).
 // 오픈월드(무한 맵) · 적 고정 HP · 기술 칸 3칸(버튼 3개, 처음엔 돌진) · 강화석으로 강화 · 처치 자리에 적 색 웅덩이
@@ -95,12 +96,17 @@ export function createGame(seed = 1, opt = {}) {
   if (s.gm === "rush") s.stones += MODES.rush.stones;                 // 보스 러시: 시작 강화석(카드 몇 장)
   s.ev.length = 0;
   if (opt.elements !== false) El.init(s,rand);
+  if(s.el&&CFG.manualUpgrades)s.cardProgress=s.stones;
   forageInit(s, seed);                                                // 필드 파밍(상자·식물) — 전용 난수
   return s;
 }
 
 // ---------- 기술 관리 (UI 팝업에서 호출) ----------
-export function restoreElements(s) { El.init(s,rand,true); }
+export function restoreElements(s) {
+  El.init(s,rand,true);
+  if(s.el&&CFG.manualUpgrades)s.cardProgress=Math.max(0,Number.isFinite(s.cardProgress)?s.cardProgress:s.stones||0);
+  if(!CFG.goldenSlime)s.en=s.en.filter(e=>e.kind!=="gslime");
+}
 export const has = (s, id) => s.slots.includes(id);
 export const canUse = (s, id) => !s.unlocked || s.unlocked.includes(id) || !!(s.owned && s.owned.includes(id));   // 한 번 영구 해금한 기술은 판 중에도 강화 창에서 교체 가능
 export function equip(s, slot, id) {
@@ -287,7 +293,7 @@ function pickColor(s, x, y) {
 function kill(s, e, eaten, src = "") {
   if (e.dead) return;
   if (ENEMIES[e.kind].tier === "boss") bossDown(s, e);
-  if (s.el) El.charge(s,UC.kill);
+  if (s.el) El.charge(s,CFG.tacticalWaves?TW.killCharge:UC.kill);
   const K = ENEMIES[e.kind];
   e.dead = true; s.stats.kills++;
   if (e.evo > 0 && !e.evolved) for (let i = 0; i < CFG.evo.bonus; i++) { const a = rand(s) * Math.PI * 2; s.drops.push({ x: e.x, y: e.y, vx: Math.cos(a) * 50, vy: Math.sin(a) * 50, v: 1 }); }   // 진화 전에 막음 = 보너스 강화석
@@ -309,7 +315,9 @@ function kill(s, e, eaten, src = "") {
     const EH = s.spc && s.spc.eatHeal; if (EH && (s.eatN = (s.eatN || 0) + 1) % EH === 0 && s.p.hp < s.p.max) { s.p.hp++; s.ev.push({ type: "heal", hp: s.p.hp }); } }   // 먹보: 삼키면 회복
   else s.splats.push({ x: e.x, y: e.y, kind: e.kind, col: e.col, t: s.t, seed: e.id, n: e.loot ? 1 + e.loot : e.eliteSpawn ? 2 : 0 });   // 쓰러진 자리: 적 색 웅덩이(흡수 대상, 도둑은 훔친 만큼 큼)
   if (s.splats.length > 160) s.splats.shift();
-  if (e.kind==="chest" || e.eliteSpawn || rand(s) < K.stone * (s.t < CFG.earlyStone.t ? CFG.earlyStone.mul : 1)) for (let i = 0, n = e.eliteSpawn ? ENEMIES.beetle.stoneN : K.stoneN || 1; i < n; i++) {
+  const tacticalLoot=s.el&&CFG.tacticalWaves&&K.tier==="normal"&&e.kind!=="chest"&&!e.eliteSpawn&&!e.evolved&&!e.minion;
+  const nStones=tacticalLoot?TW.stoneBase+(rand(s)<TW.stoneBonusChance?1:0):e.kind==="chest"||e.eliteSpawn||rand(s)<K.stone*(s.t<CFG.earlyStone.t?CFG.earlyStone.mul:1)?(e.eliteSpawn?ENEMIES.beetle.stoneN:K.stoneN||1):0;
+  for(let i=0;i<nStones;i++){
     const a = rand(s) * Math.PI * 2;
     s.drops.push({ x: e.x, y: e.y, vx: Math.cos(a) * 50, vy: Math.sin(a) * 50, v: 1 });
   }
@@ -350,7 +358,7 @@ function killMini(s, m) {                                            // 분열�
 
 // 동시 공격 제한: 예고·돌진 중인 일반 적이 maxAtk 이상이면 다음 공격을 잠깐 미룸(여러 마리가 한꺼번에 덮쳐 어지럽던 문제)
 function atkFree(s, e) {
-  if (ENEMIES[e.kind].tier === "boss" || s.atkN < (STAGES[s.stage].maxAtk ?? SPN.maxAtk)) { s.atkN++; return true; }
+  if (ENEMIES[e.kind].tier === "boss" || s.atkN < (s.el&&CFG.tacticalWaves?TW.maxAttack[s.stage]:(STAGES[s.stage].maxAtk ?? SPN.maxAtk))) { s.atkN++; return true; }
   e.cd = 0.25 + rand(s) * 0.35; return false;
 }
 // ---------- 점액 나무 끝 노드: 점액 발자국(돌진한 자리에 장판) ----------
@@ -504,7 +512,7 @@ function bossDown(s, e) {
   const MD = MODES[s.gm] || {}, last = s.stage >= STAGES.length - 1;
   if (last && s.gm !== "endless") { s.mode = "clear"; s.ev.push({ type: "gameClear", name: K.name }); return; }
   p.hp = Math.min(p.max, p.hp + (MD.heal ?? ST.clearHeal)); s.ev.push({ type: "heal", hp: p.hp });
-  if (MD.bossStones) s.stones += MD.bossStones;
+  if (MD.bossStones) grantStones(s,MD.bossStones);
   if (last) { s.loop++; s.stage = MD.loopTo; } else s.stage++;      // (0.9) 무한: 마지막 보스 뒤 loopTo 단계로 돌아가 한 바퀴 더(바퀴마다 적 체력↑)
   s.stageT = 0; El.enterField(s,rand);
   s.ev.push({ type: "stageClear", name: K.name, next: El.field(s)?.name || STAGES[s.stage].name, stage: s.stage, loop: last ? s.loop : 0 });
@@ -524,7 +532,7 @@ export function forkChoose(s, kind) {
   if (kind === "event") {
     const V = FORK.event, good = rand(s) < Math.min(V.goodMax, V.good * forkMul(s)), L = V.outcomes[good ? "good" : "bad"], o = L[Math.floor(rand(s) * L.length)], p = s.p;
     if (o.id === "full") { p.hp = p.max; s.ev.push({ type: "heal", hp: p.hp }); }
-    else if (o.id === "stones") s.stones += o.n;
+    else if (o.id === "stones") grantStones(s,o.n);
     else if (s.el && o.id==="goo") { El.charge(s, UC.shop); return {kind,good,text:"원소폭발 충전",id:o.id}; }
     else if (o.id === "goo") { for (const c of ["red", "blue", "yellow"]) s.goo[c] = Math.min(GOO.max, s.goo[c] + o.n); }
     else if (o.id === "card") s.bossOffer = "free";
@@ -603,7 +611,7 @@ function pickSpawn(s) {                                             // 현재 �
 function spawnEnemy(s, kind, x, y, eliteSpawn=false) {
   const K = ENEMIES[kind];
   const base = eliteSpawn ? ENEMIES.beetle : K;
-  const cu = s.curse || CURSE0, hp = Math.round((s.el && K.tier==="boss" ? REBOOT.bossHp[s.stage] : base.hp*(s.el&&K.tier==="normal"&&!eliteSpawn?REBOOT.normalHp:1)) * DIFFS[s.diff].hp * (K.tier === "boss" ? 1 + cu.bossHp : (1 + (s.t / SPN.hpRamp) ** 2) * (1 + cu.enHp)) * loopMul(s, K.tier === "boss"));   // 저주: 적·보스 체력   // 시간이 갈수록 단단해짐(초반은 완만) · 보스는 고정
+  const cu = s.curse || CURSE0, hp = Math.round((s.el && K.tier==="boss" ? REBOOT.bossHp[s.stage] : base.hp*(s.el&&K.tier==="normal"&&!eliteSpawn&&kind!=="chest"?(CFG.tacticalWaves?TW.normalHp:REBOOT.normalHp):s.el&&CFG.tacticalWaves&&eliteSpawn?TW.eliteHp:1)) * DIFFS[s.diff].hp * (K.tier === "boss" ? 1 + cu.bossHp : (1 + (s.t / SPN.hpRamp) ** 2) * (1 + cu.enHp)) * loopMul(s, K.tier === "boss"));   // 저주: 적·보스 체력   // 시간이 갈수록 단단해짐(초반은 완만) · 보스는 고정
   s.en.push({ id: s.nid++, kind, x, y, hp, max: hp, st: "walk", tm: 0, cd: rand(s), dx: 0, dy: 0, kb: null, burnT: 0, burnAcc: 0,
               eliteSpawn, col: eliteSpawn || K.tier === "elite" || (K.tier === "boss" && !K.colored) ? "wild" : pickColor(s, x, y), slowT: 0, slowK: 1, acidT: 0, atkCd: 0, tcd: 0, chain: 0, hurtT: 0, anim: rand(s) * 10,
               lunge: s.t > SPN.lungeAfter || kind !== "bug", size: 1, dead: false });
@@ -1242,9 +1250,14 @@ export function step(s, inp, dt) {
   // 강화석
   for (const g of s.drops) {
     const d = dist(g, p);
+    if(CFG.fastPickup&&(g.pull||d<CFG.stoneMagnet*(1+s.cm.magnet))){
+      g.pull=true;
+      if(pullPickup(g,p,dt,PICK.stoneSpeed,7)){g.got=true;grantStones(s,g.v);s.stats.stones+=g.v;s.ev.push({type:"stone",n:s.stones});}
+      continue;
+    }
     if (d < CFG.stoneMagnet * (1 + s.cm.magnet)) { g.vx += (p.x - g.x) / (d || 1) * 600 * dt; g.vy += (p.y - g.y) / (d || 1) * 600 * dt; }
     g.vx *= 1 - 4 * dt; g.vy *= 1 - 4 * dt; g.x += g.vx * dt; g.y += g.vy * dt;
-    if (d < 7) { g.got = true; s.stones += g.v; s.stats.stones += g.v; s.ev.push({ type: "stone", n: s.stones }); }
+    if (d < 7) { g.got = true; grantStones(s,g.v); s.stats.stones += g.v; s.ev.push({ type: "stone", n: s.stones }); }
   }
   s.drops = s.drops.filter(g => !g.got);
   // 회복 하트: 맵 구역마다 배치(처음 가까워질 때 생성) + 적 드랍. 체력이 가득이면 그대로 남음
@@ -1262,6 +1275,11 @@ export function step(s, inp, dt) {
   for (const o of s.ores) { o.cd -= dt; if (p.dashT > 0 && !o.dead && Math.hypot(o.x - p.x, o.y - 3 - p.y) < P.r * p.size + MANA.r && !p.hitIds.includes("o" + o.id)) { p.hitIds.push("o" + o.id); oreStrike(s, o, p.x, p.y); } }
   s.ores = s.ores.filter(o => !o.dead && Math.abs(o.x - p.x) + Math.abs(o.y - p.y) < 1400);
   for (const m of s.mana) {
+    if(CFG.fastPickup&&(m.pull||(m.t>=PICK.manaDelay&&dist(m,p)<MANA.pick*(s.manaMagnet?2.4:1.4)))){
+      m.pull=true;m.z=Math.max(0,m.z-PICK.manaDropSpeed*dt);
+      if(pullPickup(m,p,dt,PICK.manaSpeed,7)&&m.z<=2)m.got=true;
+      continue;
+    }
     m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= 1 - 3 * dt; m.vy *= 1 - 3 * dt;
     if (m.z > 0 || m.vz > 0) { m.vz -= 300 * dt; m.z += m.vz * dt; if (m.z <= 0) { m.z = 0; m.vz = Math.abs(m.vz) > 40 ? -m.vz * 0.4 : 0; if (m.vz) s.ev.push({ type: "manaBounce", x: m.x, y: m.y }); } }
     const d = dist(m, p);
@@ -1301,31 +1319,34 @@ export function step(s, inp, dt) {
   // 웨이브 단계: dur가 지나면 보스 등장(일반 스폰은 줄어듦)
   if (s.mode !== "play") return;                                    // 클리어·사망 직후엔 다음 보스를 부르지 않음
   s.stageT += dt;
-  { const SE = STAGE_EVENTS[s.stage]; if (SE && s.gm !== "rush" && !(s.evDone || (s.evDone = {}))[s.stage] && !s.boss && s.stageT >= stageDur(s) * SE.at) {   // (0.912) 1·2단계 작은 사건
+  { const SE = STAGE_EVENTS[s.stage]; if (SE && (CFG.goldenSlime||SE.kind!=="gslime") && s.gm !== "rush" && !(s.evDone || (s.evDone = {}))[s.stage] && !s.boss && s.stageT >= stageDur(s) * SE.at) {   // (0.912) 1·2단계 작은 사건
     s.evDone[s.stage] = 1; const P = ringPos(s); spawnEnemy(s, SE.kind, s.p.x + (P.x - s.p.x) * 0.55, s.p.y + (P.y - s.p.y) * 0.55); s.ev.push({ type: "stageEvent", title: SE.msg[0], sub: SE.msg[1] }); } }
   if (!s.boss && s.stageT >= stageDur(s)) spawnBoss(s);
   // 스폰: 무리 구성 + 시간에 따라 빨라짐
   if (!s.boss && (s.spawnT -= dt) <= 0) {                          // 보스전엔 일반 스폰 없음(보스가 부르는 정예만)
     const STG = STAGES[s.stage];                                     // 단계별 스폰 배수(초반 단계는 느리고 적게)
-    s.spawnT = Math.max(SPN.minEvery, SPN.every - s.t * SPN.ramp) * DIFFS[s.diff].spawn * (s.boss ? SPN.bossSpawnMul : 1) * (STG.spawnMul || 1) / (1 + (s.curse ? s.curse.spawn : 0));   // 저주: 끝없는 무리
-    if (s.en.length < (SPN.cap + SPN.capPerMin * Math.floor(s.t / 60)) * (STG.capMul || 1)) {
+    const tactical=!!(s.el&&CFG.tacticalWaves);
+    s.spawnT = (tactical?TW.interval[s.stage]:Math.max(SPN.minEvery, SPN.every - s.t * SPN.ramp)) * DIFFS[s.diff].spawn * (s.boss ? SPN.bossSpawnMul : 1) * (STG.spawnMul || 1) / (1 + (s.curse ? s.curse.spawn : 0));   // 저주: 끝없는 무리
+    const cap=tactical?TW.cap[s.stage]:Math.ceil((SPN.cap+SPN.capPerMin*Math.floor(s.t/60))*(STG.capMul||1));
+    const room=cap-s.en.length;
+    if(room>0){
       const c = ringPos(s), T = pickSpawn(s);
       if (T.pack) {                                                     // 무리: 플레이어를 향한 방향에 수직인 대열
-        const n = T.pack[0] + Math.floor(rand(s) * (T.pack[1] - T.pack[0] + 1)), d = dist(c, p) || 1, ux = -(p.y - c.y) / d, uy = (p.x - c.x) / d, pack = s.nid;
+        const n = tactical?Math.min(room,TW.groupMax):T.pack[0]+Math.floor(rand(s)*(T.pack[1]-T.pack[0]+1)), d = dist(c, p) || 1, ux = -(p.y - c.y) / d, uy = (p.x - c.x) / d, pack = s.nid;
         for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 9; spawnEnemy(s, T.kind, c.x + ux * o, c.y + uy * o); s.en[s.en.length - 1].pack = pack; }
       } else {
-        const n = T.kind === "bug" && rand(s) < SPN.groupChance ? SPN.group[0] + Math.floor(rand(s) * (SPN.group[1] - SPN.group[0] + 1)) : 1;
+        const n = tactical?Math.min(room,rand(s)<TW.groupChance?TW.groupMax:1):T.kind==="bug"&&rand(s)<SPN.groupChance?SPN.group[0]+Math.floor(rand(s)*(SPN.group[1]-SPN.group[0]+1)):1;
         for (let i = 0; i < n; i++) spawnEnemy(s, T.kind, c.x + (rand(s) - 0.5) * 20, c.y + (rand(s) - 0.5) * 20);
       }
     }
   }
-  if (!s.boss && (s.eliteT -= dt) <= 0) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnElite(s,c.x,c.y); s.ev.push({ type: "elite" }); }
+  if (!s.boss && (s.eliteT -= dt) <= 0 && (!s.el||!CFG.tacticalWaves||s.en.length<TW.cap[s.stage])) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnElite(s,c.x,c.y); s.ev.push({ type: "elite" }); }
   if (s.booms.length) { const B = s.booms.splice(0, 8); for (const b of B) { aoe(s, b.x, b.y, b.r || 16, b.dmg || 6, 0, 0, b.src || "burnboom"); if (!b.src) s.ev.push({ type: "boom", x: b.x, y: b.y, fire: true }); } s.booms.length = 0; }
   if (s.later.length) laterStep(s);
   if (!s.offer && s.bossOffer) { const free = s.bossOffer === "free"; s.bossOffer = false; s.offer = rollOffer(s, !free); s.offer.boss = true; s.ev.push({ type: "offer", n: s.offer.length, boss: true }); }
   forageStep(s, inp, dt);                                           // 상자·식물(강화석 보상이 이번 틱 카드 판정에 들어가게 여기서)
-  if (!s.offer && s.stones >= cardCost(s)) {      // 강화석이 모이면 카드 3장 제시(고를 때까지 다음 제시 없음)
-    s.stones -= cardCost(s); s.picks++; s.offer = rollOffer(s); s.ev.push({ type: "offer", n: s.offer.length });
+  if (!s.offer && (s.el&&CFG.manualUpgrades?(s.cardProgress??s.stones):s.stones) >= cardCost(s)) {      // 강화석이 모이면 카드 3장 제시(고를 때까지 다음 제시 없음)
+    if(s.el&&CFG.manualUpgrades)s.cardProgress=(s.cardProgress??s.stones)-cardCost(s);else s.stones-=cardCost(s); s.picks++; s.offer = rollOffer(s); s.ev.push({ type: "offer", n: s.offer.length });
   }
 }
 
@@ -1384,6 +1405,18 @@ function rollOffer(s, boss = false) {
   if (!pick.length) pick.push({ id: "tiny", kind: "passive", rarity: "common", icon: "icoAtk", name: "점액 덩어리", desc: "모든 피해 +4%", fx: { atk: 0.04 } });
   return pick;
 }
+export const elementUpgradeCost=(s,id)=>SKILL_BRANCHES[id]&&s.lv[id]<SKILL_BRANCHES[id].max?SKILL_COST[s.lv[id]]:null;
+export function manualElementUpgrade(s,skill,branch=null) {
+  if(!s.el||(!CFG.manualUpgrades&&!s.freeStones)||s.offer)return false;
+  const cost=elementUpgradeCost(s,skill);
+  if(cost==null||(!s.freeStones&&s.stones<cost))return false;
+  const card=El.cards(s).find(c=>c.skill===skill&&c.branch===branch);
+  if(!card)return false;
+  if(!s.freeStones)s.stones-=cost;
+  s.offer=[card];
+  return pickCard(s,0);
+}
+export const devElementUpgrade=(s,skill,branch=null)=>s.freeStones&&manualElementUpgrade(s,skill,branch);
 export function pickCard(s, i) {
   const c = s.offer && s.offer[i]; if (!c) return false;
   if(s.el && c.kind==="skill" && (s.lv[c.skill]>=SKILL_BRANCHES[c.skill].max || (c.branch && s.branch[c.skill]) || (!c.branch && !s.branch[c.skill]))) return false;
@@ -1410,7 +1443,7 @@ function spitLand(s, b) {                                          // 뱉은 적
 
 
 // ---------- 로비: 무한 확장 없는 작은 네모 숲. 이동 + 오브젝트 충돌 + 근처 오브젝트 감지 ----------
-export const lobbyLayout = portrait => { const B = SANCTUARY; return portrait ? B.port : B; };   // 세로 화면이면 좁고 긴 방 · (0.7) lobbyV로 새/옛 로비 전환
+export const lobbyLayout = portrait => { const B = CFG.legacyLobby ? (CFG.lobbyV===2 ? LOBBY_V2 : LOBBY) : SANCTUARY; return portrait ? B.port : B; };   // 세로 화면이면 좁고 긴 방 · (0.7) lobbyV로 새/옛 로비 전환
 export const lobbyRoom = (portrait, hide = []) => { const B = lobbyLayout(portrait); return hide.length ? { ...B, base: B, objs: B.objs.filter(o => !hide.includes(o.id)) } : B; };   // 아직 안 열린 오브젝트는 숨김
 export function createLobby(opt = {}) {
   const L = lobbyRoom(opt.portrait, opt.hide);
