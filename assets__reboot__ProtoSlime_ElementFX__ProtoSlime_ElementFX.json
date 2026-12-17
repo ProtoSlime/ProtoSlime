@@ -1,0 +1,1750 @@
+{
+  "frames": {
+    "icon_fire": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      }
+    },
+    "icon_water": {
+      "frame": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      }
+    },
+    "icon_grass": {
+      "frame": {
+        "x": 64,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      },
+      "rotated": false,
+      "trimmed": false,
+      "sourceSize": {
+        "w": 32,
+        "h": 32
+      }
+    },
+    "fire_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 32,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "fire_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 32,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "fire_hit_2": {
+      "frame": {
+        "x": 128,
+        "y": 32,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "fire_hit_3": {
+      "frame": {
+        "x": 192,
+        "y": 32,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "water_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 96,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "water_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 96,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "water_hit_2": {
+      "frame": {
+        "x": 128,
+        "y": 96,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "water_hit_3": {
+      "frame": {
+        "x": 192,
+        "y": 96,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "grass_hit_0": {
+      "frame": {
+        "x": 0,
+        "y": 160,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "grass_hit_1": {
+      "frame": {
+        "x": 64,
+        "y": 160,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "grass_hit_2": {
+      "frame": {
+        "x": 128,
+        "y": 160,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "grass_hit_3": {
+      "frame": {
+        "x": 192,
+        "y": 160,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "fire_projectile_0": {
+      "frame": {
+        "x": 0,
+        "y": 224,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "fire_projectile_1": {
+      "frame": {
+        "x": 64,
+        "y": 224,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "fire_projectile_2": {
+      "frame": {
+        "x": 128,
+        "y": 224,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "fire_projectile_3": {
+      "frame": {
+        "x": 192,
+        "y": 224,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "water_projectile_0": {
+      "frame": {
+        "x": 0,
+        "y": 288,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "water_projectile_1": {
+      "frame": {
+        "x": 64,
+        "y": 288,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "water_projectile_2": {
+      "frame": {
+        "x": 128,
+        "y": 288,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "water_projectile_3": {
+      "frame": {
+        "x": 192,
+        "y": 288,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "grass_projectile_0": {
+      "frame": {
+        "x": 0,
+        "y": 352,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "grass_projectile_1": {
+      "frame": {
+        "x": 64,
+        "y": 352,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "grass_projectile_2": {
+      "frame": {
+        "x": 128,
+        "y": 352,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "grass_projectile_3": {
+      "frame": {
+        "x": 192,
+        "y": 352,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "fire_dash_0": {
+      "frame": {
+        "x": 0,
+        "y": 416,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "fire_dash_1": {
+      "frame": {
+        "x": 128,
+        "y": 416,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "fire_dash_2": {
+      "frame": {
+        "x": 256,
+        "y": 416,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "fire_dash_3": {
+      "frame": {
+        "x": 384,
+        "y": 416,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "water_dash_0": {
+      "frame": {
+        "x": 0,
+        "y": 480,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "water_dash_1": {
+      "frame": {
+        "x": 128,
+        "y": 480,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "water_dash_2": {
+      "frame": {
+        "x": 256,
+        "y": 480,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "water_dash_3": {
+      "frame": {
+        "x": 384,
+        "y": 480,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "grass_dash_0": {
+      "frame": {
+        "x": 0,
+        "y": 544,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "grass_dash_1": {
+      "frame": {
+        "x": 128,
+        "y": 544,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "grass_dash_2": {
+      "frame": {
+        "x": 256,
+        "y": 544,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "grass_dash_3": {
+      "frame": {
+        "x": 384,
+        "y": 544,
+        "w": 128,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 64
+      }
+    },
+    "fire_ultimate_single_0": {
+      "frame": {
+        "x": 0,
+        "y": 608,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "fire_ultimate_single_1": {
+      "frame": {
+        "x": 128,
+        "y": 608,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "fire_ultimate_single_2": {
+      "frame": {
+        "x": 256,
+        "y": 608,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "fire_ultimate_single_3": {
+      "frame": {
+        "x": 384,
+        "y": 608,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "water_ultimate_single_0": {
+      "frame": {
+        "x": 0,
+        "y": 736,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "water_ultimate_single_1": {
+      "frame": {
+        "x": 128,
+        "y": 736,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "water_ultimate_single_2": {
+      "frame": {
+        "x": 256,
+        "y": 736,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "water_ultimate_single_3": {
+      "frame": {
+        "x": 384,
+        "y": 736,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "grass_ultimate_single_0": {
+      "frame": {
+        "x": 0,
+        "y": 864,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "grass_ultimate_single_1": {
+      "frame": {
+        "x": 128,
+        "y": 864,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "grass_ultimate_single_2": {
+      "frame": {
+        "x": 256,
+        "y": 864,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "grass_ultimate_single_3": {
+      "frame": {
+        "x": 384,
+        "y": 864,
+        "w": 128,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 128
+      }
+    },
+    "fire_ultimate_area_0": {
+      "frame": {
+        "x": 0,
+        "y": 992,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "fire_ultimate_area_1": {
+      "frame": {
+        "x": 160,
+        "y": 992,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "fire_ultimate_area_2": {
+      "frame": {
+        "x": 320,
+        "y": 992,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "fire_ultimate_area_3": {
+      "frame": {
+        "x": 480,
+        "y": 992,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "water_ultimate_area_0": {
+      "frame": {
+        "x": 0,
+        "y": 1152,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "water_ultimate_area_1": {
+      "frame": {
+        "x": 160,
+        "y": 1152,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "water_ultimate_area_2": {
+      "frame": {
+        "x": 320,
+        "y": 1152,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "water_ultimate_area_3": {
+      "frame": {
+        "x": 480,
+        "y": 1152,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "grass_ultimate_area_0": {
+      "frame": {
+        "x": 0,
+        "y": 1312,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "grass_ultimate_area_1": {
+      "frame": {
+        "x": 160,
+        "y": 1312,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "grass_ultimate_area_2": {
+      "frame": {
+        "x": 320,
+        "y": 1312,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
+    "grass_ultimate_area_3": {
+      "frame": {
+        "x": 480,
+        "y": 1312,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    }
+  },
+  "animations": {
+    "fire_hit": [
+      "fire_hit_0",
+      "fire_hit_1",
+      "fire_hit_2",
+      "fire_hit_3"
+    ],
+    "water_hit": [
+      "water_hit_0",
+      "water_hit_1",
+      "water_hit_2",
+      "water_hit_3"
+    ],
+    "grass_hit": [
+      "grass_hit_0",
+      "grass_hit_1",
+      "grass_hit_2",
+      "grass_hit_3"
+    ],
+    "fire_projectile": [
+      "fire_projectile_0",
+      "fire_projectile_1",
+      "fire_projectile_2",
+      "fire_projectile_3"
+    ],
+    "water_projectile": [
+      "water_projectile_0",
+      "water_projectile_1",
+      "water_projectile_2",
+      "water_projectile_3"
+    ],
+    "grass_projectile": [
+      "grass_projectile_0",
+      "grass_projectile_1",
+      "grass_projectile_2",
+      "grass_projectile_3"
+    ],
+    "fire_dash": [
+      "fire_dash_0",
+      "fire_dash_1",
+      "fire_dash_2",
+      "fire_dash_3"
+    ],
+    "water_dash": [
+      "water_dash_0",
+      "water_dash_1",
+      "water_dash_2",
+      "water_dash_3"
+    ],
+    "grass_dash": [
+      "grass_dash_0",
+      "grass_dash_1",
+      "grass_dash_2",
+      "grass_dash_3"
+    ],
+    "fire_ultimate_single": [
+      "fire_ultimate_single_0",
+      "fire_ultimate_single_1",
+      "fire_ultimate_single_2",
+      "fire_ultimate_single_3"
+    ],
+    "water_ultimate_single": [
+      "water_ultimate_single_0",
+      "water_ultimate_single_1",
+      "water_ultimate_single_2",
+      "water_ultimate_single_3"
+    ],
+    "grass_ultimate_single": [
+      "grass_ultimate_single_0",
+      "grass_ultimate_single_1",
+      "grass_ultimate_single_2",
+      "grass_ultimate_single_3"
+    ],
+    "fire_ultimate_area": [
+      "fire_ultimate_area_0",
+      "fire_ultimate_area_1",
+      "fire_ultimate_area_2",
+      "fire_ultimate_area_3"
+    ],
+    "water_ultimate_area": [
+      "water_ultimate_area_0",
+      "water_ultimate_area_1",
+      "water_ultimate_area_2",
+      "water_ultimate_area_3"
+    ],
+    "grass_ultimate_area": [
+      "grass_ultimate_area_0",
+      "grass_ultimate_area_1",
+      "grass_ultimate_area_2",
+      "grass_ultimate_area_3"
+    ]
+  },
+  "icons": {
+    "fire": {
+      "frame": "icon_fire",
+      "small": "icons/32/fire.png",
+      "card": "icons/128/fire.png"
+    },
+    "water": {
+      "frame": "icon_water",
+      "small": "icons/32/water.png",
+      "card": "icons/128/water.png"
+    },
+    "grass": {
+      "frame": "icon_grass",
+      "small": "icons/32/grass.png",
+      "card": "icons/128/grass.png"
+    }
+  },
+  "effects": {
+    "fire_hit": {
+      "animation": "fire_hit",
+      "frameSize": {
+        "w": 64,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 32,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "durationMs": [
+        45,
+        65,
+        75,
+        85
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1
+      ]
+    },
+    "water_hit": {
+      "animation": "water_hit",
+      "frameSize": {
+        "w": 64,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 32,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "durationMs": [
+        45,
+        65,
+        75,
+        85
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1
+      ]
+    },
+    "grass_hit": {
+      "animation": "grass_hit",
+      "frameSize": {
+        "w": 64,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 32,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "durationMs": [
+        45,
+        65,
+        75,
+        85
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1
+      ]
+    },
+    "fire_projectile": {
+      "animation": "fire_projectile",
+      "frameSize": {
+        "w": 64,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 53,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.828125,
+        "y": 0.5
+      },
+      "durationMs": [
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": true,
+      "facing": "right",
+      "activeFrames": []
+    },
+    "water_projectile": {
+      "animation": "water_projectile",
+      "frameSize": {
+        "w": 64,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 53,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.828125,
+        "y": 0.5
+      },
+      "durationMs": [
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": true,
+      "facing": "right",
+      "activeFrames": []
+    },
+    "grass_projectile": {
+      "animation": "grass_projectile",
+      "frameSize": {
+        "w": 64,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 53,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.828125,
+        "y": 0.5
+      },
+      "durationMs": [
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": true,
+      "facing": "right",
+      "activeFrames": []
+    },
+    "fire_dash": {
+      "animation": "fire_dash",
+      "frameSize": {
+        "w": 128,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 119,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.9296875,
+        "y": 0.5
+      },
+      "durationMs": [
+        55,
+        55,
+        70,
+        100
+      ],
+      "loop": false,
+      "facing": "right",
+      "activeFrames": []
+    },
+    "water_dash": {
+      "animation": "water_dash",
+      "frameSize": {
+        "w": 128,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 119,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.9296875,
+        "y": 0.5
+      },
+      "durationMs": [
+        55,
+        55,
+        70,
+        100
+      ],
+      "loop": false,
+      "facing": "right",
+      "activeFrames": []
+    },
+    "grass_dash": {
+      "animation": "grass_dash",
+      "frameSize": {
+        "w": 128,
+        "h": 64
+      },
+      "pivotPixels": {
+        "x": 119,
+        "y": 32
+      },
+      "pivot": {
+        "x": 0.9296875,
+        "y": 0.5
+      },
+      "durationMs": [
+        55,
+        55,
+        70,
+        100
+      ],
+      "loop": false,
+      "facing": "right",
+      "activeFrames": []
+    },
+    "fire_ultimate_single": {
+      "animation": "fire_ultimate_single",
+      "frameSize": {
+        "w": 128,
+        "h": 128
+      },
+      "pivotPixels": {
+        "x": 64,
+        "y": 116
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.90625
+      },
+      "durationMs": [
+        180,
+        160,
+        170,
+        200
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1,
+        2
+      ]
+    },
+    "water_ultimate_single": {
+      "animation": "water_ultimate_single",
+      "frameSize": {
+        "w": 128,
+        "h": 128
+      },
+      "pivotPixels": {
+        "x": 64,
+        "y": 116
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.90625
+      },
+      "durationMs": [
+        180,
+        160,
+        170,
+        200
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1,
+        2
+      ]
+    },
+    "grass_ultimate_single": {
+      "animation": "grass_ultimate_single",
+      "frameSize": {
+        "w": 128,
+        "h": 128
+      },
+      "pivotPixels": {
+        "x": 64,
+        "y": 116
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.90625
+      },
+      "durationMs": [
+        180,
+        160,
+        170,
+        200
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1,
+        2
+      ]
+    },
+    "fire_ultimate_area": {
+      "animation": "fire_ultimate_area",
+      "frameSize": {
+        "w": 160,
+        "h": 160
+      },
+      "pivotPixels": {
+        "x": 80,
+        "y": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "durationMs": [
+        220,
+        120,
+        190,
+        250
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1,
+        2
+      ]
+    },
+    "water_ultimate_area": {
+      "animation": "water_ultimate_area",
+      "frameSize": {
+        "w": 160,
+        "h": 160
+      },
+      "pivotPixels": {
+        "x": 80,
+        "y": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "durationMs": [
+        220,
+        120,
+        190,
+        250
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1,
+        2
+      ]
+    },
+    "grass_ultimate_area": {
+      "animation": "grass_ultimate_area",
+      "frameSize": {
+        "w": 160,
+        "h": 160
+      },
+      "pivotPixels": {
+        "x": 80,
+        "y": 80
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "durationMs": [
+        220,
+        120,
+        190,
+        250
+      ],
+      "loop": false,
+      "facing": "none",
+      "activeFrames": [
+        1,
+        2
+      ]
+    }
+  },
+  "meta": {
+    "image": "ProtoSlime_ElementFX.png",
+    "size": {
+      "w": 640,
+      "h": 1472
+    },
+    "format": "RGBA8888",
+    "version": 1
+  }
+}
