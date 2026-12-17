@@ -1,7 +1,7 @@
 // JuiceManager: 전투 연출(히트 스톱·timeScale·번쩍임·화면 흔들림·파편·숫자·효과음)을 한 곳에서 처리.
 // 로직(core.js)은 이벤트만 내보내고, 여기서 우선순위(처치 > 돌진 > 일반 타격)로 골라 연출.
 // 수치·토글은 data.js의 JUICE 하나. Unity: JuiceManager(MonoBehaviour) — Time.timeScale·ParticleSystem·AudioSource 호출을 여기로 모음.
-import { JUICE as J, GOO } from "./data.js";
+import { JUICE as J, GOO, CFG } from "./data.js";
 
 const TOGGLES = ["hitstop", "flash", "knockback", "sound", "shake", "debris", "killFx"];
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -13,7 +13,7 @@ export function createJuice(fx) {
 
   const shake = ([a, dur]) => { if (!J.shake.on || !st.userShake) return; if (a >= st.shake.a * (st.shake.t / (st.shake.dur || 1))) st.shake = { a, t: dur, dur }; };
   const stop = sec => { if (!J.hitstop.on) return; st.stop = Math.min(J.hitstop.max, Math.max(st.stop, sec)); };   // 중첩 금지: 더 긴 쪽만, 최대 max
-  const slow = ({ t, k }) => { if (!J.killFx.on) return; st.slowT = Math.max(st.slowT, t); st.slowK = Math.min(k, st.slowT > 0 ? st.slowK : 1); };
+  const slow = ({ t, k }) => { if (!J.killFx.on || !t) return; st.slowT = Math.max(st.slowT, t); st.slowK = Math.min(k, st.slowT > 0 ? st.slowK : 1); };
   const debris = (x, y, col, n) => { if (!J.debris.on) return; const D = J.debris; fx.burst(x, y, n ?? Math.round(rnd(D.n[0], D.n[1])), colOf(col), D.speed, D.life, 120, 20, D.size); };
 
   // 한 프레임 이벤트 묶음 처리
@@ -41,10 +41,10 @@ export function createJuice(fx) {
     if (!top) return;
     // 우선순위 최상위 1건만: 스톱·소리·흔들림·파편 (낮은 단계는 생략)
     if (tier === J.priority.kill) {
-      if ((top.elite || !J.hitstop.noStop[top.src]) && st.clock - st.lastKillStop >= J.hitstop.killGap) { stop(J.hitstop.kill); st.lastKillStop = st.clock; }   // 광역 처치·연속 처치엔 스톱 생략
+      if (!top.boss && (top.elite || !J.hitstop.noStop[top.src]) && st.clock - st.lastKillStop >= J.hitstop.killGap) { stop(J.hitstop.kill); st.lastKillStop = st.clock; }   // 광역 처치·연속 처치엔 스톱 생략
       fx.sound(top.elite ? "killBig" : "kill"); debris(top.x, top.y, top.col);
-      if (J.killFx.on) fx.ring(top.x, top.y, 3, top.elite ? J.killFx.ringBig : J.killFx.ring, 12, top.elite ? 0.45 : 0.25);
-      if (top.boss) { slow(J.killFx.bossDie); shake(J.shake.boss); }
+      if (J.killFx.on && (CFG.killRings || top.boss)) fx.ring(top.x, top.y, 3, top.elite ? J.killFx.ringBig : J.killFx.ring, 12, top.elite ? 0.45 : 0.25);
+      if (top.boss) { slow(J.killFx.bossDie); shake(J.shake.boss); }   // (0.42) 보스 처치: 히트 스톱 없이 짧은 슬로만(0.8초 25% → 0.35초 55%, 멈춘 듯한 렉 느낌 제거)
       else if (top.elite) { slow(J.killFx.slow); shake(J.shake.elite); } else shake(J.shake.kill);
     } else if (tier === J.priority.dash) {
       stop(J.hitstop.dash); fx.sound("hit"); if (top.counter) fx.sound("counter"); shake(J.shake.dash);
@@ -76,7 +76,7 @@ export function createJuice(fx) {
   };
   // 디버그: 키 1~7로 항목 토글, 0 = 전부 켜기
   function toggleKey(k) {
-    if (k === "0") { TOGGLES.forEach(n => (J[n].on = true)); fx.pitch(true); return "연출 전부 켬"; }
+    if (k === "0") { TOGGLES.forEach(n => (J[n].on = n !== "hitstop")); fx.pitch(true); return "연출 전부 켬"; }
     const n = TOGGLES.find(n => J[n].key === k); if (!n) return null;
     J[n].on = !J[n].on; if (n === "sound") fx.pitch(J.sound.on);
     if (!J[n].on) { if (n === "hitstop") st.stop = 0; if (n === "killFx") st.slowT = 0; if (n === "shake") st.shake.t = 0; if (n === "flash") { st.flash.clear(); st.blink = 0; } }
@@ -86,5 +86,5 @@ export function createJuice(fx) {
   const setUserShake = on => { st.userShake = on; if (!on) st.shake.t = 0; };
   return { handle, update, timeStep, view, toggleKey, reset, setUserShake, get frozen() { return st.stop > 0; } };
 }
-const TICK = { pool: 1, aura: 1, burn: 1 };                         // 지속 피해: 번쩍임·스톱 없음, 작은 숫자
+const TICK = { grove: 1, pool: 1, aura: 1, burn: 1 };                         // 지속 피해: 번쩍임·스톱 없음, 작은 숫자
 const BIG = { globLand: 1, bombLand: 0 };

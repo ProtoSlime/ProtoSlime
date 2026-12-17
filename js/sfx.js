@@ -2,7 +2,7 @@
 // 정식 음원 도착 시 같은 키 이름으로 교체. Unity: AudioMixer(BGM/SFX 버스) + AudioClip 테이블
 let ac = null, master = null;
 const bus = { bgm: null, sfx: null, ui: null };
-const LS = "goo.audio";
+const LS = "goo10.audio";
 const conf = { vol: { bgm: 0.5, sfx: 0.8 }, mute: { bgm: false, sfx: false } };
 try { const c = JSON.parse(localStorage.getItem(LS) || "{}"); Object.assign(conf.vol, c.vol); Object.assign(conf.mute, c.mute); } catch {}
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(conf)); } catch {} };
@@ -133,6 +133,15 @@ const SFX = {
   mine: () => { tone({ type: "square", f0: 1400, f1: 700, t: 0.05, v: 0.12 }); tone({ type: "triangle", f0: 2200, f1: 1900, t: 0.12, v: 0.08, at: 0.01 }); noise({ t: 0.05, v: 0.16, f0: 3500, f1: 1200, q: 1.2 }); },   // 곡괭이 '깡'
   mineBreak: () => { noise({ t: 0.18, v: 0.22, f0: 1600, f1: 300, q: 0.7 }); arp([1568, 2093, 2637], 0.04, { type: "triangle", v: 0.1 }); },
   manaPick: () => arp([1319, 1760, 2349], 0.035, { type: "triangle", v: 0.13 }),
+  // 필드 파밍: 유물 상자(돌 뚜껑 덜컹 → 열림 팡파르) · 점액 식물(톡 뽑기)
+  chestTick: (k = 1) => { noise({ t: 0.04, v: 0.12, f0: 900 * k, f1: 400 * k, q: 1.4 }); tone({ type: "square", f0: 220 * k, f1: 180 * k, t: 0.05, v: 0.06 }); },
+  chestCancel: () => tone({ type: "triangle", f0: 420, f1: 200, t: 0.14, v: 0.1 }),
+  chestOpen: () => { noise({ t: 0.12, v: 0.16, f0: 1200, f1: 300, q: 0.8 }); arp([523, 784, 1046, 1568], 0.05, { type: "triangle", v: 0.15 }); },
+  chestLegend: () => { noise({ t: 0.16, v: 0.18, f0: 1400, f1: 300, q: 0.8 }); arp([523, 659, 784, 1046, 1318, 1568, 2093], 0.045, { type: "square", v: 0.09 }); },
+  plantPick: () => { tone({ type: "triangle", f0: 600, f1: 1400, t: 0.07, v: 0.12 }); noise({ t: 0.03, v: 0.06, f0: 3000, f1: 2000, q: 2 }); },
+  plantRare: () => arp([988, 1319, 1760, 2637], 0.04, { type: "triangle", v: 0.13 }),
+  buff: () => arp([392, 523, 659, 784], 0.04, { type: "square", v: 0.08 }),
+  relic: () => arp([659, 831, 988, 1319, 1661, 1976], 0.06, { type: "triangle", v: 0.16 }),
   manaBounce: () => tone({ type: "triangle", f0: 2600, f1: 2400, t: 0.04, v: 0.05 }),
   heal: () => arp([659, 784, 988, 1318], 0.05, { type: "triangle" }),
   block: () => tone({ type: "triangle", f0: 1200, f1: 800, t: 0.08, v: 0.12 }),
@@ -204,6 +213,16 @@ export const SONGS = {
     sec: {
       A: { ch: "Dm Dm Bb C Dm Dm Gm A", mel: "d5 2 d5 2 r 2 d5 2 f5 2 e5 2 d5 2 c5 2 | a4 4 c5 2 d5 2 r 4 a4 4 | bb4 2 d5 2 f5 4 bb5 4 a5 2 f5 2 | g5 2 e5 2 c5 4 e5 4 g5 4 | a5 2 a5 2 r 2 a5 2 c6 2 bb5 2 a5 2 g5 2 | f5 2 e5 2 d5 4 a4 4 d5 4 | g5 4 bb5 2 g5 2 d5 4 bb4 4 | a4 2 c#5 2 e5 2 g5 2 c#6 4 a5 4" },
       B: { ch: "Bb C Am Dm Bb C A A", mel: "f5 2 f5 2 d5 2 f5 2 bb5 4 a5 4 | g5 2 g5 2 e5 2 g5 2 c6 4 bb5 4 | a5 2 g5 2 e5 2 c5 2 e5 4 a5 4 | f5 6 e5 2 d5 8 | d6 4 bb5 4 f5 4 d5 4 | e6 4 c6 4 g5 4 e5 4 | c#6 4 e6 4 a5 4 c#6 4 | a5 8 r 4 a4 2 c#5 2" },
+    }, form: ["A", "B"] },
+  swamp: { name: "늪지 그루브", bpm: 124, swing: 0.08, lead: { wave: "p12", v: 0.1, vib: 5 }, bass: "oct8", drums: "rock", arp: true,   // (0.91) 4단계 끈적 늪 전용
+    sec: {
+      A: { ch: "Gm Gm Eb F Gm Gm Cm D", mel: "g4 4 bb4 2 d5 2 g5 4 f5 2 d5 2 | eb5 4 d5 2 bb4 2 g4 8 | bb4 2 c5 2 eb5 4 g5 4 eb5 4 | f5 4 a5 4 c6 4 a5 4 | g5 2 r 2 g5 2 a5 2 bb5 4 a5 2 g5 2 | f5 4 d5 4 bb4 4 d5 4 | c5 2 eb5 2 g5 4 c6 4 bb5 2 g5 2 | f#5 4 a5 4 d6 8" },
+      B: { ch: "Eb F Dm Gm Eb F D D", mel: "bb5 4 g5 2 bb5 2 eb6 8 | c6 4 a5 2 c6 2 f6 8 | d6 2 c6 2 a5 2 f5 2 d5 4 f5 4 | g5 6 a5 2 bb5 4 d6 4 | eb6 2 d6 2 bb5 2 g5 2 eb5 4 g5 4 | f5 2 g5 2 a5 2 c6 2 f6 4 c6 4 | d6 4 a5 4 f#5 4 a5 4 | d6 8 r 8" },
+    }, form: ["A", "B"] },
+  cave: { name: "산성 동굴", bpm: 136, swing: 0, lead: { wave: "p25", v: 0.1, vib: 6 }, bass: "drive", drums: "rock", arp: true,   // (0.91) 5단계 산성 동굴 전용
+    sec: {
+      A: { ch: "Cm Ab Bb G Cm Ab Fm G", mel: "c5 2 eb5 2 g5 4 c6 2 bb5 2 g5 4 | ab5 4 eb5 4 c5 4 eb5 4 | bb4 2 d5 2 f5 4 bb5 4 f5 4 | g5 4 b5 4 d6 4 b5 4 | c6 2 r 2 c6 2 bb5 2 g5 4 eb5 4 | ab5 2 g5 2 f5 2 eb5 2 c5 8 | f5 4 ab5 4 c6 4 f6 4 | d6 4 b5 4 g5 8" },
+      B: { ch: "Ab Bb Gm Cm Ab Bb G G", mel: "eb6 4 c6 2 eb6 2 ab5 8 | f6 4 d6 2 f6 2 bb5 8 | g5 2 bb5 2 d6 4 bb5 2 g5 2 d5 4 | eb5 2 g5 2 c6 8 g5 4 | ab5 2 c6 2 eb6 4 c6 2 ab5 2 eb5 4 | f5 2 bb5 2 d6 4 f6 4 d6 4 | b5 4 d6 4 g6 8 | g5 2 b5 2 d6 2 f6 2 g6 8" },
     }, form: ["A", "B"] },
 };
 // 곡을 16분음표 칸 배열로 펼침(한 번만): 칸마다 { ch, mel:[음, 길이] | null, bar, fill }

@@ -129,3 +129,6 @@
 
 ## 1.0 reboot
 원본 사용자 제공 Bosses_V2와 ElementFX는 assets/reboot에 보존. tools/reboot_art.py는 원본을 불변으로 읽고 js/rebootArt.js 및 앱 아이콘을 생성한다. 아틀라스 키 boss_{종류}_{동작}_{프레임}, fx_{원소}_{종류}_{프레임}, affinity_{원소}, sanct_{시설}, action_{기술}@{원소}. 모든 변환 스프라이트는 최대 15색(투명 제외), 투명도 0/255. 보스 56×56, 피벗 y=47, 원소 부착 아이콘 12×12, 폭발 영역 96×96. 시설 프로토타입 48×48. 정식 요청 규격은 ASSET_ORDER.md. 이전 베타 에셋은 호환 및 개발 롤백 코드의 참조 때문에 보존.
+
+## 1.01 — 주문 A/B
+`assets/reboot/ProtoSlime_1_Assets`: UI 45개(24×24, 중앙 피벗), 기술 27개(32×32, 중앙 피벗), 환경 내성 2개(16×16). 기존 원소 전환 아이콘 및 몬스터 유지. 원본 PNG/atlas PNG/JSON/preview 유지. 74개 원본과 아틀라스 및 JS 데이터의 불투명 픽셀 일치 검증. 적용 키 ab_ui_*, ab_skill_*, ab_affinity_*. CFG.rebootUi는 임시 아이콘으로 복귀하는 개발 스위치. C/D/E는 아직 미납품.

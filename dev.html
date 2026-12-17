@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>ProtoSlime</title>
+<title>ProtoSlime 1.01</title>
 <meta name="claude:search" content="ProtoSlime(프로토슬라임): 슬라임을 조종하는 픽셀 도트 탑다운 액션 로그라이크 게임. 적을 물리치고 강화 카드를 골라 다섯 단계와 보스 다섯을 깨고, 로비에서 성장과 꾸미기를 한다. 밝은 파스텔 맵. Pixel art slime action roguelike, survivors-like browser game.">
-<script>if (/^ko\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")) document.title = "프로토슬라임";</script>
+<script>if (/^ko\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")) document.title = "프로토슬라임 1.01";</script>
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <script>
 // 오류 기록: 화면에 띄우지 않고 기록만(최근 40개, 저장 goo.errlog) → 설정 > 개발자: 에러 로그에서 확인
-window.__errLog = (() => { try { return JSON.parse(localStorage.getItem("goo.errlog")) || []; } catch { return []; } })();
-window.__logErr = msg => { const L = window.__errLog, d = new Date(); L.push(`${d.toLocaleDateString()} ${d.toLocaleTimeString()} · ${msg}`); if (L.length > 40) L.splice(0, L.length - 40); try { localStorage.setItem("goo.errlog", JSON.stringify(L)); } catch {} };
+window.__errLog = (() => { try { return JSON.parse(localStorage.getItem("goo10.errlog")) || []; } catch { return []; } })();
+window.__logErr = msg => { const L = window.__errLog, d = new Date(); L.push(`${d.toLocaleDateString()} ${d.toLocaleTimeString()} · ${msg}`); if (L.length > 40) L.splice(0, L.length - 40); try { localStorage.setItem("goo10.errlog", JSON.stringify(L)); } catch {} };
 addEventListener("unhandledrejection", e => window.__logErr("Promise: " + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
 addEventListener("error", e => {
   const t = e.target; if (t && t !== window && !(t.tagName === "SCRIPT" && t.src.startsWith(location.origin))) return;   // 외부 글꼴 등은 무시
@@ -275,7 +275,11 @@ div.dim{position:absolute;inset:0;background:#7a64a8b3;display:grid;place-items:
 .panel::-webkit-scrollbar{display:none;width:0;height:0}
 @keyframes pin{from{transform:scale(.5,1.3);opacity:0}}
 .panel h2{margin:0;font-size:20px;font-family:var(--g9);display:flex;align-items:center;gap:8px;font-weight:400}
-.panel h2 .grow{flex:1}
+.panel h2 .grow{flex:1;min-width:0}
+#metaDim .panel h2{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#metaDim .panel h2 .x{grid-column:2;grid-row:1;justify-self:end;width:44px;height:44px;min-width:44px}
+#metaDim .panel h2 .jbadge{grid-column:1/-1;grid-row:2;justify-self:start;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere}
+#metaDim .panel h2 .grow{grid-column:1;grid-row:1;overflow-wrap:anywhere}
 .x{width:44px;height:44px;display:grid;place-items:center}.x img{width:20px;height:20px}
 .row{display:grid;grid-template-columns:64px 1fr 48px;gap:8px;align-items:center}
 .gauge{position:relative;height:36px;border-image-source:var(--fr-lilac);cursor:pointer;touch-action:none}
@@ -350,7 +354,7 @@ div.dim{position:absolute;inset:0;background:#7a64a8b3;display:grid;place-items:
 #ov p{margin:0;color:#fff7ec;font-size:15px;font-family:var(--g14);max-width:34ch;justify-self:center;text-shadow:2px 2px 0 var(--ink);white-space:pre-line;line-height:1.6}
 #ov.win h1{color:#ffd55a}
 /* 웨이브 단계 HUD · 보스 체력바 · 배너 (픽셀 · 고정 px) */
-/* 판 밖 성장: 젤리 표시 · 점액 제단 목록 (픽셀) */
+/* 판 밖 성장: 젤리 표시 · 공명 제단 목록 (픽셀) */
 .jbadge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;font-size:15px;font-family:var(--g14);border:6px solid transparent;border-image:var(--fr-cream) 12 fill / 6px}
 #ndBuy{display:flex;align-items:center;justify-content:center;gap:8px}#ndBuy .jic{margin:0;flex:none}   /* (0.911) 젤리 아이콘과 글자 사이 일정 간격 */
 .jic{width:16px;height:16px;display:inline-block;background:
@@ -455,7 +459,7 @@ body.rot90 #bossbar{top:max(10px,env(safe-area-inset-top));width:max(160px,min(3
 body.rot90 .panel{max-height:calc(100vw - 28px)}body.rotm90 .panel{max-height:calc(100vh - 28px)}
 @media (prefers-reduced-motion:reduce){.pop,#ov h1 span,.panel,.h.break b{animation-duration:.01s}}
 
-/* v12: 슬라임 연못·명예의 전당·업데이트·추천 · 콤보 고정 · 알림 겹침 방지 · 모바일 화면 튐 방지 */
+/* v12: 형상 공방·탐험 기록관·업데이트·추천 · 콤보 고정 · 알림 겹침 방지 · 모바일 화면 튐 방지 */
 #combo{left:0;right:0;transform:none;text-align:center}
 @keyframes hj{0%{transform:scale(.2,1.6)}40%{transform:scale(1.3,.8)}to{transform:none}}
 @media (min-width:720px){body.boss #combo{top:calc(max(10px,env(safe-area-inset-top)) + 48px)}}
@@ -471,7 +475,7 @@ body.scene-game #jtoast{bottom:auto;top:52%}
 .card .rec{position:absolute;left:-4px;top:-8px;font-size:10px;font-family:var(--g9);padding:1px 4px;background:#ffd55a;color:var(--ink);border:2px solid var(--ink)}
 .mlist,.panel,.updl{overscroll-behavior:contain}
 .dim{touch-action:none}.dim .panel,.dim .mlist{touch-action:pan-y}#skins .jelly{touch-action:pan-y}
-.dim .panel .jelly,.dim .mlist .jelly{touch-action:pan-y}   /* 모든 창: 버튼 위에서 끌어도 스크롤(볼륨 게이지만 가로 끌기) */   /* 슬라임 연못: 스킨 칸을 눌러 끌면 스크롤 · 장착은 꾹 누르기 */
+.dim .panel .jelly,.dim .mlist .jelly{touch-action:pan-y}   /* 모든 창: 버튼 위에서 끌어도 스크롤(볼륨 게이지만 가로 끌기) */   /* 형상 공방: 스킨 칸을 눌러 끌면 스크롤 · 장착은 꾹 누르기 */
 #devBtn.hide,#devAllBtn.hide,#devLogBtn.hide,#devOptBtn.hide{display:none}
 /* 타이틀: 흰(크림) 바탕 · 초록 제목 · 언어 버튼 · 시작만 */
 body.scene-title #ov{background:#fff7ec;gap:28px}
@@ -534,6 +538,16 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
  #diffDim .diffs button small{font-size:12px;line-height:1.25}
  #diffDim .diffs button{height:90px;padding:0 8px}
 }
+body.scene-title #ov{background:#d9ebe5}
+body.scene-title #ov h1{color:#3a8d9b;text-shadow:2px 2px #183d59}
+#ruleset,[data-mt="skill"]{display:none!important}
+.panel.px{--line:#344c6b;background:#f0f6ef}
+#ltags span{background:#e0f0ed;color:#344c6b}
+/* Batch A/B: UI sprite labels, retaining all text and original button hitboxes. */
+.ab-icons .asset-btn::before,.ab-icons .cpick::before{content:"";display:inline-block;width:18px;height:18px;vertical-align:middle;margin-right:4px;background:var(--btn-art) center/contain no-repeat;image-rendering:pixelated;pointer-events:none}
+.ab-icons .cpick::before{background-image:var(--confirm-art);width:14px;height:14px;margin-right:3px}
+.ab-icons .rarity-art{display:inline-block;width:14px;height:14px;vertical-align:middle;image-rendering:pixelated;margin-right:2px}
+.ab-icons #chargeText::before{content:"";display:inline-block;width:13px;height:13px;vertical-align:middle;margin-right:3px;background:var(--charge-art) center/contain no-repeat;image-rendering:pixelated}
 </style>
 </head>
 <body class="scene-title">
@@ -602,13 +616,13 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
       <div class="krow">
         <div class="keys"><span class="kc">Space</span></div><span><span data-tri="원소 대시">기술 1 (처음엔 돌진)</span></span>
         <div class="keys"><span class="kc">E</span><span class="kc">엔터</span><span class="kc">좌클릭</span></div><span><span data-tri="원소탄">기술 2</span></span>
-        <div class="keys"><span class="kc">Shift</span></div><span><span data-tri="원소 궁극기">기술 3</span></span>
+        <div class="keys"><span class="kc">Shift</span></div><span><span data-tri="원소폭발">기술 3</span></span>
         <div class="keys"><span class="kc">F</span></div><span>로비 오브젝트 상호작용</span>
         <div class="keys"><span class="kc">R</span></div><span>슬라임 강화 창</span>
         <div class="keys"><span class="kc">Esc</span></div><span>설정 · 창 닫기</span>
       </div>
-      <p class="note" data-tri="세 원소 버튼으로 전환 · 웅덩이를 흡수하면 궁극기가 충전돼요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 게이지를 누르면 설명.</p>
-      <p class="note" data-tri="원소 전환 Z X C · 버튼을 눌러도 바뀌어요">빈 칸의 키를 누르면 강화 창이 열려요. 누르고 있으면 준비될 때마다 사용돼요. 숫자 1~7 = 연출 켜고 끄기(디버그).</p>
+      <p class="note" data-tri="세 원소 버튼으로 전환 · 웅덩이를 흡수하면 원소폭발이 충전돼요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 게이지를 누르면 설명.</p>
+      <p class="note" data-tri="원소 전환 Z X C · 마우스 휠 · 버튼">빈 칸의 키를 누르면 강화 창이 열려요. 누르고 있으면 준비될 때마다 사용돼요. 숫자 1~7 = 연출 켜고 끄기(디버그).</p>
     </div>
     <div class="pane" data-pane="mo" hidden>
       <div class="mock"><span class="mj"></span><span class="mt"><i></i><i></i><i></i></span>
@@ -616,11 +630,11 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
       <div class="krow">
         <span class="kc">드래그</span><span>화면 왼쪽 절반 어디서든 끌면 원형 조이스틱으로 이동</span>
         <span class="kc">위 원</span><span><span data-tri="원소 대시">칸 1 (처음엔 돌진)</span></span>
-        <span class="kc">아래 두 원</span><span><span data-tri="원소탄과 궁극기">칸 2 · 3 (적을 처치하면 열려요)</span></span>
+        <span class="kc">아래 두 원</span><span><span data-tri="원소탄과 원소폭발">칸 2 · 3 (적을 처치하면 열려요)</span></span>
         <span class="kc">상호작용</span><span>로비에서 오브젝트 가까이 가면 나타나요</span>
       </div>
       <p class="note">기술은 화면 안의 가장 가까운 적을 자동으로 노려요.</p>
-      <p class="note" data-tri="세 원소 버튼으로 전환 · 웅덩이를 흡수하면 궁극기가 충전돼요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 왼쪽 위 게이지를 누르면 설명.</p>
+      <p class="note" data-tri="세 원소 버튼으로 전환 · 웅덩이를 흡수하면 원소폭발이 충전돼요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 왼쪽 위 게이지를 누르면 설명.</p>
     </div>
   </div></div>
 
@@ -636,8 +650,8 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
     <p class="hint">한 번 누르면 장착 · 칸으로 끌어다 놓기 · 길게 누르면 설명 · 장착된 칸을 누르면 설명 · 강화는 카드로</p>
   </div></div>
 
-  <div class="dim" id="skinDim" hidden><div class="panel px" role="dialog" aria-label="슬라임 연못">
-    <h2><span class="grow">슬라임 연못</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="skinDim" hidden><div class="panel px" role="dialog" aria-label="형상 공방">
+    <h2><span class="grow">형상 공방</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <div class="skins" id="skins"></div>
     <div class="skins hats" id="hats" hidden></div>
   </div></div>
@@ -646,13 +660,13 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
     <div class="cards" id="forkCards"></div>
     <div class="ffoot" id="forkFoot"></div>
   </div></div>
-  <div class="dim" id="hatchDim" hidden><div class="panel px" role="dialog" aria-label="슬라임 부화장">
-    <h2><span class="grow">슬라임 부화장</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="hatchDim" hidden><div class="panel px" role="dialog" aria-label="슬라임 연구소">
+    <h2><span class="grow">슬라임 연구소</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <p class="hint">다음 판에 태어날 슬라임을 골라요 · 슬라임마다 규칙이 달라요</p>
     <div class="spcs" id="spcList"></div>
   </div></div>
-  <div class="dim" id="hallDim" hidden><div class="panel px" role="dialog" aria-label="명예의 전당">
-    <h2><span class="grow">명예의 전당</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="hallDim" hidden><div class="panel px" role="dialog" aria-label="탐험 기록관">
+    <h2><span class="grow">탐험 기록관</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <div id="hallList" class="mlist"></div>
     <p class="hint" id="hallHint">비밀 하나: 어떤 창의 제목은 여러 번 두드리면 대답해요</p>
   </div></div>
@@ -661,9 +675,9 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
     <ul id="updList" class="updl"></ul>
     <button class="jelly px butter wide" data-close>확인</button>
   </div></div>
-  <div class="dim" id="metaDim" hidden><div class="panel px" role="dialog" aria-label="점액 제단">
-    <h2><span class="grow">점액 제단</span><span class="jbadge px"><i class="jic"></i><b id="mJelly">0</b><i class="mic"></i><b id="mMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
-    <div class="tabs five"><button class="jelly px" data-mt="perk">점액 나무</button><button class="jelly px" data-mt="skill">기술 해금</button><button class="jelly px" data-mt="mana">마나석</button><button class="jelly px" data-mt="curse">저주</button><button class="jelly px" data-mt="ach">도전 과제</button></div>
+  <div class="dim" id="metaDim" hidden><div class="panel px" role="dialog" aria-label="공명 제단">
+    <h2><span class="grow">공명 제단</span><span class="jbadge px"><i class="jic"></i><b id="mJelly">0</b><i class="mic"></i><b id="mMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+    <div class="tabs five"><button class="jelly px" data-mt="perk">점액 나무</button><button class="jelly px" data-mt="skill" hidden>기술 해금</button><button class="jelly px" data-mt="mana">마나석</button><button class="jelly px" data-mt="curse">저주</button><button class="jelly px" data-mt="ach">도전 과제</button></div>
     <div id="metaList" class="mlist"></div>
   </div></div>
   <div class="dim" id="langDim" hidden><div class="panel px" role="dialog" aria-label="Language">
@@ -691,18 +705,18 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
     <button class="jelly px mint wide" id="codeGo">저장 찾기</button>
     <p class="hint">바꾸면 이 기기의 지금 진행도는 사라져요</p>
   </div></div>
-  <div class="dim" id="shopDim" hidden><div class="panel px" role="dialog" aria-label="떠돌이 상인">
-    <h2><span class="grow">떠돌이 상인</span><span class="jbadge px"><i class="mic"></i><b id="shopMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
+  <div class="dim" id="shopDim" hidden><div class="panel px" role="dialog" aria-label="교환소">
+    <h2><span class="grow">교환소</span><span class="jbadge px"><i class="mic"></i><b id="shopMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
     <p class="hint">오늘의 치장 · 매일 바뀌어요</p>
     <div id="shopList" class="mlist"></div>
     <button class="jelly px butter wide" id="shopRef"><i class="mic"></i>마나석 5 · 지금 새로고침</button>
   </div></div>
-  <div class="dim diffscr" id="diffDim" hidden><div class="diffwrap" role="dialog" aria-label="워프 게이트 난이도 선택">
+  <div class="dim diffscr" id="diffDim" hidden><div class="diffwrap" role="dialog" aria-label="원소 관문 난이도 선택">
     <h2>출발 준비</h2>
     <p class="sub" id="modesSub">모드</p>
     <div class="modes" id="modes"></div>
     <div id="ruleset" hidden><button class="px jelly" id="newRules">삼원소</button><button class="px jelly" id="oldRules">클래식</button></div>
-    <p class="sub" id="elIntro" hidden>원소 전환 Z X C · 원소탄 E · 대시 Space · 궁극기 Shift</p>
+    <p class="sub" id="elIntro" hidden>원소 전환 Z X C · 마우스 휠 · 원소탄 E · 대시 Space · 원소폭발 Shift</p>
     <p class="sub spc" id="spcSub" hidden></p>
     <p class="sub" id="startsSub">시작 기술 하나 · 보스를 잡을 때마다 기술이 하나씩 늘어나요</p>
     <div class="starts" id="starts"></div>

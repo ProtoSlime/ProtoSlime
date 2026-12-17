@@ -2,8 +2,10 @@
 // PC: WASD 이동 · Space = 스킬1 · E / 엔터 / 좌클릭 = 스킬2 · Shift = 스킬3 · F = 로비 상호작용
 //   (Esc = 설정, R = 슬라임 강화는 main.js에서 처리)
 // 모바일: 화면 왼쪽 절반 = 원형 조이스틱(96px 고정) · 오른쪽 아래 버튼
+import { ELEMENTS } from "./data.js";
+const elementKeys=Object.fromEntries(Object.entries(ELEMENTS).map(([id,k])=>["Key"+k.key,id]));
 export function createInput(stage, onPress) {
-  const st = { joy: null, jid: null, keys: new Set(), paused: false, skillBtn: [false, false, false], skillTap: [false, false, false], eTap: false };
+  const st = { holdBtn: false, joy: null, jid: null, keys: new Set(), paused: false, skillBtn: [false, false, false], skillTap: [false, false, false], eTap: false };
   const R = 48, SK = [["Space"], ["KeyE", "Enter", "NumpadEnter"], ["ShiftLeft", "ShiftRight"]];
   st.mouse = false; st.onSkillKey = null;
   // 화면 고정 회전(설정): 화면 좌표 → 무대(#stage) 안 좌표. main이 rot(0·90·-90)을 정함
@@ -25,30 +27,37 @@ export function createInput(stage, onPress) {
     j.kx = j.bx + dx; j.ky = j.by + dy;
   });
   const up = e => { if (e.pointerType === "mouse") st.mouse = false; if (e.pointerId === st.jid) { st.jid = null; st.joy = null; } };
-  addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+  addEventListener("pointerup", up); addEventListener("pointercancel", up); stage.addEventListener("lostpointercapture", up);
+  // iOS: 이동 + 스킬 버튼 두 손가락 중 취소가 무대 밖으로 가면 조이스틱이 눌린 채 남던 문제 → 손가락이 없으면 해제
+  const clearJoy = () => { st.jid = null; st.joy = null; };
+  addEventListener("touchend", e => { if (!e.touches.length) clearJoy(); }); addEventListener("touchcancel", e => { if (!e.touches.length) clearJoy(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { clearJoy(); st.keys.clear(); } });
   addEventListener("keydown", e => {
     if (e.code === "Space") e.preventDefault();
     if (st.paused) return;
     st.keys.add(e.code);
     if (e.repeat) return;
     SK.forEach((c, i) => { if (c.includes(e.code)) { st.skillTap[i] = true; st.onSkillKey?.(i); } });
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && elementKeys[e.code]) st.element=elementKeys[e.code];
     if (e.code === "KeyF") st.eTap = true;
   });
   addEventListener("keyup", e => st.keys.delete(e.code));
-  addEventListener("blur", () => st.keys.clear());
+  addEventListener("blur", () => { st.keys.clear(); clearJoy(); });
 
   return {
     ui: st, R,
     read() {
       const k = st.keys; let mx = 0, my = 0;
-      if (st.joy) { mx = (st.joy.kx - st.joy.bx) / R; my = (st.joy.ky - st.joy.by) / R; }
+      if (st.joy) { mx = (st.joy.kx - st.joy.bx) / R; my = (st.joy.ky - st.joy.by) / R; if (!Number.isFinite(mx) || !Number.isFinite(my)) { mx = my = 0; clearJoy(); } }
       mx += k.has("KeyD") - k.has("KeyA");
       my += k.has("KeyS") - k.has("KeyW");
       const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
       const skill = SK.map((c, i) => !st.paused && (st.skillTap[i] || st.skillBtn[i] || c.some(x => k.has(x)) || (i === 1 && st.mouse)));
       const interact = st.eTap && !st.paused;
+      const hold = !st.paused && (k.has("KeyF") || st.holdBtn);       // 꾹 누르기(유물 상자 열기): F 또는 열기 버튼
       st.skillTap = [false, false, false]; st.eTap = false;
-      return { mx, my, skill, interact };
+      const element=st.paused?null:st.element; st.element=null;
+      return { mx, my, skill, interact, hold, element };
     },
   };
 }

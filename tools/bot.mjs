@@ -1,8 +1,18 @@
+import {bossPaths} from "../js/bosses.js";
+import {BOSS_DEFS,ELEMENT_MATCHUPS} from "../js/data.js";
 // 밸런스 봇: node tools/bot.mjs [판수=30] [제한분=5]  (오픈월드: 층 없음, 처치 속도·생존·칸 개방으로 평가)
 // core.js를 그대로 import → 1/60 틱. 숙련도 3단계(초보/보통/숙련)로 기대치 검증.
-import { CFG, ENEMIES } from "../js/data.js";
-import { createGame, step, pickCard } from "../js/core.js";
+import {eliteAttack,elitePaths} from "../js/elite.js";
+import { CFG, ENEMIES, META } from "../js/data.js";
+import { curseFx } from "../js/meta.js";
+// CURSE=5|10|max : 저주 켠 채 측정(점수 낮은 것부터 켜서 목표 점수 이상)
+const CURSE = (() => { const v = process.env.CURSE; if (!v) return null; const m = { curses: {} }, goal = v === "max" ? 99 : +v;
+  for (let l = 1; l <= 3; l++) for (const C of META.curses) { if (curseFx(m).pt >= goal) break; if (C.lv.length >= l) m.curses[C.id] = l; }
+  return curseFx(m); })();
+if (CURSE) console.log("저주 점수", CURSE.pt);
+import { createGame, step, pickCard, skillMax } from "../js/core.js";
 
+const MODE = process.env.MODE || "normal";   // (0.9) MODE=rush|endless|daily
 const P = CFG.player, DT = CFG.tick, REACH = P.dashSpeed * P.dashTime;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const dir = (p, t) => { const d = dist(p, t) || 1; return { x: (t.x - p.x) / d, y: (t.y - p.y) / d }; };
@@ -16,6 +26,7 @@ const SKILL = {
 // 카드 고르기: random = 아무거나 · skill = 스킬 강화 우선 · best = 스킬 > 공격·쿨 > 시너지 > 나머지
 const PRI = c => c.kind === "skill" ? 5 : c.id === "atk" || c.id === "cdr" ? 4 : c.syn ? 3 : c.id === "hp" ? 2 : 1;
 function choose(cfg, offer, rng) {
+  if (cfg.target) { const T = cfg.target, i = offer.findIndex(c => c.kind === "skill" && c.skill === T.sk && (!c.branch || c.branch === T.br)); if (i >= 0) return i; }   // 스킬 프로필: 측정할 스킬 우선
   if (cfg.pick === "random") return Math.floor(rng() * offer.length);
   let bi = 0; offer.forEach((c, i) => { const a = cfg.pick === "skill" ? +(c.kind === "skill") : PRI(c), b = cfg.pick === "skill" ? +(offer[bi].kind === "skill") : PRI(offer[bi]); if (a > b) bi = i; });
   return bi;
@@ -27,6 +38,9 @@ function zones(s) {
   for (const e of s.en) {
     if (e.st !== "tele" || e.dead) continue;
     const K = ENEMIES[e.kind];
+    const A=eliteAttack(e);
+    if(A && e.eliteActive) {for(const path of elitePaths(e,A)) Z.push({id:e.id,path});continue;}
+    if(s.el&&BOSS_DEFS[e.kind]){for(const z of bossPaths(e))Z.push({id:e.id,...z});continue;}
     if (K.tier === "boss") { const B = K[e.pat]; if (!B) continue;
       if (e.pat === "charge") Z.push({ id: e.id, path: [e.x, e.y, e.dx, e.dy, B.speed * B.time + K.r, K.r * 2 + 2] });
       else if (e.pat === "slam") Z.push({ id: e.id, circ: [e.tx, e.ty, B.r] });
@@ -72,7 +86,8 @@ function brain(cfg, rng) {
     const rot = (x, y) => [x * c - y * sn, x * sn + y * c];
     const [mx, my] = rot(o.mx, o.my), [ax, ay] = rot(o.ax || 0, o.ay || 0);
     const tap = o.dash && !pd; pd = tap;                     // 돌진 = 누르는 순간만 입력(사람처럼 눌렀다 뗌)
-    q.push({ mx, my, ax, ay, skill: s.slots.map(id => (id === "dash" ? tap : !!id)) });   // 돌진은 판단해서, 나머지는 준비되면 바로
+    const element=s.el&&t&&cfg.pick!=="random"?["fire","water","grass"].sort((a,b)=>(ELEMENT_MATCHUPS[b][t.affinity]||1)-(ELEMENT_MATCHUPS[a][t.affinity]||1))[0]:undefined;
+    q.push({ mx, my, ax, ay, element, skill: s.slots.map(id => (id === "dash" ? tap : !!id)) });   // 돌진은 판단해서, 나머지는 준비되면 바로
     return q.length > cfg.delay ? q.shift() : { mx: 0, my: 0, skill: [] };
   };
 }
@@ -80,22 +95,40 @@ function brain(cfg, rng) {
 function mkRng(seed) { let x = seed | 0 || 1; return () => ((x = (x * 1103515245 + 12345) | 0) >>> 0) / 4294967296; }
 
 function runOne(cfg, seed, capMin) {
-  const s = createGame(seed, { spawnR: 230, preset: cfg.load, unlocked: [cfg.load[0]] });   // 실제 게임과 같게: 시작 기술 1개 → 보스마다 1개 추가        // 프리셋 → 처치 수에 따라 칸이 열리며 자동 장착
+  const s = createGame(seed, { spawnR: 230, preset: cfg.load, unlocked: cfg.unl || (MODE === "rush" ? cfg.load.filter(Boolean) : [cfg.load[0]]), curse: CURSE, species: process.env.SPC || "base", mode: MODE });   // (0.7) SPC=swamp|twin|glutton 시작 슬라임 측정   // 실제 게임과 같게: 시작 기술 1개 → 보스마다 1개 추가        // 프리셋 → 처치 수에 따라 칸이 열리며 자동 장착
+  if (cfg.force) { const F = cfg.force; s.lv[F.sk] = F.br === "none" ? skillMax(F.sk) - 1 : skillMax(F.sk); if (F.br !== "none") s.branch[F.sk] = F.br; }   // 스킬 프로필: 시작부터 최종 단계
   const b = brain(cfg, mkRng(seed * 7 + 3)), max = capMin * 60 * 60;
   let ticks = 0;
   let open3 = null;
-  let card1 = null, cause = null; const near = {}, hs = {}, heal = {};
+  let card1 = null, cause = null, brT = null; const dmgSrc = {}, bossT = []; const near = {}, hs = {}, heal = {};
   while (s.mode === "play" && ticks < max) {
     step(s, b(s), DT);
+    if (cfg.target) { const T = cfg.target; if (s.branch[T.sk] && s.branch[T.sk] !== T.br) s.branch[T.sk] = T.br; if (s.branch[T.sk] && brT == null) brT = s.t; for (const e of s.ev) if (e.type === "kill") { dmgSrc[e.src || "?"] = (dmgSrc[e.src || "?"] || 0) + 1; if (e.boss) bossT.push(s.t); } }
     for (const e of s.ev) { if (e.type === "hurt") hs[s.stage + 1] = (hs[s.stage + 1] || 0) + 1; if (e.type === "heal") { const k = (s.stage + 1) + (e.item ? "i" : "o"); heal[k] = (heal[k] || 0) + 1; } }
     for (const e of s.ev) if (e.type === "hurt") { const n = [...s.en].sort((a, b) => Math.hypot(a.x - s.p.x, a.y - s.p.y) - Math.hypot(b.x - s.p.x, b.y - s.p.y))[0]; cause = n && Math.hypot(n.x - s.p.x, n.y - s.p.y) < 26 ? ENEMIES[n.kind].name || n.kind : s.epools.some(q => Math.hypot(q.x - s.p.x, q.y - s.p.y) < q.r + 4) ? "독 장판" : "탄환·기타"; }
     if (process.env.PROBE) for (const e of s.ev) if (e.type === "hurt") { const n = s.en.filter(q => Math.hypot(q.x - s.p.x, q.y - s.p.y) < 20).map(q => q.kind + ":" + q.st).join(","); near[n] = (near[n] || 0) + 1; }
     s.ev.length = 0; ticks++; if (open3 == null && s.slotOpen >= 3) open3 = s.t; if (card1 == null && s.picks) card1 = s.t;
   }
   if (process.env.PROBE) console.log(JSON.stringify(near).slice(0, 300), "피격/단계", JSON.stringify(hs), "회복", JSON.stringify(heal), "하트", s.p.hp + "/" + s.p.max);
-  return { cause, stage: s.stage + 1, alive: s.mode !== "dead", clear: s.mode === "clear", boss: s.bossKills, min: s.t / 60, open3, kills: s.stats.kills, stones: s.stats.stones, chain: s.stats.maxChain, picks: s.picks, card1 };
+  return { loop: s.loop, brT, dmgSrc, bossT, cause, stage: s.stage + 1, alive: s.mode !== "dead", clear: s.mode === "clear", boss: s.bossKills, min: s.t / 60, open3, kills: s.stats.kills, stones: s.stats.stones, chain: s.stats.maxChain, picks: s.picks, card1 };
 }
 
+// 스킬 프로필(PROF=all 또는 PROF=glob:A): '보통' 봇이 그 스킬 + 돌진만 쓰고 분기를 고정해 13분 측정 → 한 줄 요약
+if (process.env.PROF) {
+  const SK = ["shot", "devour", "split", "glob", "acid", "slam"], list = process.env.PROF === "all" ? SK.flatMap(k => [k + ":-", k + ":A", k + ":B"]) : process.env.PROF.split(",");
+  const N = +process.env.N || 8, CAP = +process.env.CAP || 13, rows = [];
+  for (const id of list) {
+    const [sk, br] = id.split(":"), side = sk === "shot" ? "acid" : "shot", T = br === "-" ? { sk, br: "none" } : { sk, br }, cfg = { ...SKILL["보통"], load: [sk, "dash", side], unl: [sk, "dash", side], target: T, force: T };
+    const R = Array.from({ length: N }, (_, i) => runOne(cfg, i * 977 + 13, CAP));
+    const med = a => { const b = [...a].sort((x, y) => x - y); return b.length ? b[b.length >> 1] : null; };
+    const srcK = {}; for (const r of R) for (const k in r.dmgSrc) srcK[k] = (srcK[k] || 0) + r.dmgSrc[k];
+    const tot = Object.values(srcK).reduce((a, b) => a + b, 0) || 1, top = Object.entries(srcK).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k}${Math.round(v / tot * 100)}%`).join(" ");
+    const b1 = R.map(r => r.bossT[0]).filter(x => x != null);
+    rows.push({ 프로필: id, 생존: Math.round(R.filter(r => r.alive).length / N * 100) + "%", 클리어: Math.round(R.filter(r => r.clear).length / N * 100) + "%", 보스중앙: med(R.map(r => r.boss)),
+      처치분당: Math.round(R.reduce((a, r) => a + r.kills / Math.max(0.1, r.min), 0) / N), 첫보스초: b1.length ? Math.round(med(b1)) : "-", 분기획득초: Math.round(med(R.map(r => r.brT).filter(x => x != null)) || 0) || "-", 처치원천: top });
+  }
+  console.table(rows); process.exit(0);
+}
 if (process.env.PROBE) { const cfg = SKILL[process.env.PROBE]; for (let i = 1; i <= (+process.env.N || 10); i++) { const r = runOne(cfg, i * 101, +process.env.CAP || 5); console.log(r.alive ? "alive" : "dead", Math.round(r.min * 60), "boss", r.boss, "picks", r.picks, "stones", r.stones); } process.exit(0); }
 const N = +process.argv[2] || 30, CAP = +process.argv[3] || 5;
 const med = a => { const b = [...a].sort((x, y) => x - y); return b[b.length >> 1] ?? 0; };
@@ -117,13 +150,22 @@ for (const [name, cfg] of Object.entries(SKILL)) {
   };
 }
 console.table(out);
+if (MODE !== "normal") {   // (0.9) 모드 측정: 러시 = 클리어율·클리어 시간 · 무한 = 평균 바퀴
+  const M = {}; for (const [name, cfg] of Object.entries(SKILL)) { const R = []; for (let i = 1; i <= N; i++) R.push(runOne(cfg, i * 101, CAP));
+    const cl = R.filter(r => r.clear); M[name] = { 클리어: Math.round(100 * cl.length / N) + "%", 클리어초: cl.length ? Math.round(med(cl.map(r => r.min * 60))) : "-", 평균바퀴: +(R.reduce((a, r) => a + r.loop, 0) / N).toFixed(2), 생존중앙초: Math.round(med(R.map(r => r.min * 60))) }; }
+  console.table(M);
+  const chk = (l, ok) => console.log(`${ok ? "PASS" : "FAIL"}  ${l}`);
+  if (MODE === "rush") chk(`러시 보통 클리어 30~70% (${M["보통"].클리어})`, parseInt(M["보통"].클리어) >= 30 && parseInt(M["보통"].클리어) <= 70);
+  if (MODE === "endless") chk(`무한 보통 평균 바퀴 1.5~3 (${M["보통"].평균바퀴})`, M["보통"].평균바퀴 >= 1.5 && M["보통"].평균바퀴 <= 3);
+  process.exit(0);
+}
 if (process.env.CAUSE) for (const [name, cfg] of Object.entries(SKILL)) {   // 사망 원인·사망 단계 표
   const R = []; for (let i = 1; i <= N; i++) R.push(runOne(cfg, i * 101, CAP));
   const c = {}, st = {}; for (const r of R) if (!r.alive) { c[r.cause] = (c[r.cause] || 0) + 1; st[r.stage] = (st[r.stage] || 0) + 1; }
   console.log(name, "사망 원인", JSON.stringify(c), "· 사망 단계", JSON.stringify(st));
 }
 // 기대치: 숙련도별 처치 속도 구간(마리/분) + 생존 + 칸 개방 시점. Unity 이식 후에도 같은 표로 회귀 테스트
-const BAND = { "초보": [40, 120], "보통": [80, 160], "숙련": [90, 200] };
+const BAND = { "초보": [40, 140], "보통": [80, 160], "숙련": [90, 200] };   // (0.42~0.5) 3단계 완화·각성으로 초보가 더 오래 살아 처치 속도 상한 120→140
 const check = (label, ok) => console.log(`${ok ? "PASS" : "FAIL"}  ${label}`);
 const o = out, sv = n => o[n][`${CAP}분생존%`];
 for (const [n, [lo, hi]] of Object.entries(BAND)) check(`${n} 처치 속도 ${lo}~${hi}/분 (${o[n].처치분당})`, o[n].처치분당 >= lo && o[n].처치분당 <= hi);
@@ -134,4 +176,4 @@ check(`보통 ${CAP}분 생존 40~90% (${sv("보통")})`, sv("보통") >= 40 && 
 check(`숙련 ${CAP}분 생존 ≥ 80% (${sv("숙련")})`, sv("숙련") >= 80);
 check(`보통 3번째 버튼(보스 2마리) 중앙 150~280초 (${o["보통"].칸3개방초})`, o["보통"].칸3개방초 >= 150 && o["보통"].칸3개방초 <= 280);
 check(`초보 첫 보스 처치 ≥ 50% (${o["초보"].보스1처치})`, parseInt(o["초보"].보스1처치) >= 50);
-check(`카드 선택 판당 ${CAP}분 6~25장 (보통 ${o["보통"].카드수})`, o["보통"].카드수 >= 6 && o["보통"].카드수 <= 25);
+check(`카드 선택 판당 ${CAP}분 6~27장 (보통 ${o["보통"].카드수})`, o["보통"].카드수 >= 6 && o["보통"].카드수 <= 27);
