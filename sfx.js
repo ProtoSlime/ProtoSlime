@@ -1,12 +1,10 @@
-// 임시 사운드: WebAudio 합성(파일 없음). 전자음(사각·톱니파 + 8비트 크러셔) 효과음 + 배경음악 3곡.
+// 임시 사운드: WebAudio 합성(파일 없음). 전자음(사각·톱니파 + 8비트 크러셔) 효과음 + 배경음악 4곡(로비·전투 2·보스).
 // 정식 음원 도착 시 같은 키 이름으로 교체. Unity: AudioMixer(BGM/SFX 버스) + AudioClip 테이블
 let ac = null, master = null;
 const bus = { bgm: null, sfx: null, ui: null };
-const LS = "goo.audio";
+const LS = "goo10.audio";
 const conf = { vol: { bgm: 0.5, sfx: 0.8 }, mute: { bgm: false, sfx: false } };
 try { const c = JSON.parse(localStorage.getItem(LS) || "{}"); Object.assign(conf.vol, c.vol); Object.assign(conf.mute, c.mute); } catch {}
-let track = 0;                    // 배경음악: 장면별 3곡 로테이션(로비/전투, 설정에서 고르지 않음)
-const LOOPS = 2;                  // 한 곡당 4마디×2회 반복 후 다음 곡
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(conf)); } catch {} };
 const now = () => ac.currentTime;
 const apply = () => {
@@ -30,7 +28,11 @@ function mediaSession() {
   if (!mediaEl) { mediaEl = new Audio(silentWav()); mediaEl.loop = true; mediaEl.setAttribute("playsinline", ""); mediaEl.preload = "auto"; }
   if (mediaEl.paused) mediaEl.play().catch(() => {});
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && ac) { mediaEl && mediaEl.paused && mediaEl.play().catch(() => {}); if (ac.state !== "running") ac.resume(); } });
+// 앱을 내리거나 다른 앱으로 가면 소리 완전히 멈춤(백그라운드에서 타이머가 느려져 음악이 끊기며 재생되던 문제) → 돌아오면 다시 재생
+function bgOff() { try { if (navigator.audioSession) navigator.audioSession.type = "auto"; } catch {} if (mediaEl && !mediaEl.paused) mediaEl.pause(); if (ac && ac.state === "running") ac.suspend(); }
+function bgOn() { if (!ac) return; mediaSession(); if (ac.state !== "running") ac.resume().then(() => { bgmNext = Math.max(bgmNext, now() + 0.05); }).catch(() => {}); }
+document.addEventListener("visibilitychange", () => (document.hidden ? bgOff() : bgOn()));
+addEventListener("pagehide", bgOff); addEventListener("blur", () => { if (document.hidden) bgOff(); }); addEventListener("focus", () => { if (!document.hidden) bgOn(); });
 export function unlock() {
   mediaSession();
   if (!ac) {
@@ -128,6 +130,19 @@ const SFX = {
   miniDie: () => tone({ type: "triangle", f0: 700, f1: 150, t: 0.08, v: 0.12 }),
   slam: () => { tone({ type: "sawtooth", f0: 110, f1: 30, t: 0.3, v: 0.3 }); noise({ t: 0.2, v: 0.25, f0: 700, f1: 80 }); },
   stone: () => arp([1047, 1568], 0.03, { type: "triangle", v: 0.12 }),
+  mine: () => { tone({ type: "square", f0: 1400, f1: 700, t: 0.05, v: 0.12 }); tone({ type: "triangle", f0: 2200, f1: 1900, t: 0.12, v: 0.08, at: 0.01 }); noise({ t: 0.05, v: 0.16, f0: 3500, f1: 1200, q: 1.2 }); },   // 곡괭이 '깡'
+  mineBreak: () => { noise({ t: 0.18, v: 0.22, f0: 1600, f1: 300, q: 0.7 }); arp([1568, 2093, 2637], 0.04, { type: "triangle", v: 0.1 }); },
+  manaPick: () => arp([1319, 1760, 2349], 0.035, { type: "triangle", v: 0.13 }),
+  // 필드 파밍: 유물 상자(돌 뚜껑 덜컹 → 열림 팡파르) · 점액 식물(톡 뽑기)
+  chestTick: (k = 1) => { noise({ t: 0.04, v: 0.12, f0: 900 * k, f1: 400 * k, q: 1.4 }); tone({ type: "square", f0: 220 * k, f1: 180 * k, t: 0.05, v: 0.06 }); },
+  chestCancel: () => tone({ type: "triangle", f0: 420, f1: 200, t: 0.14, v: 0.1 }),
+  chestOpen: () => { noise({ t: 0.12, v: 0.16, f0: 1200, f1: 300, q: 0.8 }); arp([523, 784, 1046, 1568], 0.05, { type: "triangle", v: 0.15 }); },
+  chestLegend: () => { noise({ t: 0.16, v: 0.18, f0: 1400, f1: 300, q: 0.8 }); arp([523, 659, 784, 1046, 1318, 1568, 2093], 0.045, { type: "square", v: 0.09 }); },
+  plantPick: () => { tone({ type: "triangle", f0: 600, f1: 1400, t: 0.07, v: 0.12 }); noise({ t: 0.03, v: 0.06, f0: 3000, f1: 2000, q: 2 }); },
+  plantRare: () => arp([988, 1319, 1760, 2637], 0.04, { type: "triangle", v: 0.13 }),
+  buff: () => arp([392, 523, 659, 784], 0.04, { type: "square", v: 0.08 }),
+  relic: () => arp([659, 831, 988, 1319, 1661, 1976], 0.06, { type: "triangle", v: 0.16 }),
+  manaBounce: () => tone({ type: "triangle", f0: 2600, f1: 2400, t: 0.04, v: 0.05 }),
   heal: () => arp([659, 784, 988, 1318], 0.05, { type: "triangle" }),
   block: () => tone({ type: "triangle", f0: 1200, f1: 800, t: 0.08, v: 0.12 }),
   hurt: () => { tone({ type: "sawtooth", f0: 300, f1: 60, t: 0.25, v: 0.18, vib: 40 }); noise({ t: 0.12, v: 0.2, f0: 1200, f1: 200 }); },
@@ -154,7 +169,7 @@ const SFX = {
   step: () => { const t = now(); if (t - lastStep < 0.09) return; lastStep = t; tone({ type: "square", f0: r(90, 110), f1: r(160, 200), t: 0.03, v: 0.03 }); },
 };
 // 같은 소리가 한 프레임에 몰리면(연사·연쇄 처치) 겹쳐서 날카로워짐 → 소리별 최소 간격(초)
-const GAP = { eshoot: 0.08, warn: 0.25, steal: 0.15, globLand: 0.14, globDrop: 0.12, globThrow: 0.1, bombLand: 0.1, kill: 0.06, hitSoft: 0.06, spit: 0.08, shoot: 0.05, hit: 0.035, killBig: 0.08, boom: 0.04, stone: 0.06, miss: 0.1, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04, split: 0.1 };
+const GAP = { mine: 0.05, manaBounce: 0.05, manaPick: 0.08, eshoot: 0.08, warn: 0.25, steal: 0.15, globLand: 0.14, globDrop: 0.12, globThrow: 0.1, bombLand: 0.1, kill: 0.06, hitSoft: 0.06, spit: 0.08, shoot: 0.05, hit: 0.035, killBig: 0.08, boom: 0.04, stone: 0.06, miss: 0.1, miniDie: 0.05, block: 0.06, atkUp: 0.08, hover: 0.04, split: 0.1 };
 const lastAt = {};
 let pitchMul = 1;
 const mix = { jitter: 0.08, merge: 0.05 };                          // JuiceManager가 설정(JUICE.sound)
@@ -169,74 +184,147 @@ export function play(id, arg) {
   pitchMul = 1;
 }
 
-// ── 배경음악: 로비 3곡 · 전투 3곡 (16스텝 × 4마디 루프, 스케줄러) ──
-// mel: 기본 = 코드 근음 기준 반음 / melMode "ct" = 코드 구성음 번호(0·1·2 = 근·3·5음, 3 이상은 한 옥타브 위) → 어느 코드에서도 안 어긋남
+// ── 배경음악: 곡 단위 작곡(구간 intro·A·B·C + form 순서) ──
+// mel = "음 길이(16분)" 나열, r = 쉼표. 코드 = 마디당 1개("Am", "F", "E7"). 두 번째 반복부터 화음(3도 아래)·카운터 아르페지오가 더해져 덜 단조로움.
+// 구간 마지막 마디 = 드럼 필인. 리드 = 펄스파(25%·12.5%) + 늦은 비브라토 + 점8분 에코. Unity: 정식 음원 도착 시 AudioClip으로 교체(같은 키)
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
-export const TRACKS = {
-  lobby: [
-    { name: "말랑 들판", bpm: 104, chords: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], lead: "triangle",
-      mel: [0, 2, 4, 2, 7, 4, 2, 0, 4, 2, 0, -1, 0, 2, 4, 7], bassEvery: 4, hat: [2, 6, 10, 14], arp: false },
-    { name: "끈적 탐험", bpm: 122, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], lead: "square",
-      mel: [0, null, 2, 4, null, 4, 2, null, 0, null, -3, null, 0, 2, null, null], bassEvery: 2, hat: [2, 6, 10, 14], arp: true },
-    { name: "물컹 추격", bpm: 148, chords: [[52, 55, 59], [48, 52, 55], [50, 53, 57], [47, 50, 54]], lead: "sawtooth",
-      mel: [7, null, 7, 5, null, 4, null, 2, 4, null, 5, 4, 2, null, 0, null], bassEvery: 1, hat: [0, 2, 4, 6, 8, 10, 12, 14], arp: true },
-  ],
-  // 전투: 빠르고 스네어가 들어간 칩튠. 멜로디는 매 마디 연주(melAll), 32스텝 프레이즈
-  battle: [
-    { name: "끈적 돌격", bpm: 138, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], lead: "square", melMode: "ct", melAll: true,
-      mel: [3, null, 3, 4, null, 5, 4, null, 3, null, 2, null, 1, 2, 3, null, 5, null, 4, null, 3, null, 4, 5, 6, null, 5, 4, 3, null, null, null],
-      bassEvery: 2, oct: true, hat: [2, 6, 10, 14], snare: [4, 12], kick: [0, 8, 10], arp: true },
-    { name: "젤리 난타", bpm: 156, chords: [[52, 55, 59], [48, 52, 55], [50, 54, 57], [47, 51, 54]], lead: "sawtooth", melMode: "ct", melAll: true,
-      mel: [5, 4, 3, null, 3, 4, 5, null, 6, null, 5, 4, 3, null, 2, null, 3, 3, 4, null, 5, null, 3, null, 4, 5, 6, 7, 6, null, null, null],
-      bassEvery: 1, oct: true, hat: [0, 2, 4, 6, 8, 10, 12, 14], snare: [4, 12, 15], kick: [0, 6, 8], arp: false },
-    { name: "슬라임 폭주", bpm: 172, chords: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]], lead: "square", melMode: "ct", melAll: true,
-      mel: [3, 5, 4, 5, 3, 5, 4, 5, 6, null, 5, null, 4, null, 3, null, 2, 4, 3, 4, 2, 4, 3, 4, 5, null, 6, null, 7, null, null, null],
-      bassEvery: 1, oct: true, hat: [2, 6, 10, 14], snare: [4, 12], kick: [0, 3, 8, 11], arp: true },
-  ],
+const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+const pitch = t => { const m = /^([a-g])(#|b)?(\d)$/.exec(t); return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); };
+const chord = n => { const m = /^([A-G])(#|b)?(m)?(7)?$/.exec(n), r = 48 + NOTE[m[1].toLowerCase()] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); const c = [r, r + (m[3] ? 3 : 4), r + 7]; if (m[4]) c.push(r + 10); return c; };
+export const SONGS = {
+  lobby: { name: "말랑 숲 오후", bpm: 96, swing: 0.12, lead: { wave: "p25", v: 0.11, vib: 5 }, bass: "half", drums: "soft", pad: true,
+    sec: {
+      A: { ch: "F Am Bb C F Dm Gm C", mel: "a4 4 c5 2 a4 2 g4 4 f4 4 | e4 4 a4 2 c5 2 e5 6 d5 2 | d5 4 c5 2 bb4 2 f4 8 | g4 2 a4 2 bb4 2 c5 2 e5 4 g5 4 | f5 4 e5 2 c5 2 a4 4 c5 4 | d5 6 f5 2 e5 4 d5 4 | bb4 4 d5 2 bb4 2 a4 4 g4 4 | e4 2 f4 2 g4 4 c5 8" },
+      B: { ch: "Bb C Am Dm Bb C F F", mel: "d5 2 f5 2 d5 2 bb4 2 f5 8 | e5 2 g5 2 e5 2 c5 2 g5 8 | a5 4 g5 2 e5 2 c5 4 e5 4 | f5 6 e5 2 d5 8 | bb4 2 d5 2 f5 4 f5 2 g5 2 f5 4 | e5 4 c5 2 d5 2 e5 4 g5 4 | a5 6 g5 2 f5 4 c5 4 | f5 12 r 4" },
+    }, form: ["A", "B"] },
+  battle: { name: "끈적 돌격", bpm: 140, swing: 0, lead: { wave: "p25", v: 0.1, vib: 6 }, bass: "oct8", drums: "rock", arp: true,
+    sec: {
+      I: { ch: "Am F G E", mel: "r 16 | r 16 | r 16 | r 8 e5 2 g#5 2 b5 4" },
+      A: { ch: "Am Am F G Am Am Dm E", mel: "a4 2 r 2 a4 2 c5 2 e5 4 d5 2 c5 2 | b4 2 c5 2 a4 4 e4 4 r 4 | f4 2 a4 2 c5 2 f5 2 e5 4 c5 4 | d5 2 r 2 d5 2 e5 2 d5 2 b4 2 g4 4 | a4 2 r 2 a4 2 c5 2 e5 4 a5 4 | g5 2 e5 2 c5 2 e5 2 a5 8 | f5 2 e5 2 d5 2 c5 2 d5 4 a4 4 | g#4 4 b4 4 e5 6 r 2" },
+      B: { ch: "F G Em Am F G E E", mel: "c6 4 a5 2 c6 2 f5 4 a5 4 | b5 4 g5 2 b5 2 d5 4 g5 4 | e5 2 g5 2 b5 4 g5 2 e5 2 b4 4 | c5 2 e5 2 a5 8 g5 2 e5 2 | a5 2 g5 2 f5 2 e5 2 f5 4 c5 4 | d5 2 e5 2 f5 2 g5 2 b5 4 d6 4 | e6 6 d6 2 b5 4 g#5 4 | e5 2 f5 2 e5 2 d#5 2 e5 4 r 4" },
+      C: { ch: "Dm Am Bb E", mel: "d5 8 f5 8 | e5 8 c5 8 | d5 8 f5 4 bb5 4 | b5 4 g#5 4 e5 4 b4 4" },
+    }, form: ["I", "A", "B", "A", "B", "C"], loopFrom: 1 },
+  battle2: { name: "산성 질주", bpm: 150, swing: 0, lead: { wave: "p12", v: 0.1, vib: 6 }, bass: "oct8", drums: "rock", arp: true,
+    sec: {
+      A: { ch: "Em C D B Em C Am B", mel: "e5 2 g5 2 b5 4 a5 2 g5 2 f#5 2 g5 2 | e5 4 c5 4 g4 4 c5 4 | d5 2 f#5 2 a5 4 g5 2 f#5 2 e5 2 f#5 2 | d#5 4 f#5 4 b5 8 | b5 2 a5 2 g5 2 f#5 2 e5 4 b4 4 | c5 2 e5 2 g5 4 e5 2 g5 2 c6 4 | a5 4 c6 2 b5 2 a5 4 e5 4 | f#5 2 d#5 2 b4 4 f#5 2 a5 2 b5 4" },
+      B: { ch: "C D Bm Em C D B B", mel: "g5 4 e5 2 g5 2 c6 8 | a5 4 f#5 2 a5 2 d6 8 | b5 2 a5 2 f#5 2 d5 2 b4 4 d5 4 | e5 6 f#5 2 g5 4 b5 4 | c6 2 b5 2 g5 2 e5 2 g5 4 c6 4 | d6 2 c6 2 a5 2 f#5 2 a5 4 d6 4 | d#6 6 b5 2 f#5 4 a5 4 | b5 8 a5 2 g5 2 f#5 2 d#5 2" },
+    }, form: ["A", "B", "A", "B"] },
+  boss: { name: "왕의 점액", bpm: 164, swing: 0, lead: { wave: "p25", v: 0.11, vib: 7 }, bass: "drive", drums: "boss", arp: true,
+    sec: {
+      A: { ch: "Dm Dm Bb C Dm Dm Gm A", mel: "d5 2 d5 2 r 2 d5 2 f5 2 e5 2 d5 2 c5 2 | a4 4 c5 2 d5 2 r 4 a4 4 | bb4 2 d5 2 f5 4 bb5 4 a5 2 f5 2 | g5 2 e5 2 c5 4 e5 4 g5 4 | a5 2 a5 2 r 2 a5 2 c6 2 bb5 2 a5 2 g5 2 | f5 2 e5 2 d5 4 a4 4 d5 4 | g5 4 bb5 2 g5 2 d5 4 bb4 4 | a4 2 c#5 2 e5 2 g5 2 c#6 4 a5 4" },
+      B: { ch: "Bb C Am Dm Bb C A A", mel: "f5 2 f5 2 d5 2 f5 2 bb5 4 a5 4 | g5 2 g5 2 e5 2 g5 2 c6 4 bb5 4 | a5 2 g5 2 e5 2 c5 2 e5 4 a5 4 | f5 6 e5 2 d5 8 | d6 4 bb5 4 f5 4 d5 4 | e6 4 c6 4 g5 4 e5 4 | c#6 4 e6 4 a5 4 c#6 4 | a5 8 r 4 a4 2 c#5 2" },
+    }, form: ["A", "B"] },
+  swamp: { name: "늪지 그루브", bpm: 124, swing: 0.08, lead: { wave: "p12", v: 0.1, vib: 5 }, bass: "oct8", drums: "rock", arp: true,   // (0.91) 4단계 끈적 늪 전용
+    sec: {
+      A: { ch: "Gm Gm Eb F Gm Gm Cm D", mel: "g4 4 bb4 2 d5 2 g5 4 f5 2 d5 2 | eb5 4 d5 2 bb4 2 g4 8 | bb4 2 c5 2 eb5 4 g5 4 eb5 4 | f5 4 a5 4 c6 4 a5 4 | g5 2 r 2 g5 2 a5 2 bb5 4 a5 2 g5 2 | f5 4 d5 4 bb4 4 d5 4 | c5 2 eb5 2 g5 4 c6 4 bb5 2 g5 2 | f#5 4 a5 4 d6 8" },
+      B: { ch: "Eb F Dm Gm Eb F D D", mel: "bb5 4 g5 2 bb5 2 eb6 8 | c6 4 a5 2 c6 2 f6 8 | d6 2 c6 2 a5 2 f5 2 d5 4 f5 4 | g5 6 a5 2 bb5 4 d6 4 | eb6 2 d6 2 bb5 2 g5 2 eb5 4 g5 4 | f5 2 g5 2 a5 2 c6 2 f6 4 c6 4 | d6 4 a5 4 f#5 4 a5 4 | d6 8 r 8" },
+    }, form: ["A", "B"] },
+  cave: { name: "산성 동굴", bpm: 136, swing: 0, lead: { wave: "p25", v: 0.1, vib: 6 }, bass: "drive", drums: "rock", arp: true,   // (0.91) 5단계 산성 동굴 전용
+    sec: {
+      A: { ch: "Cm Ab Bb G Cm Ab Fm G", mel: "c5 2 eb5 2 g5 4 c6 2 bb5 2 g5 4 | ab5 4 eb5 4 c5 4 eb5 4 | bb4 2 d5 2 f5 4 bb5 4 f5 4 | g5 4 b5 4 d6 4 b5 4 | c6 2 r 2 c6 2 bb5 2 g5 4 eb5 4 | ab5 2 g5 2 f5 2 eb5 2 c5 8 | f5 4 ab5 4 c6 4 f6 4 | d6 4 b5 4 g5 8" },
+      B: { ch: "Ab Bb Gm Cm Ab Bb G G", mel: "eb6 4 c6 2 eb6 2 ab5 8 | f6 4 d6 2 f6 2 bb5 8 | g5 2 bb5 2 d6 4 bb5 2 g5 2 d5 4 | eb5 2 g5 2 c6 8 g5 4 | ab5 2 c6 2 eb6 4 c6 2 ab5 2 eb5 4 | f5 2 bb5 2 d6 4 f6 4 d6 4 | b5 4 d6 4 g6 8 | g5 2 b5 2 d6 2 f6 2 g6 8" },
+    }, form: ["A", "B"] },
 };
-let mode = "lobby", pending = null, bgmStep = 0, bgmNext = 0;
-// 장면 전환 시 호출: 다음 16분음표부터 해당 묶음의 첫 곡으로 교체 (Unity: AudioSource 크로스페이드로 대체)
-export function setBgm(m) { if (!TRACKS[m] || (m === mode && pending == null)) return; pending = m; if (!ac) { mode = m; pending = null; track = 0; bgmStep = 0; } }
-function note(type, f, t0, dur, v) {
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g).connect(bus.bgm); o.start(t0); o.stop(t0 + dur + 0.02);
+// 곡을 16분음표 칸 배열로 펼침(한 번만): 칸마다 { ch, mel:[음, 길이] | null, bar, fill }
+const compiled = {};
+function compile(id) {
+  if (compiled[id]) return compiled[id];
+  const S = SONGS[id], steps = [];
+  let loopAt = 0;
+  S.form.forEach((nm, fi) => {
+    if (fi === (S.loopFrom || 0)) loopAt = steps.length;
+    const sec = S.sec[nm], chs = sec.ch.split(" ").map(chord), bars = sec.mel.split("|").map(b => b.trim().split(/\s+/));
+    bars.forEach((tok, bi) => {
+      const base = steps.length; for (let k = 0; k < 16; k++) steps.push({ ch: chs[bi], mel: null, k, fill: bi === bars.length - 1, sec: nm });
+      for (let i = 0, at = 0; i < tok.length; i += 2) { const d = +tok[i + 1]; if (tok[i] !== "r") steps[base + at].mel = [pitch(tok[i]), d]; at += d; }
+    });
+  });
+  return compiled[id] = { steps, loopAt };
 }
-function hat(t0, v) {
-  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  n.buffer = nb(); f.type = "highpass"; f.frequency.value = 7000; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.035);
-  n.connect(f).connect(g).connect(bus.bgm); n.start(t0, Math.random() * 0.5); n.stop(t0 + 0.05);
+// 펄스파(듀티 비율) PeriodicWave
+const waves = {};
+function wave(kind) {
+  if (waves[kind]) return waves[kind];
+  const d = kind === "p12" ? 0.125 : 0.25, n = 32, re = new Float32Array(n), im = new Float32Array(n);
+  for (let i = 1; i < n; i++) im[i] = 2 / (i * Math.PI) * Math.sin(i * Math.PI * d);
+  return waves[kind] = ac.createPeriodicWave(re, im);
+}
+let mode = "lobby", pending = null, bgmStep = 0, bgmNext = 0, pass = 0, echo = null;
+// 장면 전환 시 호출: 다음 16분음표부터 해당 곡 처음으로 (Unity: AudioSource 크로스페이드로 대체)
+export function setBgm(m) { if (!SONGS[m] || (m === mode && pending == null)) return; pending = m; if (!ac) { mode = m; pending = null; bgmStep = 0; pass = 0; } }
+function voice(t0, f, dur, v, { wave: w = "triangle", vib = 0, out = bus.bgm, send = 0, glideFrom = 0 } = {}) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  if (w[0] === "p") o.setPeriodicWave(wave(w)); else o.type = w;
+  if (glideFrom) { o.frequency.setValueAtTime(glideFrom, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.03); } else o.frequency.value = f;
+  if (vib && dur > 0.22) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = vib; lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(f * 0.012, t0 + Math.min(0.35, dur * 0.6)); l.connect(lg).connect(o.frequency); l.start(t0); l.stop(t0 + dur + 0.05); }
+  const rel = Math.min(0.06, dur * 0.3);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.005); g.gain.exponentialRampToValueAtTime(v * 0.6, t0 + 0.09);
+  g.gain.setValueAtTime(v * 0.6, t0 + Math.max(0.1, dur - rel)); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  o.connect(g).connect(out); if (send && echo) { const sg = ac.createGain(); sg.gain.value = send; g.connect(sg).connect(echo.in); }
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function makeEcho() {
+  const inp = ac.createGain(), d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
+  lp.type = "lowpass"; lp.frequency.value = 2600; fb.gain.value = 0.32;
+  inp.connect(d); d.connect(lp).connect(fb).connect(d); lp.connect(bus.bgm);
+  return { in: inp, d };
+}
+function hat(t0, v, open) {
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), len = open ? 0.12 : 0.035;
+  n.buffer = nb(); f.type = "highpass"; f.frequency.value = 7000; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + len);
+  n.connect(f).connect(g).connect(bus.bgm); n.start(t0, Math.random() * 0.5); n.stop(t0 + len + 0.02);
 }
 function snare(t0, v) {
   const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   n.buffer = nb(); f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.7; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
   n.connect(f).connect(g).connect(bus.bgm); n.start(t0, Math.random() * 0.5); n.stop(t0 + 0.13);
-  note("triangle", 190, t0, 0.06, v * 0.8);
+  voice(t0, 190, 0.06, v * 0.8, { glideFrom: 260 });
 }
-function kick(t0) {
+function kick(t0, v = 0.5) {
   const n = ac.createOscillator(), g = ac.createGain(); n.type = "sine"; n.frequency.setValueAtTime(150, t0); n.frequency.exponentialRampToValueAtTime(40, t0 + 0.1);
-  g.gain.setValueAtTime(0.5, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12); n.connect(g).connect(bus.bgm); n.start(t0); n.stop(t0 + 0.14);
+  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12); n.connect(g).connect(bus.bgm); n.start(t0); n.stop(t0 + 0.14);
 }
+const DRUMS = {   // 마디 16칸: k 킥 · s 스네어 · h 하이햇 · o 오픈햇
+  soft: { k: [0, 8], s: [], h: [4, 12], o: [], sB: [12] },
+  rock: { k: [0, 8, 10], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], o: [14] },
+  boss: { k: [0, 3, 6, 8, 11, 14], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], o: [6, 14] },
+};
 function startBgm() {
   bgmNext = now() + 0.1;
   setInterval(() => {
     if (!ac || ac.state !== "running") return;
+    if (!echo) echo = makeEcho();
+    if (bgmNext < now() - 0.25) bgmNext = now() + 0.05;               // 멈췄다 돌아오면 밀린 음 몰아치기 방지
     while (bgmNext < now() + 0.2) {
-      if (pending) { mode = pending; pending = null; track = 0; bgmStep = 0; }
-      const L = TRACKS[mode];
-      if (bgmStep > 0 && bgmStep % (64 * LOOPS) === 0) { track = (track + 1) % L.length; bgmStep = 0; }
-      const T = L[track % L.length], STEP = 60 / T.bpm / 4, i = bgmStep % 64, k = i % 16, ch = T.chords[i >> 4], t = bgmNext;
-      if (k % T.bassEvery === 0) note("triangle", mtof(ch[0] - 24 + (T.oct ? (k / T.bassEvery) % 2 * 12 : (T.bassEvery === 1 && k % 2 ? 12 : 0))), t, STEP * Math.max(1.5, T.bassEvery * 0.9), 0.5);
-      if (T.arp) note("square", mtof(ch[k % 3] + 12), t, STEP * 0.9, 0.05);
-      const m = T.mel[(T.melAll ? i : k) % T.mel.length];
-      if (m != null && (T.melAll || (i >> 4) % 2 === 1)) {
-        const pitch = T.melMode === "ct" ? ch[m % 3] + 12 * Math.floor(m / 3) + 12 : ch[0] + 12 + m;
-        note(T.lead, mtof(pitch), t, STEP * 1.8, T.lead === "sawtooth" ? 0.06 : 0.1);
+      if (pending) { mode = pending; pending = null; bgmStep = 0; pass = 0; }
+      const S = SONGS[mode], C = compile(mode);
+      if (bgmStep >= C.steps.length) { bgmStep = C.loopAt; pass++; }
+      const st = C.steps[bgmStep], k = st.k, B = 60 / S.bpm / 4, t = bgmNext + (k % 2 ? B * S.swing : 0), ch = st.ch, Dm = DRUMS[S.drums];
+      echo.d.delayTime.setValueAtTime(B * 3, t);
+      const intro = st.sec === "I";
+      // 리드(+ 두 번째 반복부터 3도 아래 화음)
+      if (st.mel && !(intro && st.mel == null)) {
+        const [m, d] = st.mel, oct = mode === "lobby" && pass % 2 ? 12 : 0;
+        voice(t, mtof(m + oct), B * d * 0.95, S.lead.v, { wave: S.lead.wave, vib: S.lead.vib, send: 0.35 });
+        if (pass % 2 === 1 && !intro) { const below = [...ch, ...ch.map(x => x + 12), ...ch.map(x => x + 24), ...ch.map(x => x + 36)].filter(x => x < m - 2).pop(); if (below) voice(t, mtof(below), B * d * 0.9, S.lead.v * 0.45, { wave: "p12" }); }
       }
-      if (T.hat.includes(k)) hat(t, 0.07);
-      if (T.snare && T.snare.includes(k)) snare(t, 0.2);
-      if ((T.kick || [0, 8]).includes(k)) kick(t);
-      bgmNext += STEP; bgmStep++;
+      // 베이스
+      const R = ch[0] - 12;
+      if (S.bass === "half" && k % 8 === 0) voice(t, mtof(k ? R + 7 : R), B * 7, 0.34, { wave: "triangle" });
+      if (S.bass === "oct8" && k % 2 === 0) voice(t, mtof(R + (k % 4 ? 12 : 0)), B * 1.8, 0.42, { wave: "triangle" });
+      if (S.bass === "drive") voice(t, mtof(R + ([0, 0, 12, 0][k % 4]) + (k >= 12 ? 7 : 0)), B * 0.9, 0.42, { wave: "triangle" });
+      // 아르페지오(전투) · 패드 분산화음(로비) · 반복 때 카운터 아르페지오
+      if (S.arp && !intro && k % 2 === 0) voice(t, mtof(ch[(k >> 1) % ch.length] + 12), B * 1.6, pass % 2 ? 0.045 : 0.03, { wave: "p12" });
+      if (intro && k % 2 === 0) voice(t, mtof(ch[(k >> 1) % ch.length] + 12), B * 1.6, 0.04 + bgmStep / C.steps.length * 0.02, { wave: "p12" });
+      if (S.pad && k % 4 === 0) voice(t, mtof(ch[(k >> 2) % 3] + 12 + (pass % 2 && k === 12 ? 12 : 0)), B * 3.6, 0.045, { wave: "triangle", send: 0.2 });
+      // 드럼 + 구간 끝 필인(마지막 4칸 스네어 연타)
+      const fillNow = st.fill && k >= 12 && S.drums !== "soft";
+      if (Dm.k.includes(k) && !fillNow) kick(t, S.drums === "soft" ? 0.3 : 0.5);
+      if (fillNow) snare(t, 0.1 + (k - 12) * 0.04);
+      else if (Dm.s.includes(k) || (Dm.sB && st.sec === "B" && Dm.sB.includes(k))) snare(t, S.drums === "soft" ? 0.08 : 0.2);
+      if (Dm.h.includes(k)) hat(t, S.drums === "soft" ? 0.04 : 0.06, Dm.o.includes(k));
+      if (st.fill && k === 15 && S.drums !== "soft") hat(t + B, 0.09, true);
+      bgmNext += B; bgmStep++;
     }
   }, 40);
 }

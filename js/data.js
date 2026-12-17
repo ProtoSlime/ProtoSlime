@@ -82,7 +82,8 @@ export const SKINS = {
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
 // 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
-export const UPDATE = {ver:"1.02",label:"release",notes:[
+export const UPDATE = {ver:"1.021",label:"release",notes:[
+  "ESC 및 키보드 단축키 입력 충돌 수정",
   "기존 UI·로비·타이틀 복원 및 원소 표시 개선",
   "적 밀도 감소·체력·원소 반응 강화, 황금 점액 비활성화",
   "직접 기술 강화 · 카드 진행도 분리 · 카메라와 자원 흡수 개선",

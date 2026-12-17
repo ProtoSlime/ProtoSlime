@@ -1026,7 +1026,8 @@ const SKINS = {
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
 // 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
-const UPDATE = {ver:"1.02",label:"release",notes:[
+const UPDATE = {ver:"1.021",label:"release",notes:[
+  "ESC 및 키보드 단축키 입력 충돌 수정",
   "기존 UI·로비·타이틀 복원 및 원소 표시 개선",
   "적 밀도 감소·체력·원소 반응 강화, 황금 점액 비활성화",
   "직접 기술 강화 · 카드 진행도 분리 · 카메라와 자원 흡수 개선",
@@ -5312,10 +5313,39 @@ __M.input = (() => {
 // 모바일: 화면 왼쪽 절반 = 원형 조이스틱(96px 고정) · 오른쪽 아래 버튼
 const { ELEMENTS } = __M.data;
 const elementKeys=Object.fromEntries(Object.entries(ELEMENTS).map(([id,k])=>["Key"+k.key,id]));
+// Physical key first (Korean/Japanese layouts); fallback for browsers without KeyboardEvent.code.
+function keyCode(e) {
+  if (e.code && e.code !== "Unidentified") return e.code;
+  const k = e.key || "";
+  if (/^[a-z]$/i.test(k)) return "Key" + k.toUpperCase();
+  if (/^[0-9]$/.test(k)) return "Digit" + k;
+  return ({"Esc":"Escape"," ":"Space","Spacebar":"Space","Shift":"ShiftLeft","Return":"Enter"})[k] || k;
+}
+const editableKeyTarget = e => !!e.target?.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])");
 function createInput(stage, onPress) {
   const st = { holdBtn: false, joy: null, jid: null, keys: new Set(), paused: false, skillBtn: [false, false, false], skillTap: [false, false, false], eTap: false };
   const R = 48, SK = [["Space"], ["KeyE", "Enter", "NumpadEnter"], ["ShiftLeft", "ShiftRight"]];
   st.mouse = false; st.onSkillKey = null;
+  const clear = () => {
+    st.keys.clear(); st.mouse = false; st.skillBtn.fill(false); st.skillTap.fill(false);
+    st.eTap = false; st.holdBtn = false; st.element = null;
+    st.jid = null; st.joy = null;
+  };
+  const pause = value => { if (st.paused !== value) { clear(); st.paused = value; } };
+  const keyDown = e => {
+    const code = keyCode(e);
+    if (st.paused || editableKeyTarget(e) || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return false;
+    if (!["KeyW","KeyA","KeyS","KeyD","KeyF"].includes(code) && !SK.some(c=>c.includes(code)) && !elementKeys[code]) return false;
+    // A held key must not restart an action after closing a panel or returning focus.
+    if (e.repeat && !st.keys.has(code)) return true;
+    st.keys.add(code);
+    if (!e.repeat) {
+      SK.forEach((c, i) => { if (c.includes(code)) { st.skillTap[i] = true; st.onSkillKey?.(i); } });
+      if (elementKeys[code]) st.element = elementKeys[code];
+      if (code === "KeyF") st.eTap = true;
+    }
+    return true;
+  };
   // 화면 고정 회전(설정): 화면 좌표 → 무대(#stage) 안 좌표. main이 rot(0·90·-90)을 정함
   st.rot = 0;
   const toLocal = (x, y) => st.rot === 90 ? { x: y, y: innerWidth - x } : st.rot === -90 ? { x: innerHeight - y, y: x } : { x, y };
@@ -5326,10 +5356,10 @@ function createInput(stage, onPress) {
     e.preventDefault(); onPress?.();
     if (e.pointerType === "mouse") { if (e.button === 0 && !st.paused) { st.mouse = true; st.skillTap[1] = true; st.onSkillKey?.(1); } return; }   // 좌클릭 = 스킬2
     const q = toLocal(e.clientX, e.clientY);
-    if (q.x < stage.clientWidth / 2 && st.jid === null) { st.jid = e.pointerId; st.joy = { bx: q.x, by: q.y, kx: q.x, ky: q.y }; stage.setPointerCapture?.(e.pointerId); }
+    if (!st.paused && q.x < stage.clientWidth / 2 && st.jid === null) { st.jid = e.pointerId; st.joy = { bx: q.x, by: q.y, kx: q.x, ky: q.y }; stage.setPointerCapture?.(e.pointerId); }
   });
   stage.addEventListener("pointermove", e => {
-    if (e.pointerId !== st.jid) return;
+    if (e.pointerId !== st.jid || !st.joy) return;
     const j = st.joy, q = toLocal(e.clientX, e.clientY); let dx = q.x - j.bx, dy = q.y - j.by; const l = Math.hypot(dx, dy);
     if (l > R) { dx *= R / l; dy *= R / l; }
     j.kx = j.bx + dx; j.ky = j.by + dy;
@@ -5339,21 +5369,13 @@ function createInput(stage, onPress) {
   // iOS: 이동 + 스킬 버튼 두 손가락 중 취소가 무대 밖으로 가면 조이스틱이 눌린 채 남던 문제 → 손가락이 없으면 해제
   const clearJoy = () => { st.jid = null; st.joy = null; };
   addEventListener("touchend", e => { if (!e.touches.length) clearJoy(); }); addEventListener("touchcancel", e => { if (!e.touches.length) clearJoy(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { clearJoy(); st.keys.clear(); } });
-  addEventListener("keydown", e => {
-    if (e.code === "Space") e.preventDefault();
-    if (st.paused) return;
-    st.keys.add(e.code);
-    if (e.repeat) return;
-    SK.forEach((c, i) => { if (c.includes(e.code)) { st.skillTap[i] = true; st.onSkillKey?.(i); } });
-    if (!e.ctrlKey && !e.metaKey && !e.altKey && elementKeys[e.code]) st.element=elementKeys[e.code];
-    if (e.code === "KeyF") st.eTap = true;
-  });
-  addEventListener("keyup", e => st.keys.delete(e.code));
-  addEventListener("blur", () => { st.keys.clear(); clearJoy(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clear(); });
+  // Key-up is captured even while a text field or button has focus.
+  addEventListener("keyup", e => st.keys.delete(keyCode(e)), true);
+  addEventListener("blur", clear);
 
   return {
-    ui: st, R,
+    ui: st, R, clear, pause, keyDown,
     read() {
       const k = st.keys; let mx = 0, my = 0;
       if (st.joy) { mx = (st.joy.kx - st.joy.bx) / R; my = (st.joy.ky - st.joy.by) / R; if (!Number.isFinite(mx) || !Number.isFinite(my)) { mx = my = 0; clearJoy(); } }
@@ -5370,7 +5392,7 @@ function createInput(stage, onPress) {
   };
 }
 
-return { get createInput() { return createInput; } };
+return { get keyCode() { return keyCode; }, get editableKeyTarget() { return editableKeyTarget; }, get createInput() { return createInput; } };
 })();
 __M.sfx = (() => {
 // 임시 사운드: WebAudio 합성(파일 없음). 전자음(사각·톱니파 + 8비트 크러셔) 효과음 + 배경음악 4곡(로비·전투 2·보스).
@@ -5956,6 +5978,7 @@ const D = {
   "삼원소 원정 전용 리부트 · 독립 저장":["Elemental expedition reboot · separate saves","三元素遠征リブート・独立セーブ"],
   "다섯 원소 필드와 다섯 보스 · 전용 공격 모션":["Five fields and bosses · unique attacks","5つの元素フィールドとボス・専用攻撃"],
   "원소 내성과 원소폭발 리워크 · 원소 부착 표시":["Resistance and burst rework · attachment icons","元素耐性と元素爆発・付着アイコン"],
+  "ESC 및 키보드 단축키 입력 충돌 수정":["Fixed Escape and keyboard shortcut conflicts","ESC・キーボードショートカットの入力競合を修正"],
   "직접 기술 강화 · 카드 진행도 분리 · 카메라와 자원 흡수 개선":["Direct skill upgrades, separate card progress, smoother camera and pickups","直接技強化・カード進行分離・カメラと資源吸収改善"],
   "강화석으로 기술을 직접 강화하세요":["Spend upgrade stones to upgrade skills directly","強化石で技を直接強化"],
   "한 장을 골라요 · 강화석을 얻으면 카드 진행도 증가":["Choose one card. Collecting stones fills card progress","1枚選択・強化石獲得でカード進行"],
@@ -6602,7 +6625,7 @@ const { buildAtlas } = __M.atlas;
 const { forageInit } = __M.forage;
 const { manualElementUpgrade, elementUpgradeCost, recommendCard, restoreElements, createGame, step, equip, unequip, upgrade, upgradeCost, skillMax, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, gooAwake, lobbyRoom, forkChoose, forkBuy, forkCost, stageDur } = __M.core;
 const { createRenderer } = __M.render;
-const { createInput } = __M.input;
+const { createInput, keyCode, editableKeyTarget } = __M.input;
 const { installPixelUI, blobURL } = __M.pixelui;
 const sfx = __M.sfx;
 const { createJuice } = __M.juice;
@@ -6774,7 +6797,7 @@ function jelly(el, onTap, snd = "click", onLong = null) {
   };
   el.addEventListener("pointerup", release); el.addEventListener("pointercancel", release);
   el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { o.v += 2.5; sfx.play("hover"); } });
-  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); o.x = 0.25; o.v = -8; sfx.play(snd || "click"); onTap?.(e); } });
+  el.addEventListener("keydown", e => { if (!e.repeat && !e.isComposing && !el.disabled && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); o.x = 0.25; o.v = -8; sfx.play(snd || "click"); onTap?.(e); } });
   jellies.set(el, o); return o;
 }
 const kick = (el, a = 0.25) => { const o = jellies.get(el); if (o) { o.x = a; o.v = -6; } };
@@ -6834,7 +6857,7 @@ function drawHatch() {
   $$("[data-spc]").forEach(b => jelly(b, () => {
     const k = b.dataset.spc; if (!speciesOpen(k)) { sfx.play("locked"); kick(b, 0.35); toast(`판 ${SPECIES[k].unlock}번 끝내면 열려요`); return; }
     species = k; try { localStorage.setItem("goo10.species", k); } catch {} sfx.play("skin"); kick(b, 0.4); $$("[data-spc]").forEach(q => { const on = q === b; q.classList.toggle("butter", on); q.setAttribute("aria-pressed", on); }); if (s && s.lobby) s.species = k;
-    setTimeout(() => { if (!$("hatchDim").hidden) closeDim(); }, 180);   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘(언어 창과 같음)
+    setTimeout(() => { if (open.at(-1) === "hatchDim") closeDim(); }, 180);   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘(언어 창과 같음)
   }, "click"));
 }
 let skin = "base"; try { skin = SKINS[localStorage.getItem("goo10.skin")] ? localStorage.getItem("goo10.skin") : "base"; } catch {}
@@ -6842,10 +6865,10 @@ let hat = null; try { hat = HATS[localStorage.getItem("goo10.hat")] ? localStora
 const hatOk = (k, sk) => !!HATS[k] && (!HATS[k].only || HATS[k].only.includes(sk));
 const hatOn = () => (hat && hatOk(hat, skin) ? hat : null);   // 스킨에 맞지 않는 모자는 안 씀
 const SCENE_BG = { title: "#3b2d4f", lobby: "#163d2c", game: "#5bbd3c" };   // 화면 밖(주소창·홈 바 아래 등)이 보여도 흰 면 대신 장면 색
-function setScene(n) { scene = n; document.body.classList.remove("tri"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
+function setScene(n) { input.clear(); scene = n; document.body.classList.remove("tri"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
 function iris(mid) {                                                 // 원형 전환: 화면 도트 해상도 캔버스에 계단진 원을 그림(픽셀 원칙, 부드러운 마스크 대신)
-  if (busy) return; busy = true; sfx.play("warp");
+  if (busy) return; busy = true; input.clear(); sfx.play("warp");
   const el = $("iris"), g = el.getContext("2d");
   let cx = VW / 2, cy = VH / 2;
   const at = () => { const d = s ? render.toScreen(s.p.x, s.p.y - 4) : { x: VW / 2, y: VH / 2 }; cx = Math.round(d.x); cy = Math.round(d.y); };
@@ -7399,18 +7422,18 @@ $$(".sk").forEach(b => {
 
 // ---- 팝업 스택 (열려 있으면 일시정지) ----
 function openDim(id) {
-  if (!s && id !== "setDim" && id !== "guideDim" && id !== "langDim") return;
+  if (!s && !["setDim","guideDim","langDim","errDim","backupDim","codeDim"].includes(id)) return;
   if (id === "slimeDim" && scene !== "game") return;
   const el = $(id); if (!el) return;                                 // 없는 창 id → 스택이 꼬이지 않게 무시
   open=open.filter(k=>k!==id&&$(k)&&!$(k).hidden);
   open.push(id);
   el.style.visibility="";
-  open.forEach((k,i)=>{$(k).style.zIndex=String(6+i);});
+  open.forEach((k,i)=>{$(k).style.zIndex=String(7+i);});
   if(id==="guideDim") for(const n of $$("[data-tri]")) {
     n._old??=n.__ko||n.firstChild?.__ko||n.textContent;
     n.textContent=(scene==="game"?s.el:triMode)?n.dataset.tri:n._old;
   }
-  el.hidden = false; input.ui.paused = true; sfx.play("open");
+  el.hidden = false; input.pause(true); input.clear(); document.activeElement?.blur?.(); sfx.play("open");
   if (id === "slimeDim") drawPicker(true);
   if (id === "setDim") { drawSettings(); drawDevOpt(); $("setTitle").textContent = scene === "game" ? "일시정지" : "설정"; if (scene === "game") saveRun(); }
   if (id === "guideDim") selectTab(coarse ? "mo" : "pc", true);
@@ -7426,13 +7449,13 @@ function openDim(id) {
 }
 function closeAllDims() {                                          // 장면 전환 시 열린 창 모두 닫기(소리 없음)
   while (open.length) { const el = $(open.pop()); if (el) el.hidden = true; }
-  input.ui.paused = false;
+  input.pause(false); input.clear();
 }
 function closeDim(force) {
   if (open[open.length - 1] === "cardDim" && force !== true) return;   // 카드는 골라야 닫힘
   const id = open.pop(); if (!id) return; redraw = true;
   if (id === "forkDim" && s && s.fork) s.fork = false;              // (0.8) 갈림길을 고르지 않고 닫으면 그냥 지나감
-  if ($(id)) $(id).hidden = true; input.ui.paused = open.length > 0; sfx.play("close");
+  if ($(id)) $(id).hidden = true; input.pause(open.length > 0); input.clear(); document.activeElement?.blur?.(); sfx.play("close");
   if (id === "detailDim" && open.includes("slimeDim")) drawPicker();
 }
 jelly($("setBtn"), () => openDim("setDim"), "click");
@@ -7500,27 +7523,72 @@ function choose(i) {
   if(!pickCard(s,i)){const boss=!!s.offer.boss;s.offer=s.offer.filter(c=>c.kind!=="skill"||!s.el||El.cards(s).some(k=>k.skill===c.skill&&k.branch===c.branch));if(!s.offer.length){s.offer=null;closeDim(true);}else{s.offer.boss=boss;drawCards();}return;} sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
   closeDim(true); flush(); hud(true); saveRun();
 }
-addEventListener("keydown", e => {
+// One keyboard router: modal commands before gameplay, regardless of focused HUD button.
+function routeKey(e) {
+  const code = keyCode(e), enter = code === "Enter" || code === "NumpadEnter";
+  const consume = () => { e.preventDefault(); e.stopPropagation(); };
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (editableKeyTarget(e) && code !== "Escape") return;
   sfx.unlock();
-  if (e.repeat || busy) return;
-  if (e.code === "Escape") {                                        // Esc: 창이 열려 있으면 닫기, 아니면 설정 열기
-    if (open.length) closeDim(); else if (scene !== "title" && ov.hidden) { kick($("setBtn"), 0.3); openDim("setDim"); }
+  if (busy) return;
+  // Ignore stale hidden entries before routing, even before the next animation frame.
+  open = open.filter(id => $(id) && !$(id).hidden);
+  input.pause(open.length > 0);
+  const top = open.at(-1);
+  if (code === "Escape") {
+    consume();
+    if (e.repeat) return;
+    if (!$("rotDim").hidden) return;
+    if (top === "cardDim" || !top) { kick($("setBtn"), 0.3); openDim("setDim"); }
+    else closeDim();
+    return;
   }
-  if (e.code === "KeyR" && scene === "game" && ov.hidden) {        // R: 슬라임 강화 창 열기/닫기
-    if (open[open.length - 1] === "slimeDim") closeDim(); else if (!open.length) { kick($("slimeBtn"), 0.3); openDim("slimeDim"); }
+  if (!$("rotDim").hidden) return;
+  if (code === "KeyR" && scene === "game" && ov.hidden && (!top || top === "slimeDim")) {
+    consume();
+    if (!e.repeat) { if (top) closeDim(); else { kick($("slimeBtn"), 0.3); openDim("slimeDim"); } }
+    return;
   }
-  {                                                                 // (0.8) 카드·갈림길: 1·2·3 = 고르기, 같은 숫자 다시 또는 Enter = 확정
-    const top = open[open.length - 1], root = top === "cardDim" ? $("cards") : top === "forkDim" ? $("forkCards") : null;
-    if (root && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const i = +e.code.slice(-1) - 1, sl = root.querySelectorAll(".cslot")[i]; if (sl && sl.querySelector(".cpick")) { if (root._sel === i && !e.repeat) sl.querySelector(".cpick").dispatchEvent(new Event("keypick")); else { kick(sl.querySelector(".card"), 0.35); selectSlot(root, i); } } return; }
-    if (root && (e.code === "Enter" || e.code === "NumpadEnter") && root._sel >= 0) { const sl = root.querySelectorAll(".cslot")[root._sel]; if (sl) sl.querySelector(".cpick").dispatchEvent(new Event("keypick")); return; }
+  const root = top === "cardDim" ? $("cards") : top === "forkDim" ? $("forkCards") : null;
+  if (root && /^(Digit|Numpad)[1-3]$/.test(code)) {
+    consume();
+    if (e.repeat) return;
+    const i = +code.slice(-1) - 1, sl = root.querySelectorAll(".cslot")[i];
+    if (sl?.querySelector(".cpick")) {
+      if (root._sel === i) sl.querySelector(".cpick").dispatchEvent(new Event("keypick"));
+      else { kick(sl.querySelector(".card"), 0.35); selectSlot(root, i); }
+    }
+    return;
   }
-  if (devUnlocked && scene === "game" && /^Digit[0-7]$/.test(e.code) && !open.length) { const m = juice.toggleKey(e.code.slice(5)); if (m) toast(m); return; }   // 디버그: 연출 토글
-  if (e.code === "Space" && scene === "lobby") e.preventDefault();   // (0.8) 로비 Space = 돌진(입력 어댑터가 처리) · 시작은 Enter
-  if (e.code === "KeyG" && scene === "lobby" && document.body.classList.contains("hasrun") && ov.hidden && !open.length && !busy) { kick($("newBtn"), 0.3); newGame(); return; }   // (0.8) G = 새 게임
-  if ((e.code === "Enter" || e.code === "NumpadEnter") && scene === "lobby" && ov.hidden && !open.length && !busy) { e.preventDefault(); kick($("startBtn"), 0.3); lobbyStart(); return; }   // 로비: Space = 시작
-  if (e.code === "KeyF" && scene === "lobby" && open.length && ["skinDim", "diffDim", "metaDim", "hallDim"].includes(open[open.length - 1])) { closeDim(); input.ui.eTap = false; queueMicrotask(() => (input.ui.eTap = false)); return; }   // 로비 창은 F로 다시 닫기(닫자마자 다시 열리지 않게)
-  if ((e.code === "Enter" || e.code === "Space") && !ov.hidden && !open.length) { e.preventDefault(); kick($("go")); sfx.play("click"); setTimeout(goAction, 120); }
-});
+  if (root && enter && root._sel >= 0) {
+    consume();
+    if (!e.repeat) root.querySelectorAll(".cslot")[root._sel]?.querySelector(".cpick")?.dispatchEvent(new Event("keypick"));
+    return;
+  }
+  if (top) {
+    if ((enter || code === "Space") && e.target?.closest?.("button") && !$(top).contains(e.target)) { consume(); return; }
+    if (code === "KeyF" && scene === "lobby" && ["skinDim","diffDim","metaDim","hallDim","hatchDim","shopDim"].includes(top)) {
+      consume(); if (!e.repeat) closeDim();
+    }
+    return;
+  }
+  if (!ov.hidden) {
+    if (e.target?.closest?.("button")) return;
+    if (enter || code === "Space") { consume(); if (!e.repeat) { kick($("go")); sfx.play("click"); setTimeout(goAction, 120); } }
+    return;
+  }
+  if (devUnlocked && scene === "game" && /^Digit[0-7]$/.test(code)) {
+    consume(); if (!e.repeat) { const m = juice.toggleKey(code.slice(5)); if (m) toast(m); } return;
+  }
+  if (code === "KeyG" && scene === "lobby" && document.body.classList.contains("hasrun")) {
+    consume(); if (!e.repeat) { kick($("newBtn"), 0.3); newGame(); } return;
+  }
+  if (enter && scene === "lobby") {
+    consume(); if (!e.repeat) { kick($("startBtn"), 0.3); lobbyStart(); } return;
+  }
+  if (input.keyDown(e)) consume();
+}
+addEventListener("keydown", routeKey, true);
 
 // 옷장 나무: 스킨 교체(다음 판에도 유지)
 function drawSkins() {
@@ -7957,7 +8025,7 @@ function freshButton(i) {
   for (let k = 0; k < 8; k++) { const p = document.createElement("i"); p.className = "spark"; p.style.setProperty("--a", k * 45 + "deg"); b.append(p); setTimeout(() => p.remove(), 700); }
   const stop = () => { b.classList.remove("tapme"); a.remove(); b.removeEventListener("pointerdown", stop); };
   b.addEventListener("pointerdown", stop); setTimeout(() => b.classList.remove("fresh"), 1100); setTimeout(stop, 9000);
-  if (i != null) { const once = ev => { if ((i === 0 && ev.code === "Space") || (i === 1 && /KeyE|Enter/.test(ev.code)) || (i === 2 && /Shift/.test(ev.code))) { stop(); removeEventListener("keydown", once); } }; addEventListener("keydown", once); }
+  if (i != null) { const once = ev => { if ((i === 0 && ev.code === "Space") || (i === 1 && /KeyE|Enter/.test(ev.code)) || (i === 2 && /Shift/.test(ev.code))) { stop(); removeEventListener("keydown", once, true); } }; addEventListener("keydown", once, true); }
 }
 // ---- 루프 ----
 const COMBO = $("combo"), PROMPT = $("prompt"), ACT = $("actBtn");
@@ -8009,7 +8077,7 @@ function loop(t) {
 }
 function fixPos() { const g = goodPos || (s.lobby ? s.lobby.spawn : { x: 0, y: 0 }); s.p.x = g.x; s.p.y = g.y; s.p.vx = s.p.vy = 0; }   // 마지막 정상 위치(NaN 방지)
 function frameStep(t) {
-  if(open.length){if(open.includes("cardDim")&&!s?.offer){$("cardDim").hidden=true;}open=open.filter(id=>$(id)&&!$(id).hidden);input.ui.paused=open.length>0;}
+  if(open.length){if(open.includes("cardDim")&&!s?.offer){$("cardDim").hidden=true;}open=open.filter(id=>$(id)&&!$(id).hidden);} input.pause(open.length>0);
   const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; fpsWatch(dt); cardTick(dt); guideTick(dt); if ((frame & 7) === 0) placeTip();
   const hideCursor = !coarse && scene !== "title" && ov.hidden && !open.length;      // 인게임: 마우스 숨김
   if (hideCursor !== cursorOff) { cursorOff = hideCursor; document.body.classList.toggle("nocursor", hideCursor); }
@@ -8076,7 +8144,7 @@ window.__goo = { get state() { return s; }, get scene() { return scene; }, start
 function drawLang() { $("langState").textContent = LANGS[getLang()]; $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === getLang())); }
 jelly($("langBtn"), () => openDim("langDim"), "click");
 jelly($("setLangBtn"), () => openDim("langDim"), "click");
-$$("[data-lang]").forEach(b => jelly(b, () => { setLang(b.dataset.lang); drawLang(); kick(b, 0.4); setTimeout(() => { if (!$("langDim").hidden) closeDim(); }, 180); }, "tab"));   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘
+$$("[data-lang]").forEach(b => jelly(b, () => { setLang(b.dataset.lang); drawLang(); kick(b, 0.4); setTimeout(() => { if (open.at(-1) === "langDim") closeDim(); }, 180); }, "tab"));   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘
 drawLang(); installI18n();
 
 return {  };

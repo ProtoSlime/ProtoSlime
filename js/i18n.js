@@ -11,6 +11,7 @@ const D = {
   "삼원소 원정 전용 리부트 · 독립 저장":["Elemental expedition reboot · separate saves","三元素遠征リブート・独立セーブ"],
   "다섯 원소 필드와 다섯 보스 · 전용 공격 모션":["Five fields and bosses · unique attacks","5つの元素フィールドとボス・専用攻撃"],
   "원소 내성과 원소폭발 리워크 · 원소 부착 표시":["Resistance and burst rework · attachment icons","元素耐性と元素爆発・付着アイコン"],
+  "ESC 및 키보드 단축키 입력 충돌 수정":["Fixed Escape and keyboard shortcut conflicts","ESC・キーボードショートカットの入力競合を修正"],
   "직접 기술 강화 · 카드 진행도 분리 · 카메라와 자원 흡수 개선":["Direct skill upgrades, separate card progress, smoother camera and pickups","直接技強化・カード進行分離・カメラと資源吸収改善"],
   "강화석으로 기술을 직접 강화하세요":["Spend upgrade stones to upgrade skills directly","強化石で技を直接強化"],
   "한 장을 골라요 · 강화석을 얻으면 카드 진행도 증가":["Choose one card. Collecting stones fills card progress","1枚選択・強化石獲得でカード進行"],

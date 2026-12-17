@@ -6,7 +6,7 @@ import { buildAtlas } from "./atlas.js";
 import { forageInit } from "./forage.js";
 import { manualElementUpgrade, elementUpgradeCost, recommendCard, restoreElements, createGame, step, equip, unequip, upgrade, upgradeCost, skillMax, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, gooAwake, lobbyRoom, forkChoose, forkBuy, forkCost, stageDur } from "./core.js";
 import { createRenderer } from "./render.js";
-import { createInput } from "./input.js";
+import { createInput, keyCode, editableKeyTarget } from "./input.js";
 import { installPixelUI, blobURL } from "./pixelui.js";
 import * as sfx from "./sfx.js";
 import { createJuice } from "./juice.js";
@@ -178,7 +178,7 @@ function jelly(el, onTap, snd = "click", onLong = null) {
   };
   el.addEventListener("pointerup", release); el.addEventListener("pointercancel", release);
   el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { o.v += 2.5; sfx.play("hover"); } });
-  el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); o.x = 0.25; o.v = -8; sfx.play(snd || "click"); onTap?.(e); } });
+  el.addEventListener("keydown", e => { if (!e.repeat && !e.isComposing && !el.disabled && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); o.x = 0.25; o.v = -8; sfx.play(snd || "click"); onTap?.(e); } });
   jellies.set(el, o); return o;
 }
 const kick = (el, a = 0.25) => { const o = jellies.get(el); if (o) { o.x = a; o.v = -6; } };
@@ -238,7 +238,7 @@ function drawHatch() {
   $$("[data-spc]").forEach(b => jelly(b, () => {
     const k = b.dataset.spc; if (!speciesOpen(k)) { sfx.play("locked"); kick(b, 0.35); toast(`판 ${SPECIES[k].unlock}번 끝내면 열려요`); return; }
     species = k; try { localStorage.setItem("goo10.species", k); } catch {} sfx.play("skin"); kick(b, 0.4); $$("[data-spc]").forEach(q => { const on = q === b; q.classList.toggle("butter", on); q.setAttribute("aria-pressed", on); }); if (s && s.lobby) s.species = k;
-    setTimeout(() => { if (!$("hatchDim").hidden) closeDim(); }, 180);   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘(언어 창과 같음)
+    setTimeout(() => { if (open.at(-1) === "hatchDim") closeDim(); }, 180);   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘(언어 창과 같음)
   }, "click"));
 }
 let skin = "base"; try { skin = SKINS[localStorage.getItem("goo10.skin")] ? localStorage.getItem("goo10.skin") : "base"; } catch {}
@@ -246,10 +246,10 @@ let hat = null; try { hat = HATS[localStorage.getItem("goo10.hat")] ? localStora
 const hatOk = (k, sk) => !!HATS[k] && (!HATS[k].only || HATS[k].only.includes(sk));
 const hatOn = () => (hat && hatOk(hat, skin) ? hat : null);   // 스킨에 맞지 않는 모자는 안 씀
 const SCENE_BG = { title: "#3b2d4f", lobby: "#163d2c", game: "#5bbd3c" };   // 화면 밖(주소창·홈 바 아래 등)이 보여도 흰 면 대신 장면 색
-function setScene(n) { scene = n; document.body.classList.remove("tri"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
+function setScene(n) { input.clear(); scene = n; document.body.classList.remove("tri"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
 function iris(mid) {                                                 // 원형 전환: 화면 도트 해상도 캔버스에 계단진 원을 그림(픽셀 원칙, 부드러운 마스크 대신)
-  if (busy) return; busy = true; sfx.play("warp");
+  if (busy) return; busy = true; input.clear(); sfx.play("warp");
   const el = $("iris"), g = el.getContext("2d");
   let cx = VW / 2, cy = VH / 2;
   const at = () => { const d = s ? render.toScreen(s.p.x, s.p.y - 4) : { x: VW / 2, y: VH / 2 }; cx = Math.round(d.x); cy = Math.round(d.y); };
@@ -803,18 +803,18 @@ $$(".sk").forEach(b => {
 
 // ---- 팝업 스택 (열려 있으면 일시정지) ----
 function openDim(id) {
-  if (!s && id !== "setDim" && id !== "guideDim" && id !== "langDim") return;
+  if (!s && !["setDim","guideDim","langDim","errDim","backupDim","codeDim"].includes(id)) return;
   if (id === "slimeDim" && scene !== "game") return;
   const el = $(id); if (!el) return;                                 // 없는 창 id → 스택이 꼬이지 않게 무시
   open=open.filter(k=>k!==id&&$(k)&&!$(k).hidden);
   open.push(id);
   el.style.visibility="";
-  open.forEach((k,i)=>{$(k).style.zIndex=String(6+i);});
+  open.forEach((k,i)=>{$(k).style.zIndex=String(7+i);});
   if(id==="guideDim") for(const n of $$("[data-tri]")) {
     n._old??=n.__ko||n.firstChild?.__ko||n.textContent;
     n.textContent=(scene==="game"?s.el:triMode)?n.dataset.tri:n._old;
   }
-  el.hidden = false; input.ui.paused = true; sfx.play("open");
+  el.hidden = false; input.pause(true); input.clear(); document.activeElement?.blur?.(); sfx.play("open");
   if (id === "slimeDim") drawPicker(true);
   if (id === "setDim") { drawSettings(); drawDevOpt(); $("setTitle").textContent = scene === "game" ? "일시정지" : "설정"; if (scene === "game") saveRun(); }
   if (id === "guideDim") selectTab(coarse ? "mo" : "pc", true);
@@ -830,13 +830,13 @@ function openDim(id) {
 }
 function closeAllDims() {                                          // 장면 전환 시 열린 창 모두 닫기(소리 없음)
   while (open.length) { const el = $(open.pop()); if (el) el.hidden = true; }
-  input.ui.paused = false;
+  input.pause(false); input.clear();
 }
 function closeDim(force) {
   if (open[open.length - 1] === "cardDim" && force !== true) return;   // 카드는 골라야 닫힘
   const id = open.pop(); if (!id) return; redraw = true;
   if (id === "forkDim" && s && s.fork) s.fork = false;              // (0.8) 갈림길을 고르지 않고 닫으면 그냥 지나감
-  if ($(id)) $(id).hidden = true; input.ui.paused = open.length > 0; sfx.play("close");
+  if ($(id)) $(id).hidden = true; input.pause(open.length > 0); input.clear(); document.activeElement?.blur?.(); sfx.play("close");
   if (id === "detailDim" && open.includes("slimeDim")) drawPicker();
 }
 jelly($("setBtn"), () => openDim("setDim"), "click");
@@ -904,27 +904,72 @@ function choose(i) {
   if(!pickCard(s,i)){const boss=!!s.offer.boss;s.offer=s.offer.filter(c=>c.kind!=="skill"||!s.el||El.cards(s).some(k=>k.skill===c.skill&&k.branch===c.branch));if(!s.offer.length){s.offer=null;closeDim(true);}else{s.offer.boss=boss;drawCards();}return;} sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
   closeDim(true); flush(); hud(true); saveRun();
 }
-addEventListener("keydown", e => {
+// One keyboard router: modal commands before gameplay, regardless of focused HUD button.
+function routeKey(e) {
+  const code = keyCode(e), enter = code === "Enter" || code === "NumpadEnter";
+  const consume = () => { e.preventDefault(); e.stopPropagation(); };
+  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (editableKeyTarget(e) && code !== "Escape") return;
   sfx.unlock();
-  if (e.repeat || busy) return;
-  if (e.code === "Escape") {                                        // Esc: 창이 열려 있으면 닫기, 아니면 설정 열기
-    if (open.length) closeDim(); else if (scene !== "title" && ov.hidden) { kick($("setBtn"), 0.3); openDim("setDim"); }
+  if (busy) return;
+  // Ignore stale hidden entries before routing, even before the next animation frame.
+  open = open.filter(id => $(id) && !$(id).hidden);
+  input.pause(open.length > 0);
+  const top = open.at(-1);
+  if (code === "Escape") {
+    consume();
+    if (e.repeat) return;
+    if (!$("rotDim").hidden) return;
+    if (top === "cardDim" || !top) { kick($("setBtn"), 0.3); openDim("setDim"); }
+    else closeDim();
+    return;
   }
-  if (e.code === "KeyR" && scene === "game" && ov.hidden) {        // R: 슬라임 강화 창 열기/닫기
-    if (open[open.length - 1] === "slimeDim") closeDim(); else if (!open.length) { kick($("slimeBtn"), 0.3); openDim("slimeDim"); }
+  if (!$("rotDim").hidden) return;
+  if (code === "KeyR" && scene === "game" && ov.hidden && (!top || top === "slimeDim")) {
+    consume();
+    if (!e.repeat) { if (top) closeDim(); else { kick($("slimeBtn"), 0.3); openDim("slimeDim"); } }
+    return;
   }
-  {                                                                 // (0.8) 카드·갈림길: 1·2·3 = 고르기, 같은 숫자 다시 또는 Enter = 확정
-    const top = open[open.length - 1], root = top === "cardDim" ? $("cards") : top === "forkDim" ? $("forkCards") : null;
-    if (root && /^(Digit|Numpad)[1-3]$/.test(e.code)) { const i = +e.code.slice(-1) - 1, sl = root.querySelectorAll(".cslot")[i]; if (sl && sl.querySelector(".cpick")) { if (root._sel === i && !e.repeat) sl.querySelector(".cpick").dispatchEvent(new Event("keypick")); else { kick(sl.querySelector(".card"), 0.35); selectSlot(root, i); } } return; }
-    if (root && (e.code === "Enter" || e.code === "NumpadEnter") && root._sel >= 0) { const sl = root.querySelectorAll(".cslot")[root._sel]; if (sl) sl.querySelector(".cpick").dispatchEvent(new Event("keypick")); return; }
+  const root = top === "cardDim" ? $("cards") : top === "forkDim" ? $("forkCards") : null;
+  if (root && /^(Digit|Numpad)[1-3]$/.test(code)) {
+    consume();
+    if (e.repeat) return;
+    const i = +code.slice(-1) - 1, sl = root.querySelectorAll(".cslot")[i];
+    if (sl?.querySelector(".cpick")) {
+      if (root._sel === i) sl.querySelector(".cpick").dispatchEvent(new Event("keypick"));
+      else { kick(sl.querySelector(".card"), 0.35); selectSlot(root, i); }
+    }
+    return;
   }
-  if (devUnlocked && scene === "game" && /^Digit[0-7]$/.test(e.code) && !open.length) { const m = juice.toggleKey(e.code.slice(5)); if (m) toast(m); return; }   // 디버그: 연출 토글
-  if (e.code === "Space" && scene === "lobby") e.preventDefault();   // (0.8) 로비 Space = 돌진(입력 어댑터가 처리) · 시작은 Enter
-  if (e.code === "KeyG" && scene === "lobby" && document.body.classList.contains("hasrun") && ov.hidden && !open.length && !busy) { kick($("newBtn"), 0.3); newGame(); return; }   // (0.8) G = 새 게임
-  if ((e.code === "Enter" || e.code === "NumpadEnter") && scene === "lobby" && ov.hidden && !open.length && !busy) { e.preventDefault(); kick($("startBtn"), 0.3); lobbyStart(); return; }   // 로비: Space = 시작
-  if (e.code === "KeyF" && scene === "lobby" && open.length && ["skinDim", "diffDim", "metaDim", "hallDim"].includes(open[open.length - 1])) { closeDim(); input.ui.eTap = false; queueMicrotask(() => (input.ui.eTap = false)); return; }   // 로비 창은 F로 다시 닫기(닫자마자 다시 열리지 않게)
-  if ((e.code === "Enter" || e.code === "Space") && !ov.hidden && !open.length) { e.preventDefault(); kick($("go")); sfx.play("click"); setTimeout(goAction, 120); }
-});
+  if (root && enter && root._sel >= 0) {
+    consume();
+    if (!e.repeat) root.querySelectorAll(".cslot")[root._sel]?.querySelector(".cpick")?.dispatchEvent(new Event("keypick"));
+    return;
+  }
+  if (top) {
+    if ((enter || code === "Space") && e.target?.closest?.("button") && !$(top).contains(e.target)) { consume(); return; }
+    if (code === "KeyF" && scene === "lobby" && ["skinDim","diffDim","metaDim","hallDim","hatchDim","shopDim"].includes(top)) {
+      consume(); if (!e.repeat) closeDim();
+    }
+    return;
+  }
+  if (!ov.hidden) {
+    if (e.target?.closest?.("button")) return;
+    if (enter || code === "Space") { consume(); if (!e.repeat) { kick($("go")); sfx.play("click"); setTimeout(goAction, 120); } }
+    return;
+  }
+  if (devUnlocked && scene === "game" && /^Digit[0-7]$/.test(code)) {
+    consume(); if (!e.repeat) { const m = juice.toggleKey(code.slice(5)); if (m) toast(m); } return;
+  }
+  if (code === "KeyG" && scene === "lobby" && document.body.classList.contains("hasrun")) {
+    consume(); if (!e.repeat) { kick($("newBtn"), 0.3); newGame(); } return;
+  }
+  if (enter && scene === "lobby") {
+    consume(); if (!e.repeat) { kick($("startBtn"), 0.3); lobbyStart(); } return;
+  }
+  if (input.keyDown(e)) consume();
+}
+addEventListener("keydown", routeKey, true);
 
 // 옷장 나무: 스킨 교체(다음 판에도 유지)
 function drawSkins() {
@@ -1361,7 +1406,7 @@ function freshButton(i) {
   for (let k = 0; k < 8; k++) { const p = document.createElement("i"); p.className = "spark"; p.style.setProperty("--a", k * 45 + "deg"); b.append(p); setTimeout(() => p.remove(), 700); }
   const stop = () => { b.classList.remove("tapme"); a.remove(); b.removeEventListener("pointerdown", stop); };
   b.addEventListener("pointerdown", stop); setTimeout(() => b.classList.remove("fresh"), 1100); setTimeout(stop, 9000);
-  if (i != null) { const once = ev => { if ((i === 0 && ev.code === "Space") || (i === 1 && /KeyE|Enter/.test(ev.code)) || (i === 2 && /Shift/.test(ev.code))) { stop(); removeEventListener("keydown", once); } }; addEventListener("keydown", once); }
+  if (i != null) { const once = ev => { if ((i === 0 && ev.code === "Space") || (i === 1 && /KeyE|Enter/.test(ev.code)) || (i === 2 && /Shift/.test(ev.code))) { stop(); removeEventListener("keydown", once, true); } }; addEventListener("keydown", once, true); }
 }
 // ---- 루프 ----
 const COMBO = $("combo"), PROMPT = $("prompt"), ACT = $("actBtn");
@@ -1413,7 +1458,7 @@ function loop(t) {
 }
 function fixPos() { const g = goodPos || (s.lobby ? s.lobby.spawn : { x: 0, y: 0 }); s.p.x = g.x; s.p.y = g.y; s.p.vx = s.p.vy = 0; }   // 마지막 정상 위치(NaN 방지)
 function frameStep(t) {
-  if(open.length){if(open.includes("cardDim")&&!s?.offer){$("cardDim").hidden=true;}open=open.filter(id=>$(id)&&!$(id).hidden);input.ui.paused=open.length>0;}
+  if(open.length){if(open.includes("cardDim")&&!s?.offer){$("cardDim").hidden=true;}open=open.filter(id=>$(id)&&!$(id).hidden);} input.pause(open.length>0);
   const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t; fpsWatch(dt); cardTick(dt); guideTick(dt); if ((frame & 7) === 0) placeTip();
   const hideCursor = !coarse && scene !== "title" && ov.hidden && !open.length;      // 인게임: 마우스 숨김
   if (hideCursor !== cursorOff) { cursorOff = hideCursor; document.body.classList.toggle("nocursor", hideCursor); }
@@ -1480,5 +1525,5 @@ window.__goo = { get state() { return s; }, get scene() { return scene; }, start
 function drawLang() { $("langState").textContent = LANGS[getLang()]; $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === getLang())); }
 jelly($("langBtn"), () => openDim("langDim"), "click");
 jelly($("setLangBtn"), () => openDim("langDim"), "click");
-$$("[data-lang]").forEach(b => jelly(b, () => { setLang(b.dataset.lang); drawLang(); kick(b, 0.4); setTimeout(() => { if (!$("langDim").hidden) closeDim(); }, 180); }, "tab"));   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘
+$$("[data-lang]").forEach(b => jelly(b, () => { setLang(b.dataset.lang); drawLang(); kick(b, 0.4); setTimeout(() => { if (open.at(-1) === "langDim") closeDim(); }, 180); }, "tab"));   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘
 drawLang(); installI18n();
