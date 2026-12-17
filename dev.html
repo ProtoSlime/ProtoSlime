@@ -498,14 +498,50 @@ body.scene-title #ov p,body.scene-title #kor{display:none}
 @media (pointer:coarse){.lt{width:68px;height:72px}.lt img,.lt .ic{width:24px;height:24px}}
 body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
 /* 화면 크기와 관계없이 인터페이스 비율 유지: --ui = 짧은 변 480px 기준 배율(0.75~1.5, 0.125 단위) */
-#hud,#side,#trio,#jellyHud,#openBtn,#startBtn,#actBtn,#banner,#combo,#tip,#bossbar,.dim>.panel,.diffwrap,.cardwrap,#jtoast{zoom:var(--ui,1)}.updl li,.mtxt small,.hint{word-break:keep-all}</style>
+#hud,#side,#trio,#jellyHud,#openBtn,#startBtn,#actBtn,#banner,#combo,#tip,#bossbar,.dim>.panel,.diffwrap,.cardwrap,#jtoast{zoom:var(--ui,1)}.updl li,.mtxt small,.hint{word-break:keep-all}
+#elMeter[hidden],#elements[hidden],#ruleset[hidden],#elBook[hidden],.tri #goo,.tri #elBook~*{display:none!important}
+#ruleset{display:flex;gap:8px}
+#ruleset button{padding:4px 14px;min-height:40px;font:16px var(--g14)}
+#elIntro{line-height:1.4;max-width:94%;text-align:center}
+#elMeter{pointer-events:auto;display:grid;gap:4px;min-width:158px;max-width:242px;text-align:left;background:var(--ink);border:0;box-shadow:0 3px #83608c;color:#fff7ec;padding:5px;font:13px var(--g11)}
+#fieldLine{padding:0 3px;line-height:1.2}
+#chargeLine{position:relative;display:block;overflow:hidden;background:#665484;text-align:center;height:18px}
+#chargeBar{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--elColor) 0 12px,#fff7ec 12px 14px)}
+#chargeText{position:relative;font:12px/18px var(--g11);text-shadow:var(--o2);color:white}
+.tri #trio{bottom:max(86px,calc(env(safe-area-inset-bottom) + 78px))}
+#elements{position:absolute;top:200px;right:0;display:flex;gap:8px}
+#elements button{position:relative;background:var(--tone);border:3px solid var(--ink);padding:0;width:60px;height:51px;box-shadow:0 4px 0 var(--ink),inset 0 -4px #0002;display:grid;justify-items:center;align-content:center;color:var(--ink);font:12px/14px var(--g11)}
+#elements button[aria-pressed=true]{top:-5px;outline:3px solid #fff7ec;box-shadow:0 4px var(--ink),inset 0 -5px var(--accent)}
+#elements img{width:32px;height:32px;margin:-3px 0;image-rendering:pixelated}
+#elements kbd{font:inherit;position:absolute;left:3px;top:2px}
+.tri .sk.charged{filter:drop-shadow(0 0 3px #fff7ec) drop-shadow(0 0 5px #ffad32)}
+#elBook{display:grid;gap:10px;font:15px/1.45 var(--g14);text-align:left}
+#elBook header,#elBook article{background:#fff7ec;border:3px solid var(--ink);padding:9px}
+#elBook article{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:8px}
+#elBook img{width:36px;image-rendering:pixelated}
+#elBook small{font:13px/1.4 var(--g11);display:block}
+#elBook b{color:#823d6b}
+@media(pointer:coarse){#elements kbd{display:none}.tri #trio{bottom:max(74px,calc(env(safe-area-inset-bottom) + 68px))}#elements{top:187px}#elements button{height:56px}}
+@media(max-height:440px) and (orientation:landscape){.tri #side{display:flex;gap:12px}.tri #trio{right:max(18px,env(safe-area-inset-right))}.tri #tip{max-width:230px}}
+#diffDim{overflow-y:auto;touch-action:pan-y}
+#diffDim .diffwrap{max-height:none;margin:auto}
+.tri .sk img{width:48px;height:48px}
+.tri #trio{bottom:max(94px,calc(env(safe-area-inset-bottom) + 86px))}
+@media(pointer:coarse){.tri #trio{bottom:max(83px,calc(env(safe-area-inset-bottom) + 76px))}}
+@media(max-height:500px) and (orientation:landscape){
+ #diffDim .modes{width:100%;flex-wrap:nowrap}
+ #diffDim .modes button{flex:1;min-width:0;height:54px;padding:0 2px}
+ #diffDim .diffs button small{font-size:12px;line-height:1.25}
+ #diffDim .diffs button{height:90px;padding:0 8px}
+}
+</style>
 </head>
 <body class="scene-title">
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="fx"></div>
   <div id="joy"><i></i></div>
-  <div id="hud"><div id="hearts"></div><div id="res" class="px"><img id="stoneIco" alt="강화석"><span id="stones">0</span><span id="atk" hidden></span></div><div id="goo" role="button" aria-label="웅덩이 색 게이지 (누르면 설명)"></div><div id="stageLbl"></div><div id="boons"></div></div>
+  <div id="hud"><div id="hearts"></div><div id="res" class="px"><img id="stoneIco" alt="강화석"><span id="stones">0</span><span id="atk" hidden></span></div><div id="goo" role="button" aria-label="웅덩이 색 게이지 (누르면 설명)"></div><button id="elMeter" class="jelly" hidden><span id="fieldLine"></span><span id="chargeLine"><b id="chargeBar"></b><strong id="chargeText"></strong></span></button><div id="stageLbl"></div><div id="boons"></div></div>
   <div id="tip" hidden></div>
   <div id="jtoast" hidden></div>
   <div id="side">
@@ -527,6 +563,7 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
     <button class="jelly round mint sk" data-i="0" aria-label="기술 1"><img alt=""><kbd>Space</kbd></button>
     <button class="jelly round mint sk" data-i="1" aria-label="기술 2"><img alt=""><kbd>E</kbd></button>
     <button class="jelly round mint sk" data-i="2" aria-label="기술 3"><img alt=""><kbd>Shift</kbd></button>
+    <div id="elements" hidden></div>
   </div>
 
   <div class="dim" id="setDim" hidden><div class="panel px" role="dialog" aria-label="설정">
@@ -563,33 +600,33 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
       <div class="kb"><span>W</span><span>A</span><span>S</span><span>D</span></div>
       <h3>공격 기술 (버튼 3개)</h3>
       <div class="krow">
-        <div class="keys"><span class="kc">Space</span></div><span>기술 1 (처음엔 돌진)</span>
-        <div class="keys"><span class="kc">E</span><span class="kc">엔터</span><span class="kc">좌클릭</span></div><span>기술 2</span>
-        <div class="keys"><span class="kc">Shift</span></div><span>기술 3</span>
+        <div class="keys"><span class="kc">Space</span></div><span><span data-tri="원소 대시">기술 1 (처음엔 돌진)</span></span>
+        <div class="keys"><span class="kc">E</span><span class="kc">엔터</span><span class="kc">좌클릭</span></div><span><span data-tri="원소탄">기술 2</span></span>
+        <div class="keys"><span class="kc">Shift</span></div><span><span data-tri="원소 궁극기">기술 3</span></span>
         <div class="keys"><span class="kc">F</span></div><span>로비 오브젝트 상호작용</span>
         <div class="keys"><span class="kc">R</span></div><span>슬라임 강화 창</span>
         <div class="keys"><span class="kc">Esc</span></div><span>설정 · 창 닫기</span>
       </div>
-      <p class="note">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 게이지를 누르면 설명.</p>
-      <p class="note">빈 칸의 키를 누르면 강화 창이 열려요. 누르고 있으면 준비될 때마다 사용돼요. 숫자 1~7 = 연출 켜고 끄기(디버그).</p>
+      <p class="note" data-tri="세 원소 버튼으로 전환 · 웅덩이를 흡수하면 궁극기가 충전돼요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 게이지를 누르면 설명.</p>
+      <p class="note" data-tri="원소 전환 Z X C · 버튼을 눌러도 바뀌어요">빈 칸의 키를 누르면 강화 창이 열려요. 누르고 있으면 준비될 때마다 사용돼요. 숫자 1~7 = 연출 켜고 끄기(디버그).</p>
     </div>
     <div class="pane" data-pane="mo" hidden>
       <div class="mock"><span class="mj"></span><span class="mt"><i></i><i></i><i></i></span>
         <small style="left:8px;top:8px">왼쪽 아무 곳: 조이스틱</small><small style="right:8px;top:8px">오른쪽 아래: 기술 3개</small></div>
       <div class="krow">
         <span class="kc">드래그</span><span>화면 왼쪽 절반 어디서든 끌면 원형 조이스틱으로 이동</span>
-        <span class="kc">위 원</span><span>칸 1 (처음엔 돌진)</span>
-        <span class="kc">아래 두 원</span><span>칸 2 · 3 (적을 처치하면 열려요)</span>
+        <span class="kc">위 원</span><span><span data-tri="원소 대시">칸 1 (처음엔 돌진)</span></span>
+        <span class="kc">아래 두 원</span><span><span data-tri="원소탄과 궁극기">칸 2 · 3 (적을 처치하면 열려요)</span></span>
         <span class="kc">상호작용</span><span>로비에서 오브젝트 가까이 가면 나타나요</span>
       </div>
       <p class="note">기술은 화면 안의 가장 가까운 적을 자동으로 노려요.</p>
-      <p class="note">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 왼쪽 위 게이지를 누르면 설명.</p>
+      <p class="note" data-tri="세 원소 버튼으로 전환 · 웅덩이를 흡수하면 궁극기가 충전돼요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 왼쪽 위 게이지를 누르면 설명.</p>
     </div>
   </div></div>
 
   <div class="dim" id="slimeDim" hidden><div class="panel px" role="dialog" aria-label="기술 선택">
     <h2><img id="pStoneIco" alt="" style="width:20px"><span id="pStones" class="grow">0</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
-    <section class="slotbox px sky" aria-label="장착 칸">
+    <div id="elBook" hidden></div><section class="slotbox px sky" aria-label="장착 칸">
       <div class="lbl">장착 칸</div>
       <div class="slots" id="slots"></div>
     </section>
@@ -664,6 +701,8 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
     <h2>출발 준비</h2>
     <p class="sub" id="modesSub">모드</p>
     <div class="modes" id="modes"></div>
+    <div id="ruleset" hidden><button class="px jelly" id="newRules">삼원소</button><button class="px jelly" id="oldRules">클래식</button></div>
+    <p class="sub" id="elIntro" hidden>원소 전환 Z X C · 원소탄 E · 대시 Space · 궁극기 Shift</p>
     <p class="sub spc" id="spcSub" hidden></p>
     <p class="sub" id="startsSub">시작 기술 하나 · 보스를 잡을 때마다 기술이 하나씩 늘어나요</p>
     <div class="starts" id="starts"></div>
