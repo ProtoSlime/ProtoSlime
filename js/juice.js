@@ -28,7 +28,7 @@ export function createJuice(fx) {
       }
       else if (e.type === "hurt") { shake(J.shake.hurt); st.blink = J.flash.blinks * 2 * J.flash.blinkStep; }
       else if (e.type === "perfect") slow(J.killFx.perfect);
-      else if (e.type === "multi") slow(J.killFx.multi);
+      else if (e.type === "multi"&&!CFG.combat109) slow(J.killFx.multi);
       else if (e.type === "oreHit") { stop(0.045); shake([2, 0.1]); fx.sound("mine"); }      // 채굴: 짧은 멈춤 + 흔들림 + '깡'
       else if (e.type === "oreBreak") { stop(0.07); shake([3, 0.18]); fx.sound("mineBreak"); }
       else if (e.type === "dead") shake(J.shake.dead);
@@ -41,7 +41,7 @@ export function createJuice(fx) {
     if (!top) return;
     // 우선순위 최상위 1건만: 스톱·소리·흔들림·파편 (낮은 단계는 생략)
     if (tier === J.priority.kill) {
-      if (!top.boss && (top.elite || !J.hitstop.noStop[top.src]) && st.clock - st.lastKillStop >= J.hitstop.killGap) { stop(J.hitstop.kill); st.lastKillStop = st.clock; }   // 광역 처치·연속 처치엔 스톱 생략
+      if (!top.boss && (!CFG.combat109||top.elite) && (top.elite || !J.hitstop.noStop[top.src]) && st.clock - st.lastKillStop >= J.hitstop.killGap) { stop(J.hitstop.kill); st.lastKillStop = st.clock; }   // 광역 처치·연속 처치엔 스톱 생략
       fx.sound(top.elite ? "killBig" : "kill"); debris(top.x, top.y, top.col);
       if (J.killFx.on && (CFG.killRings || top.boss)) fx.ring(top.x, top.y, 3, top.elite ? J.killFx.ringBig : J.killFx.ring, 12, top.elite ? 0.45 : 0.25);
       if (top.boss) { slow(J.killFx.bossDie); shake(J.shake.boss); }   // (0.42) 보스 처치: 히트 스톱 없이 짧은 슬로만(0.8초 25% → 0.35초 55%, 멈춘 듯한 렉 느낌 제거)
@@ -75,6 +75,12 @@ export function createJuice(fx) {
     blinking: () => st.blink > 0,
   };
   // 디버그: 키 1~7로 항목 토글, 0 = 전부 켜기
+  const defaults=TOGGLES.map(n=>J[n].on);
+  function restoreToggles(){
+    TOGGLES.forEach((n,i)=>J[n].on=defaults[i]);
+    fx.pitch(J.sound.on);
+    reset();
+  }
   function toggleKey(k) {
     if (k === "0") { TOGGLES.forEach(n => (J[n].on = n !== "hitstop")); fx.pitch(true); return "연출 전부 켬"; }
     const n = TOGGLES.find(n => J[n].key === k); if (!n) return null;
@@ -84,7 +90,7 @@ export function createJuice(fx) {
   }
   const reset = () => { st.stop = 0; st.slowT = 0; st.slowK = 1; st.shake.t = 0; st.flash.clear(); st.blink = 0; };
   const setUserShake = on => { st.userShake = on; if (!on) st.shake.t = 0; };
-  return { handle, update, timeStep, view, toggleKey, reset, setUserShake, get frozen() { return st.stop > 0; } };
+  return { handle, update, timeStep, view, restoreToggles, toggleKey, reset, setUserShake, get frozen() { return st.stop > 0; } };
 }
 const TICK = { grove: 1, pool: 1, aura: 1, burn: 1 };                         // 지속 피해: 번쩍임·스톱 없음, 작은 숫자
 const BIG = { globLand: 1, bombLand: 0 };

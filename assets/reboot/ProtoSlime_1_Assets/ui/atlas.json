@@ -1,0 +1,1167 @@
+{
+  "atlas": "atlas.png",
+  "sampling": "nearest",
+  "alpha": "binary",
+  "sprites": [
+    {
+      "file": "ui_start.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#9cce75",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_resume.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#70c7e5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 24,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_restart.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#9cce75"
+      ],
+      "atlasRect": {
+        "x": 48,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_exit.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#bc7945",
+        "#f18a99",
+        "#fff2d5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 72,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_pause.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#efbd59",
+        "#fff2d5"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_settings.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#b4c9d0",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 120,
+        "y": 0,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_close.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#f18a99"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_back.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#b4c9d0",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 24,
+        "y": 24,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_confirm.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#9cce75"
+      ],
+      "atlasRect": {
+        "x": 48,
+        "y": 24,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_sound.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#b4c9d0",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 72,
+        "y": 24,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_mute.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#b4c9d0",
+        "#f18a99",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 24,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_music.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#b49ae7"
+      ],
+      "atlasRect": {
+        "x": 120,
+        "y": 24,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_language.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#70c7e5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_keyboard.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#b4c9d0",
+        "#fff2d5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 24,
+        "y": 48,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_mouse.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#70c7e5",
+        "#b4c9d0",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 48,
+        "y": 48,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_mobile.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#70c7e5",
+        "#b4c9d0"
+      ],
+      "atlasRect": {
+        "x": 72,
+        "y": 48,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_orientation.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#70c7e5",
+        "#b4c9d0",
+        "#efbd59"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 48,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_help.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#70c7e5",
+        "#fff2d5"
+      ],
+      "atlasRect": {
+        "x": 120,
+        "y": 48,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_save.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#b4c9d0",
+        "#efbd59",
+        "#fff2d5"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 72,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_load.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#b4c9d0",
+        "#efbd59",
+        "#fff2d5"
+      ],
+      "atlasRect": {
+        "x": 24,
+        "y": 72,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_heart_full.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#bf5269",
+        "#f18a99",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 48,
+        "y": 72,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_heart_empty.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#51465e",
+        "#6a6379",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 72,
+        "y": 72,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_heart_temp.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#bc7945",
+        "#efbd59",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 72,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_jelly.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#508c68",
+        "#9cce75",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 120,
+        "y": 72,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_upgrade_stone.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#bc7945",
+        "#efbd59",
+        "#fff2d5"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 96,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_mana_stone.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#7658a8",
+        "#b49ae7",
+        "#fff2d5"
+      ],
+      "atlasRect": {
+        "x": 24,
+        "y": 96,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_trophy.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#bc7945",
+        "#efbd59",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 48,
+        "y": 96,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_lock.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#b4c9d0",
+        "#efbd59"
+      ],
+      "atlasRect": {
+        "x": 72,
+        "y": 96,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_shop.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#bc7945",
+        "#f18a99",
+        "#fff2d5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 96,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_refresh.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#70c7e5"
+      ],
+      "atlasRect": {
+        "x": 120,
+        "y": 96,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_atk.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#b4c9d0",
+        "#bc7945",
+        "#efbd59",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 120,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_speed.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#70c7e5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 24,
+        "y": 120,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_cooldown.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#b4c9d0",
+        "#efbd59",
+        "#fff2d5"
+      ],
+      "atlasRect": {
+        "x": 48,
+        "y": 120,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_defense.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#b4c9d0",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 72,
+        "y": 120,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_magnet.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#b4c9d0",
+        "#f18a99"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 120,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_recovery.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#508c68",
+        "#9cce75",
+        "#fff2d5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 120,
+        "y": 120,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_luck.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#508c68",
+        "#9cce75",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 144,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_charge.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#efbd59",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 24,
+        "y": 144,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_common.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#82939b",
+        "#b4c9d0",
+        "#fff2d5"
+      ],
+      "atlasRect": {
+        "x": 48,
+        "y": 144,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_rare.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#70c7e5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 72,
+        "y": 144,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_epic.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#b49ae7",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 144,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_legend.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#bc7945",
+        "#bf5269",
+        "#efbd59",
+        "#f18a99",
+        "#fff2d5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 120,
+        "y": 144,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_target_arrow.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "right",
+      "palette": [
+        "#49394d",
+        "#9cce75",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 168,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_treasure_arrow.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "right",
+      "palette": [
+        "#49394d",
+        "#bc7945",
+        "#efbd59",
+        "#fff2d5",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 24,
+        "y": 168,
+        "w": 24,
+        "h": 24
+      }
+    },
+    {
+      "file": "ui_boss_arrow.png",
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "pivotPixels": [
+        12,
+        12
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "right",
+      "palette": [
+        "#49394d",
+        "#bf5269",
+        "#f18a99",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 48,
+        "y": 168,
+        "w": 24,
+        "h": 24
+      }
+    }
+  ]
+}

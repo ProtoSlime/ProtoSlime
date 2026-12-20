@@ -39,7 +39,7 @@ export function eliteStep(s,e,a,tgt,d,sp,dt,canAttack,hurt) {
     if(a.mode==="spore") {
       for(let i=-1;i<=1;i++) {
         const ang=Math.atan2(e.dy,e.dx)+i*a.spread;
-        s.eshots.push({x:e.x,y:e.y,vx:Math.cos(ang)*a.speed,vy:Math.sin(ang)*a.speed,r:a.width,life:a.reach/a.speed,dmg:1,col:ELEMENTS[eliteElement(e)].col});
+        s.eshots.push({x:e.x,y:e.y,vx:Math.cos(ang)*a.speed,vy:Math.sin(ang)*a.speed,r:a.width,life:a.reach/a.speed,dmg:1,col:ELEMENTS[eliteElement(e)].col,affinity:e.affinity,provoked:!!e.provoked,owner:e.id});
       }
       s.ev.push({type:"eshoot",x:e.x,y:e.y});
     } else if(a.mode!=="charge") {

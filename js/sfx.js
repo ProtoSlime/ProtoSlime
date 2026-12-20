@@ -34,6 +34,7 @@ function bgOn() { if (!ac) return; mediaSession(); if (ac.state !== "running") a
 document.addEventListener("visibilitychange", () => (document.hidden ? bgOff() : bgOn()));
 addEventListener("pagehide", bgOff); addEventListener("blur", () => { if (document.hidden) bgOff(); }); addEventListener("focus", () => { if (!document.hidden) bgOn(); });
 export function unlock() {
+  try {
   mediaSession();
   if (!ac) {
     ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -51,7 +52,11 @@ export function unlock() {
     bus.ui = ac.createGain(); bus.ui.connect(lp).connect(master);
     apply(); startBgm();
   }
-  if (ac.state === "suspended") ac.resume();
+  if (ac.state === "suspended") ac.resume().catch(() => {});
+  } catch {
+    try { ac?.close().catch(() => {}); } catch {}
+    ac = master = null; bus.bgm = bus.sfx = bus.ui = null;
+  }
 }
 export const getVol = k => conf.vol[k];
 export const isMuted = k => conf.mute[k];
@@ -121,6 +126,10 @@ const SFX = {
   counter: () => arp([784, 1046, 1568], 0.03, { type: "triangle", at: 0.05 }),
   kill: () => { tone({ type: "triangle", f0: 520, f1: 1040, t: 0.06, v: 0.14 }); noise({ t: 0.05, v: 0.08, f0: 2800, f1: 900 }); },
   killBig: () => { tone({ type: "sawtooth", f0: 200, f1: 30, t: 0.35, v: 0.2 }); noise({ t: 0.3, v: 0.25, f0: 2000, f1: 80 }); arp([392, 523, 659], 0.05, { at: 0.1 }); },
+  powerShot: () => {
+    tone({type:"triangle",f0:385,f1:84,t:.115,v:.21});
+    tone({type:"square",f0:1120,f1:590,t:.045,v:.045});
+  },
   shoot: () => tone({ type: "triangle", f0: r(650, 760), f1: 260, t: 0.06, v: 0.13 }),
   boom: () => noise({ t: 0.1, v: 0.14, f0: 1800, f1: 260 }),
   bomb: () => tone({ type: "triangle", f0: 400, f1: 1000, t: 0.14, v: 0.08 }),

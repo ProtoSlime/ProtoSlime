@@ -1,16 +1,17 @@
 // Pure combat helpers. Only direct casts call impact. Secondary effects go straight to damage.
-import { CFG, ELEMENTS, ELEMENT_MATCHUPS, FIELD_DEFS, FIELD_REACTIONS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG as U, ENEMIES, CARDS, REBOOT } from "./data.js";
-const keys = Object.keys(FIELD_DEFS);
+import { CFG, FIRST_ELEMENTS, ELEMENTS, ELEMENT_MATCHUPS, FIELD_DEFS, FIELD_REACTIONS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG as U, ENEMIES, CARDS, REBOOT } from "./data.js";
+const keys = ["lava","abyss","rainforest"];
 const colorMap = Object.fromEntries(Object.entries(ELEMENTS).map(([k,v])=>[v.col,k]));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const valid = e => !e.dead && e.st !== "enter" && !e.air;
 const boss = e => ENEMIES[e.kind].tier === "boss";
 export const field = s => FIELD_DEFS[s.el?.field];
-export const reaction = (s,id=s.el?.id) => FIELD_REACTIONS[s.el?.field]?.[id] || {};
+const neutral=Object.freeze({});
+export const reaction = (s,id=s.el?.id) => CFG.playerElements ? FIELD_REACTIONS[s.el?.field]?.[id] || neutral : neutral;
 export function enterField(s,rand) {
   const a=s.el;
   if (!a) return;
-  if(!a.route || a.loop!==s.loop){
+  if(!a.route || a.loop!==s.loop || a.route.length!==keys.length || a.route.some(k=>!keys.includes(k))){
     a.route=[...keys];a.loop=s.loop;
     for(let i=a.route.length-1;i>0;i--){const j=Math.floor(rand(s)*(i+1));[a.route[i],a.route[j]]=[a.route[j],a.route[i]];}
   }
@@ -32,10 +33,21 @@ export function init(s,rand,restore=false) {
     }
     return;
   }
-  s.el={id:"fire",charge:0,hitAt:0,icd:{},zones:[],fx:[],previous:[...s.slots],open:s.slotOpen,...s.el};
+  const color=null;
+  s.el={id:color,charge:0,hitAt:0,icd:{},zones:[],fx:[],previous:[...s.slots],open:s.slotOpen,...s.el};
   s.el.icd??={}; s.el.labelAt??={}; s.el.zones??=[]; s.el.fx??=[]; s.el.orbs??=[];
-  if (!ELEMENTS[s.el.id]) s.el.id="fire";
-  if (s.el.stage!==s.stage || !field(s) || !s.el.route) enterField(s,rand);
+  if(CFG.playerElements&&(!restore||s.el.pending||!ELEMENTS[s.el.id])){
+    s.el.id=null;s.el.pending=true;
+    s.offer=FIRST_ELEMENTS.map(o=>({...o,kind:"element",id:"start_"+o.element,name:ELEMENTS[o.element].name}));
+  }else if(!CFG.playerElements){
+    if(s.el.pending)s.offer=null;
+    s.el.pending=false;s.el.id="grass";
+  }
+  if(restore&&!CFG.playerElements){
+    s.el.zones=[];s.el.lastReaction=null;s.el.fx=[];
+    for(const e of s.en){delete e.flame;delete e.mark;delete e.ice;}
+  }
+  if (s.el.stage!==s.stage || !field(s) || !s.el.route || s.el.route.length!==keys.length || s.el.route.some(k=>!keys.includes(k))) enterField(s,rand);
   s.slots=["dash","shot","ult"]; s.slotOpen=3; s.feat.goo=true;
   s.branch??={};
   for(const skill of s.slots) {s.lv[skill]??=0; s.cd[skill]??=0;}
@@ -79,12 +91,13 @@ export function cast(s,id) {
   const element=s.el.id, K=SKILL_DEFS[id], B=SKILL_BRANCHES[id], branch=s.branch[id],b=B[branch]||{}, R=reaction(s);
   const level=Math.max(0,s.lv[id]-1);
   return {id,element,branch,field:s.el.field,damage:K.dmg*(CFG.elementTuning.stagePower[s.stage]||1)*(b.power||1)*(1+level*B.per)*(R.power||1),
-    radius:(b.radius??K.radius??0)*(R.area||1),turn:(K[element].turn||0)+(R.turn||0)};
+    radius:(b.radius??K.radius??0)*(R.area||1),turn:(CFG.playerElements?K[element].turn||0:0)+(R.turn||0)};
 }
 export function elementalDamage(s,c,e,n,damage,kx=0,ky=0,src="reaction",mark=false){
   if(!valid(e)||n<=0)return;
-  if(mark)e.mark={id:c.element,until:s.t+REBOOT.markTime};
-  damage(s,e,n*(ELEMENT_MATCHUPS[c.element]?.[e.affinity]??1),kx,ky,src);
+  if(n>0)e.provoked=true;
+  if(CFG.overheadElements&&mark)e.mark={id:c.element,until:s.t+REBOOT.markTime};
+  damage(s,e,n*(CFG.playerElements&&CFG.matchups?(ELEMENT_MATCHUPS[c.element]?.[e.affinity]??1):1),kx,ky,src);
 }
 function effect(s,c,pos,r,kind="hit",to=null) {
   const a=s.el;
@@ -146,7 +159,7 @@ function trigger(s,c,R,e,damage,knock) {
 }
 export function impact(s,c,e,damage,knock,mul=1,kx=0,ky=0,center=e) {
   if(!valid(e)||c.field!==s.el.field) return;
-  const K=SKILL_DEFS[c.id][c.element],B=SKILL_BRANCHES[c.id][c.branch]||{},R=reaction(s,c.element);
+  const K=CFG.playerElements?SKILL_DEFS[c.id][c.element]:neutral,B=SKILL_BRANCHES[c.id][c.branch]||{},R=reaction(s,c.element);
   const duration=R.duration||1, area=R.area||1;
   const targets=c.radius ? s.en.filter(o=>valid(o)&&distance(center,o)<=c.radius) : [e];
   const single=c.id==="ult"&&c.branch==="B";
@@ -159,7 +172,8 @@ export function impact(s,c,e,damage,knock,mul=1,kx=0,ky=0,center=e) {
   for(const o of targets) {
     if(c.field!==s.el.field || s.mode!=="play")break;
     if(!valid(o))continue;
-    status(o,{...K,dotElement:c.element},K.time*duration); status(o,B,(B.time||0)*duration);
+    if(CFG.playerElements)status(o,{...K,dotElement:c.element},K.time*duration);
+    status(o,B,(B.time||0)*duration);
     if(c.id==="dash"&&o!==e) continue;
     if((single||c.id==="shot"&&c.branch==="B") && K.zone) status(o,{dot:K.zone,dotElement:c.element},K.time*duration);
     const d=distance(o,s.p)||1,push=K.push||0;
@@ -175,11 +189,12 @@ export function impact(s,c,e,damage,knock,mul=1,kx=0,ky=0,center=e) {
 }
 export function tick(s,inp,dt,target,damage,knock) {
   const a=s.el,p=s.p;
-  if(ELEMENTS[inp.element] && inp.element!==a.id) {
+  if(CFG.playerElements && CFG.switchElements && ELEMENTS[inp.element] && inp.element!==a.id) {
     a.id=inp.element; effect(s,{element:a.id},p,12,"swap");
     s.ev.push({type:"element"});
   }
   a.fx=a.fx.filter(f=>s.t-f.t<(f.kind==="ultimate_area"?0.64:0.42));
+  for(const f of a.fx)if(f.kind==="ultimate_area"||f.kind==="burstStart"){f.x=p.x;f.y=p.y;}
   for (const z of a.zones) z.time-=dt;
   a.zones=a.zones.filter(z=>z.time>0);
   for(const e of s.en) {

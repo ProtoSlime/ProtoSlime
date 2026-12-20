@@ -10,7 +10,7 @@ const CURSE = (() => { const v = process.env.CURSE; if (!v) return null; const m
   for (let l = 1; l <= 3; l++) for (const C of META.curses) { if (curseFx(m).pt >= goal) break; if (C.lv.length >= l) m.curses[C.id] = l; }
   return curseFx(m); })();
 if (CURSE) console.log("저주 점수", CURSE.pt);
-import { createGame, step, pickCard, skillMax } from "../js/core.js";
+import { createGame, step, pickCard, skillMax, manualElementUpgrade } from "../js/core.js";
 
 const MODE = process.env.MODE || "normal";   // (0.9) MODE=rush|endless|daily
 const P = CFG.player, DT = CFG.tick, REACH = P.dashSpeed * P.dashTime;
@@ -38,6 +38,7 @@ function zones(s) {
   for (const e of s.en) {
     if (e.st !== "tele" || e.dead) continue;
     const K = ENEMIES[e.kind];
+    if(e.alt){for(const z of e.alt.zones)Z.push({id:e.id,...z});continue;}
     const A=eliteAttack(e);
     if(A && e.eliteActive) {for(const path of elitePaths(e,A)) Z.push({id:e.id,path});continue;}
     if(s.el&&BOSS_DEFS[e.kind]){for(const z of bossPaths(e))Z.push({id:e.id,...z});continue;}
@@ -51,11 +52,11 @@ function zones(s) {
     else if (K.ranged) Z.push({ id: e.id, path: [e.x, e.y, e.dx, e.dy, Math.min(120, K.ranged.speed * K.ranged.life), 3] });
     else if (K.lunge && K.ai === "chase" && e.dx + e.dy !== 0) Z.push({ id: e.id, path: [e.x, e.y, e.dx, e.dy, K.lunge.speed * K.lunge.time + K.r, K.r * 2 + 2] });
   }
-  for (const q of s.epools) if (q.tele > 0) Z.push({ id: "pool" + q.x + q.y, circ: [q.x, q.y, q.r] });
+  for (const q of s.epools) if (q.tele > 0||q.bossCast) Z.push({ inner:q.inner,id: "pool" + q.x + q.y, circ: [q.x, q.y, q.r] });
   return Z;
 }
 function escape(z, p) {
-  if (z.circ) { const [x, y, r] = z.circ, d = Math.hypot(p.x - x, p.y - y); if (d > r + 5) return null; return d < 0.5 ? { x: 1, y: 0 } : { x: (p.x - x) / d, y: (p.y - y) / d }; }
+  if (z.circ) { const [x, y, r] = z.circ, d = Math.hypot(p.x - x, p.y - y); if(z.inner&&d<z.inner)return null; if(z.inner&&d<(r+z.inner)*.5)return {x:(x-p.x)/d,y:(y-p.y)/d};if (d > r + 5) return null; return d < 0.5 ? { x: 1, y: 0 } : { x: (p.x - x) / d, y: (p.y - y) / d }; }
   const [x, y, dx, dy, len, w] = z.path, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, rx = p.x - x, ry = p.y - y, u = rx * ux + ry * uy, v = -rx * uy + ry * ux;
   if (u < -4 || u > len + 4 || Math.abs(v) > w / 2 + 5) return null;
   const sg = v >= 0 ? 1 : -1; return { x: -uy * sg, y: ux * sg };
@@ -86,7 +87,7 @@ function brain(cfg, rng) {
     const rot = (x, y) => [x * c - y * sn, x * sn + y * c];
     const [mx, my] = rot(o.mx, o.my), [ax, ay] = rot(o.ax || 0, o.ay || 0);
     const tap = o.dash && !pd; pd = tap;                     // 돌진 = 누르는 순간만 입력(사람처럼 눌렀다 뗌)
-    const element=s.el&&t&&cfg.pick!=="random"?["fire","water","grass"].sort((a,b)=>(ELEMENT_MATCHUPS[b][t.affinity]||1)-(ELEMENT_MATCHUPS[a][t.affinity]||1))[0]:undefined;
+    const element=CFG.switchElements&&s.el&&t&&cfg.pick!=="random"?["fire","water","grass"].sort((a,b)=>(ELEMENT_MATCHUPS[b][t.affinity]||1)-(ELEMENT_MATCHUPS[a][t.affinity]||1))[0]:undefined;
     q.push({ mx, my, ax, ay, element, skill: s.slots.map(id => (id === "dash" ? tap : !!id)) });   // 돌진은 판단해서, 나머지는 준비되면 바로
     return q.length > cfg.delay ? q.shift() : { mx: 0, my: 0, skill: [] };
   };
@@ -95,14 +96,29 @@ function brain(cfg, rng) {
 function mkRng(seed) { let x = seed | 0 || 1; return () => ((x = (x * 1103515245 + 12345) | 0) >>> 0) / 4294967296; }
 
 function runOne(cfg, seed, capMin) {
-  const s = createGame(seed, { spawnR: 230, preset: cfg.load, unlocked: cfg.unl || (MODE === "rush" ? cfg.load.filter(Boolean) : [cfg.load[0]]), curse: CURSE, species: process.env.SPC || "base", mode: MODE });   // (0.7) SPC=swamp|twin|glutton 시작 슬라임 측정   // 실제 게임과 같게: 시작 기술 1개 → 보스마다 1개 추가        // 프리셋 → 처치 수에 따라 칸이 열리며 자동 장착
+  const s = createGame(seed, { diff:process.env.DIFF||"normal", skin:process.env.SKIN||"base", spawnR: 230, preset: cfg.load, unlocked: cfg.unl || (MODE === "rush" ? cfg.load.filter(Boolean) : [cfg.load[0]]), curse: CURSE, species: process.env.SPC || "base", mode: MODE });   // (0.7) SPC=swamp|twin|glutton 시작 슬라임 측정   // 실제 게임과 같게: 시작 기술 1개 → 보스마다 1개 추가        // 프리셋 → 처치 수에 따라 칸이 열리며 자동 장착
+  if(s.el?.pending){
+    const choice=process.env.ELEMENT||["fire","water","grass"][seed%3];
+    if(!pickCard(s,s.offer.findIndex(c=>c.element===choice)))throw Error("Element choice failed");
+  }
   if (cfg.force) { const F = cfg.force; s.lv[F.sk] = F.br === "none" ? skillMax(F.sk) - 1 : skillMax(F.sk); if (F.br !== "none") s.branch[F.sk] = F.br; }   // 스킬 프로필: 시작부터 최종 단계
   const b = brain(cfg, mkRng(seed * 7 + 3)), max = capMin * 60 * 60;
   let ticks = 0;
+  const build=seed%2?{shot:"A",dash:"B",ult:"B"}:{shot:"B",dash:"A",ult:"A"};
+  const order=["shot","dash","ult"];
+  let spent=0, bossStart=0, fights=[];
+  const initial=s.el?.id;
   let open3 = null;
   let card1 = null, cause = null, brT = null; const dmgSrc = {}, bossT = []; const near = {}, hs = {}, heal = {};
   while (s.mode === "play" && ticks < max) {
     step(s, b(s), DT);
+    if(s.boss&&!bossStart)bossStart=s.t;
+    if(!s.boss&&bossStart){fights.push(s.t-bossStart);bossStart=0;}
+    if(process.env.POND && s.el && s.mode==="play" && ticks%60===0){
+      if(initial!==process.env.ELEMENT||initial!==s.el.id)throw Error("Element changed");
+      const id=order[spent%3];
+      if(manualElementUpgrade(s,id,s.branch[id]?null:build[id]))spent++;
+    }
     if (cfg.target) { const T = cfg.target; if (s.branch[T.sk] && s.branch[T.sk] !== T.br) s.branch[T.sk] = T.br; if (s.branch[T.sk] && brT == null) brT = s.t; for (const e of s.ev) if (e.type === "kill") { dmgSrc[e.src || "?"] = (dmgSrc[e.src || "?"] || 0) + 1; if (e.boss) bossT.push(s.t); } }
     for (const e of s.ev) { if (e.type === "hurt") hs[s.stage + 1] = (hs[s.stage + 1] || 0) + 1; if (e.type === "heal") { const k = (s.stage + 1) + (e.item ? "i" : "o"); heal[k] = (heal[k] || 0) + 1; } }
     for (const e of s.ev) if (e.type === "hurt") { const n = [...s.en].sort((a, b) => Math.hypot(a.x - s.p.x, a.y - s.p.y) - Math.hypot(b.x - s.p.x, b.y - s.p.y))[0]; cause = n && Math.hypot(n.x - s.p.x, n.y - s.p.y) < 26 ? ENEMIES[n.kind].name || n.kind : s.epools.some(q => Math.hypot(q.x - s.p.x, q.y - s.p.y) < q.r + 4) ? "독 장판" : "탄환·기타"; }
@@ -110,7 +126,7 @@ function runOne(cfg, seed, capMin) {
     s.ev.length = 0; ticks++; if (open3 == null && s.slotOpen >= 3) open3 = s.t; if (card1 == null && s.picks) card1 = s.t;
   }
   if (process.env.PROBE) console.log(JSON.stringify(near).slice(0, 300), "피격/단계", JSON.stringify(hs), "회복", JSON.stringify(heal), "하트", s.p.hp + "/" + s.p.max);
-  return { loop: s.loop, brT, dmgSrc, bossT, cause, stage: s.stage + 1, alive: s.mode !== "dead", clear: s.mode === "clear", boss: s.bossKills, min: s.t / 60, open3, kills: s.stats.kills, stones: s.stats.stones, chain: s.stats.maxChain, picks: s.picks, card1 };
+  return { fights,reflect:s.stats.reflect||0,powerShots:s.stats.powerShots||0,refunds:s.stats.refunds||0, spent, hurt:s.stats.hurt, loop: s.loop, brT, dmgSrc, bossT, cause, stage: s.stage + 1, alive: s.mode !== "dead", timeout:s.mode==="play",clear: s.mode === "clear", boss: s.bossKills, min: s.t / 60, open3, kills: s.stats.kills, stones: s.stats.stones, chain: s.stats.maxChain, picks: s.picks, card1 };
 }
 
 // 스킬 프로필(PROF=all 또는 PROF=glob:A): '보통' 봇이 그 스킬 + 돌진만 쓰고 분기를 고정해 13분 측정 → 한 줄 요약
@@ -128,6 +144,15 @@ if (process.env.PROF) {
       처치분당: Math.round(R.reduce((a, r) => a + r.kills / Math.max(0.1, r.min), 0) / N), 첫보스초: b1.length ? Math.round(med(b1)) : "-", 분기획득초: Math.round(med(R.map(r => r.brT).filter(x => x != null)) || 0) || "-", 처치원천: top });
   }
   console.table(rows); process.exit(0);
+}
+if(process.env.POND){
+  const trials=Number(process.env.N||6);
+  for(const [skill,cfg] of Object.entries(SKILL)){
+    const results=Array.from({length:trials},(_,i)=>runOne(cfg,101*(i+1),Number(process.env.CAP||10)));
+    const average=k=>+(results.reduce((a,r)=>a+r[k],0)/trials).toFixed(2);
+    console.log(JSON.stringify({diff:process.env.DIFF,element:process.env.ELEMENT,skill,trials,bossSeconds:[0,1,2].map(i=>{const times=results.flatMap(r=>r.fights.slice(i,i+1));return times.length?+(times.reduce((a,b)=>a+b,0)/times.length).toFixed(1):null}),timeouts:results.filter(r=>r.timeout).length,clearSeconds:results.some(r=>r.clear)?Math.round(results.filter(r=>r.clear).reduce((a,r)=>a+r.min*60,0)/results.filter(r=>r.clear).length):null,reflect:average("reflect"),powerShots:average("powerShots"),refunds:average("refunds"),cards:average("picks"),clear:results.filter(r=>r.clear).length,hurt:average("hurt"),upgrades:average("spent"),kills:average("kills"),seconds:Math.round(60*average("min"))}));
+  }
+  process.exit(0);
 }
 if (process.env.PROBE) { const cfg = SKILL[process.env.PROBE]; for (let i = 1; i <= (+process.env.N || 10); i++) { const r = runOne(cfg, i * 101, +process.env.CAP || 5); console.log(r.alive ? "alive" : "dead", Math.round(r.min * 60), "boss", r.boss, "picks", r.picks, "stones", r.stones); } process.exit(0); }
 const N = +process.argv[2] || 30, CAP = +process.argv[3] || 5;

@@ -2,7 +2,7 @@
 // 전투·드롭·카드 로직과 분리. core.step에서 forageStep 한 번만 부름. 수치는 data.js FORAGE.
 // 보상은 기존 자원으로만 지급: 젤리(판 끝 정산) · 강화석 · 하트 · 임시 버프/유물(s.boon으로 합산 → core가 곱함)
 // Unity: ForageSystem(MonoBehaviour) + ScriptableObject(FORAGE) 로 옮기기 쉬운 구조
-import {grantStones} from "./resources.js";
+import {grantStones,separatePlant} from "./resources.js";
 import { FORAGE, CFG } from "./data.js";
 
 const T = () => CFG.tile;
@@ -79,15 +79,20 @@ export function forageStep(s, inp, dt) {
   let near = null, nd = C.reach;
   for (const c of F.chests) {
     c.t += dt;
-    if (c.state === "spawn" && c.t > 0.3) { c.state = "idle"; c.t = 0; }
+    if (c.state === "spawn" && (c.t > 0.3 || CFG.autoChest && Math.hypot(c.x-p.x,c.y-4-p.y)<=C.reach)) { c.state = "idle"; c.t = 0; }
     if (c.state === "open" && c.t > 0.5) { c.state = "vanish"; c.t = 0; }
     if (c.state === "vanish" && c.t > 0.34) c.dead = true;
     if (c.state !== "idle" && c.state !== "shake") continue;
-    const d = Math.hypot(c.x - p.x, c.y - 4 - p.y); if (d < nd) { nd = d; near = c; }
+    const d = Math.hypot(c.x - p.x, c.y - 4 - p.y);
+    if(CFG.autoChest){
+      if(s.mode==="play"&&d<=C.reach)openChest(s,c);
+      continue;
+    }
+    if (d < nd) { nd = d; near = c; }
   }
   s.chestNear = near ? near.rar : null;
   const press = !!(inp && (inp.hold || inp.interact)) && s.mode === "play";
-  for (const c of F.chests) {
+  if(!CFG.autoChest)for (const c of F.chests) {
     if (c.state !== "idle" && c.state !== "shake") continue;
     if (c.state === "idle" && c === near && press && !moving && !hurt) { c.state = "shake"; c.t = 0; c.prog = 0; s.ev.push({ type: "chestStart", x: c.x, y: c.y, rar: c.rar }); }
     if (c.state !== "shake") continue;
@@ -111,6 +116,7 @@ export function forageStep(s, inp, dt) {
       if (!F.plants.some(q => Math.hypot(q.x - x, q.y - y) < 20)) {
         const W = {}; for (const k in PL.kinds) W[k] = PL.kinds[k].w;
         F.plants.push({ id: F.nid++, x, y, kind: pickW(F, W), rare: rnd(F) < PL.rareChance, state: "spawn", t: 0, regrow: 0 });
+        separatePlant(s,F.plants[F.plants.length-1]);
       }
     }
   }

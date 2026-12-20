@@ -1,4 +1,5 @@
 import { FORAGE_SPRITES } from "./forageArt.js";
+import { FOREST_LOBBY_MAPS, FOREST_LOBBY_ART } from "./lobbyArt.js";
 import { PNG_LOBBY } from "./pngArt.js";
 // 데이터 전용 모듈 (Unity: ScriptableObject / JSON 임포트 대상). 로직·렌더 코드 없음.
 // 고정 팔레트(16색 + 추가색). 1 = 외곽선(짙은 자두). 이 밖의 색은 아틀라스 생성 단계에서 차단.
@@ -14,7 +15,7 @@ const BG_PALETTE = ["#00000000","#3b2d4f","#b02f6e","#ff4d7d","#3f63f0","#4aa8ff
   "#ffb02e", "#c9772a",
 //  ── 추가색(코드 그림 전용) ── 필드 풀 · 로비 숲(연두) · 오브젝트 테마 그림자 · 금 · 나무(포장마차) · 마나석
 //  19 필드 풀  20 필드 풀 그늘(0.71: 19·20·36 채도 낮춤)  21 연두잎 빛  22 연두잎  23 잎 그늘(초록 그림자)  24 잎 깊은 그늘  25 숲 바닥(가장 어두운 초록)
-  "#6fbb52", "#4a8f40", "#c4f050", "#86d63a", "#3f9a3a", "#22663a", "#163d2c",
+  "#6fbb52", "#4a8f40", "#c4f050", "#88cb59", "#439954", "#22663a", "#163d2c",
 //  26 금 빛  27 금 그림자(갈색)  28 나무 빛  29 나무  30 나무 그늘  31 마나 빛  32 마나 그늘(남색)  33 물 그림자(짙은 청록)  34 돌 그림자(짙은 보라)
   "#fff08a", "#8f4f1c", "#e0a463", "#a2683a", "#5c3726", "#a8ecff", "#2638b8", "#126a6a", "#4c3f74",
 //  35 모래 그늘(풀 아래 모래)  36 풀 테두리(필드 풀보다 한 단계 어둡게)
@@ -23,7 +24,7 @@ const BG_PALETTE = ["#00000000","#3b2d4f","#b02f6e","#ff4d7d","#3f63f0","#4aa8ff
   "#6e1f45",
 //  (0.71 색 검토) 화면 전체를 덮는 바닥색은 채도·밝기를 낮춤(눈 피로↓, 말랑한 파스텔 톤)
 //  38 부드러운 모래(필드 바닥, 예전 7 해바라기) 39 모래 그늘(예전 35)  40 로비 잔디(예전 8 라임) 41 로비 잔디 빛(예전 21)
-  "#ecd49a", "#d6b773", "#a4d96c", "#b5e27f"];
+  "#ecd49a", "#d6b773", "#a2d77c", "#b7e391"];
 
 // ===== 시각 규격 (모든 스프라이트·코드 그림 공통, Unity 포팅 시 그대로 이관) =====
 // - 외곽선: 1px (팔레트 어두운 색, 안티앨리어싱 없음)
@@ -32,7 +33,8 @@ const BG_PALETTE = ["#00000000","#3b2d4f","#b02f6e","#ff4d7d","#3f63f0","#4aa8ff
 // - 앵커(피벗): 발밑 = 스프라이트 하단 중앙 (정렬·그림자·충돌 기준점)
 // - 색: PALETTE 번호만 사용(팔레트 밖 hex 금지) · 확대는 정수배만
 export const CFG = {
-  rebootUi:false, skillIcons:true, legacyLobby:true, legacyFieldArt:true, developerMenu:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
+  combat109:true,
+  rebootUi:false, skillIcons:true, legacyLobby:true, forestLobby:false, peacefulElements:false, playerElements:true, switchElements:false, matchups:false, overheadElements:false, creatureMoves:true, livingWorld:true, classicElementPicker:true, legacyFieldArt:false, combat1094:true, autoChest:true, attackVariety:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
   species: true, lobbyV: 2, fork: true, modes: true, pngArt: true, pngLobby: true, pngSlime: false, pngTiles: false, pngObst: true, pngUi: true, pngFx: true, brightMap: true, bossTint: true, spawnTint: true, killRings: false, minionCrown: false,   // (0.903) PNG 슬라임·바닥 타일은 옛 도트로 되돌림(스위치만 남김)   // (0.7) 롤백 스위치: species=false → 시작 슬라임 끔(모두 기본) · lobbyV=1 → 0.6 로비(배치·그림·부화장 없음)
   tick: 1 / 60,
   lobbyDash: { spd: 190, t: 0.1, cd: 0.4 },   // (0.9) 로비 돌진 거리 짧게(40 → 19)   // (0.8) 로비에선 돌진만 사용(Space / 버튼) · 속도·시간·쿨타임
@@ -51,7 +53,7 @@ export const CFG = {
   targetRange: 150,                                        // 화면 정보가 없을 때(봇) 자동 타겟 거리
   items: { heartDrop: 0.02, cell: 12, cellChance: 0.25, tmpHeart: 10, tmpMax: 3, maxHearts: 10 },   // 임시 하트 동시 최대 3 · 최대 하트 10칸   // tmpHeart = 체력 가득일 때 하트를 먹으면 생기는 임시 하트 유지 시간(초, 마지막 5초 깜빡)  // 하트: 적 드랍 확률 · 맵 배치(12×12칸 구역마다 25%)
   stoneMagnet: 40,
-  // 웅덩이 방치 → 몬스터 진화: after초 지난 웅덩이를 근처(r) 일반 몬스터가 흡수 · need만큼 모이면 정예로 진화(색별 능력) · 진화 전에 잡으면 강화석 bonus개
+  // 웅덩이 방치 → 원소생물 진화: after초 지난 웅덩이를 근처(r) 일반 원소생물이 흡수 · need만큼 모이면 정예로 진화(색별 능력) · 진화 전에 잡으면 강화석 bonus개
   evo: { after: 5, r: 10, need: 4, warn: 3, hp: 1.5, size: 1.5, bonus: 3, every: 0.2 },   // (0.902) 웅덩이 흡수 진화: 몸집 1.5배·체력 1.5배만(왕관·색별 추가 효과 제거)
   feel: { dashIframes: 0.1, armorIframes: 0.4, stagger: 0.4, comboWindow: 2.5, comboMarks: [10, 25, 50, 100, 200], comboGuard: { at: 50, inv: 1, heal: 1, healCd: 25 },   // 하트는 25초에 한 번(후반 콤보 회복이 피해를 압도)
           multiWindow: 0.4, multiMin: 3, slowmo: 0.35, slowK: 0.3, perfectR: 6 },   // 컨트롤 체감 보정(조준 보정·퍼펙트 회피·슬로모션·콤보)
@@ -82,7 +84,31 @@ export const SKINS = {
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
 // 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
-export const UPDATE = {ver:"1.021",label:"release",notes:[
+export const COMBAT_FEEL={
+  parryWindow:.10, focusTime:2.4, focusPower:1.65, focusSpeed:1.22,
+  returnPower:.85, returnSpeed:1.15, strafeSpeed:1.22, strafeThreshold:.65,
+  turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
+  normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
+};
+export const UPDATE = {ver:"1.094",label:"release",notes:[
+  "보스 탄막과 안전지대 · 원소생물 신규 공격",
+  "상자 자동 획득 · 난이도별 정산 배율",
+  "원소생물별 새 공격 · 보스 원소색 웅덩이",
+  "한글 글꼴 가독성 개선",
+  "모바일 화면 방향 자동 맞춤",
+  "로비 시설 그림자 수정 · 화면 방향에 관계없이 배치 유지",
+  "일반 모드 보스의 공격 직후를 노리세요",
+  "대시 초반에 날아오는 탄을 튕겨내세요",
+  "퍼펙트 회피와 카운터 후 다음 한 발 강화",
+  "옆걸음 사격은 더 빠르게 · 연속 처치로 대시 대기시간 단축",
+  "연못 스킨 3종 추가 · 모든 모드 개방",
+  "첫 카드에서 이번 판의 원소를 선택하세요",
+  "로비 시설 복원과 필드 식생 추가",
+  "원소 전환과 상성 해제 · 원소생물 공격 개선",
+  "픽셀 인터페이스 정리 및 로비 화면 채우기",
+  "숲속 초원 로비 및 시설 애니메이션 추가",
+  "원소생물 습성·원소폭발 개선 및 섬 로비 개편",
+  "기존 기술창 복원 및 삼원소 직접 강화 연동",
   "ESC 및 키보드 단축키 입력 충돌 수정",
   "기존 UI·로비·타이틀 복원 및 원소 표시 개선",
   "적 밀도 감소·체력·원소 반응 강화, 황금 점액 비활성화",
@@ -196,10 +222,10 @@ if (CFG.brightMap) Object.assign(FOREST, { depth: [[23, 22, BRIGHT.tree, 21, 8],
 // (0.8) 판 안 갈림길: 보스를 잡은 뒤(마지막 단계 제외) 셋 중 하나를 고름 · 저주 점수 1점마다 보상 +5%(상점 할인·정예 젤리·수상한 웅덩이 좋은 일 확률) · CFG.fork = false면 끔(롤백)
 // (0.9) 모드: CFG.modes=false → 일반만. need = 해금 조건(누적 클리어·판 수). Unity: ModeDef
 export const MODES = {
-  normal:  { name: "일반 모드", desc: "5단계 + 보스 5종" },
-  rush:    { name: "보스 러시", desc: "보스 5종 연속 · 가장 빠른 기록", need: { clears: 1 }, dur: 12, heal: 3, stones: 23, bossStones: 8, fork: false },
-  endless: { name: "무한", desc: "5단계 뒤에도 계속 · 바퀴마다 강해짐", need: { clears: 1 }, loopTo: 2, hpMul: 0.5, bossHpMul: 0.5, hitAdd: 1, heal: 2 },
-  daily:   { name: "오늘의 도전", desc: "날짜마다 같은 판 · 첫 판만 기록", need: { runs: 1 } },
+  normal:  { name: "일반 모드", desc: "3단계 + 보스 3종" },
+  rush:    { name: "보스 러시", desc: "보스 3종 연속 · 가장 빠른 기록", dur: 12, heal: 3, stones: 23, bossStones: 8, fork: false },
+  endless: { name: "무한", desc: "3단계 뒤에도 계속 · 바퀴마다 강해짐", loopTo: 0, hpMul: 0.5, bossHpMul: 0.5, hitAdd: 1, heal: 2 },
+  daily:   { name: "오늘의 도전", desc: "날짜마다 같은 판 · 첫 판만 기록" },
 };
 export const FORK = {
   curseStep: 0.05,
@@ -335,7 +361,7 @@ export const LOBBY = {
 export const META = {
   name: "젤리",
   earn: { kill: 0.12, boss: 20, clear: 60, absorbed: 0.4, minute: 1, elite: 0.24, fleeMul: 1 },   // 도망가도 전리품은 모두 정산(진행도만 잃음) · 50% · 분당 3→1, 줄인 만큼 보스 15→20 · 정예/정예 처치 = 일반의 약 3배(0.12+0.24)
-  diffMul: { easy: 0.8, normal: 1, hard: 1.4 },
+  diffMul: { easy: 1, normal: 1.5, hard: 2 },
   startSkills: ["dash"],
   // 기술 해금: 단계 보스를 처음 잡으면 그 단계의 unlock 기술이 영구 해금(STAGES[].unlock). 그 판에서도 바로 사용 가능
   // 점액 나무: 영구 강화 = 노드(id·가지 br·부모 parent(배열 = 그중 하나만 있어도 열림)·단계별 비용 cost·효과 mod·배타 그룹 ex·끝 노드 cap)
@@ -402,7 +428,7 @@ export const STAGES = [
   { name: "웅덩이 언덕", dur: 90, boss: "bossThief", clearHeal: 2, unlock: "devour", spawnMul: 1.0, capMul: 1.0,
     table: [{ kind: "bug", w: 10 }, { kind: "frog", w: 2 }, { kind: "thief", w: 1.8 }, { kind: "shroom", from: 15, w: 1.6 }, { kind: "spitter", from: 40, w: 1.4 }] },
   { name: "끈적 숲", biome: "forest", dur: 110, boss: "boss1", clearHeal: 1, unlock: "glob", spawnMul: 0.75, capMul: 1.1, heartMul: 0.2, maxAtk: 6,   // 후반: 하트 드랍·맵 하트 줄임(처치가 많아 회복이 피해를 압도하던 문제)
-    table: [{ kind: "bug", w: 9 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 35, w: 1.4, pack: [4, 5] }] },
+    table: [{ kind: "bug", w: 7.5 }, { kind: "snail", w: 1.5 }, { kind: "frog", w: 1.6 }, { kind: "shroom", w: 1.4 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2 }, { kind: "ant", from: 35, w: 1.4, pack: [4, 5] }] },
   { name: "끈적 늪", biome: "swamp", dur: 120, boss: "boss2", clearHeal: 0, unlock: "acid", spawnMul: 0.8, capMul: 1.2, maxAtk: 8, hit: 2.25, heartMul: 0.2, healCdMul: 2,   // 4단계부터 맞으면 하트 2개
     table: [{ kind: "bug", w: 8 }, { kind: "frog", w: 1.4 }, { kind: "shroom", w: 1.6 }, { kind: "thief", w: 1.5 }, { kind: "spitter", w: 2.4 }, { kind: "ant", w: 1.6, pack: [4, 6] }] },
   { name: "산성 동굴", biome: "cave", dur: 150, boss: "boss3", clearHeal: 0, unlock: "split", spawnMul: 0.8, capMul: 1.25, maxAtk: 9, hit: 3, heartMul: 0.15, healCdMul: 3,
@@ -544,7 +570,7 @@ export const SKILLS = {
             spike: { r: 10, dmg: 55, pin: 2.2, pop: { r: 26, dmg: 22 }, boss: { r: 34, dmg: 44 } } },
     lv: ["균열 강타: 도약 후 내려찍어 작은 충격파 · 주변 적 피해", "지진의 파동: 충격파 범위 증가 · 균열이 퍼져 경로의 적도 피해",
          "운석 낙하: 더 높이 도약 · 낙하 피해 증가 · 착지 지점에 바위 파편", "대지의 분노: 십자형 지진파 · 지나간 자리에 추가 폭발"],
-    branch: { A: { name: "종말의 심판", desc: "화면 끝까지 퍼지는 거대 충격파 · 지나간 자리에 지진 지속 · 일반 몬스터는 공중으로 · 보스 추가 피해" },
+    branch: { A: { name: "종말의 심판", desc: "화면 끝까지 퍼지는 거대 충격파 · 지나간 자리에 지진 지속 · 일반 원소생물는 공중으로 · 보스 추가 피해" },
               B: { name: "천공의 쐐기", desc: "거대 암석 기둥: 좁은 범위 큰 단일 피해 + 속박 · 속박된 적을 때리면 기둥 폭발 · 보스는 기둥이 부서지며 대폭발" } } },
 };
 
@@ -761,6 +787,16 @@ export const ELEMENTS = {
   water:{ name:"물", key:"X", col:"blue", pal:tones("304379","c8ffff","49cafa","437ae7","fcffff") },
   grass:{ name:"풀", key:"C", col:"yellow", pal:tones("235344","e4ff99","76d14a","2a9957","ffed62") }
 };
+// Reuse the existing sprite palettes without shifting saved palette indices.
+for(const [id,name] of Object.entries({fire:"불 슬라임",water:"물 슬라임",grass:"풀 슬라임"})){
+  const idx=ELEMENTS[id].pal.slice(1,4);
+  SKINS[id]={name,idx,cols:idx.map(i=>PALETTE[i]),map:{8:idx[0],9:idx[1],10:idx[2]},effectColor:id};
+}
+export const FIRST_ELEMENTS=[
+  {element:"fire",fr:"pink",desc:"불꽃이 적을 태워 지속 피해를 줘요"},
+  {element:"water",fr:"sky",desc:"투사체가 적을 따라가고 이동을 늦춰요"},
+  {element:"grass",fr:"mint",desc:"타격 지점에 지속 피해 지대를 만들어요"}
+];
 export const ELEMENT_MATCHUPS = {
   fire:{grass:1.6,water:0.55,fire:0.7,electric:1,ice:1.6}, water:{fire:1.6,grass:0.55,water:0.7,electric:0.65,ice:0.65}, grass:{water:1.6,fire:0.55,grass:0.7,electric:1.35,ice:1}
 };
@@ -769,9 +805,9 @@ function theme(...colors) {
   return {floor,floorShade,patch,patchDark,patchEdge,speck:12};
 }
 export const FIELD_DEFS = {
-  lava:{name:"용암지대", affinity:"fire", boss:"boss1", size:1.16, theme:theme("ffe1af","f5ba89","ffa98b","ee857b","ffcc83")},
-  abyss:{name:"해저협곡", affinity:"water", boss:"bossThief", size:1.16, theme:theme("bcedfc","8cd9f2","81e1de","69c4dc","ccffed")},
-  rainforest:{name:"고대우림", affinity:"grass", boss:"boss2", size:1.16, theme:theme("edf3ab","cce693","98dfa1","65bc8a","bff89f")},
+  lava:{name:"용암지대", affinity:"fire", boss:"boss1", size:1.16, theme:theme("ffe2bd","eebd99","f6ae87","d87e71","ffcc96")},
+  abyss:{name:"해저협곡", affinity:"water", boss:"bossThief", size:1.16, theme:theme("c7ecf5","98cde3","87d8d4","5dadbc","b3ece3")},
+  rainforest:{name:"고대우림", affinity:"grass", boss:"boss2", size:1.16, theme:theme("edf0b4","c7dc98","9ed989","67ad72","bde790")},
   thunder:{name:"번개구름 언덕", affinity:"electric", imbue:0.32, boss:"boss3", size:1.16, theme:theme("fff1b1","f6d591","d2c6fa","ab9edf","efe2ff")},
   frost:{name:"혹한의 설산", affinity:"ice", imbue:0.32, boss:"bossBug", size:1.16, theme:theme("f2fcff","c6eafa","c4d8fa","9ebaea","d7fbff")}
 };
@@ -805,10 +841,10 @@ export const FIELD_REACTIONS = {
 };
 export const SKILL_DEFS = {
   shot:{name:"원소탄",icon:"icoShot",cd:0.36,dmg:5.5,r:3,speed:176,life:1.15,
-    fire:{dot:2.6,time:1.6},water:{slow:0.65,time:1.2,turn:2.4},grass:{zone:2.4,radius:15,time:1.8}},
+    fire:{dot:2.6,time:1.6},water:{slow:0.65,time:1.2,turn:2.4},grass:{zone:2.8,radius:17,time:1.8}},
   dash:{name:"원소 대시",icon:"icoDash",cd:0.8,dmg:7,armorLevel:3,counterInv:1.5,
-    fire:{dot:4,time:2},water:{slow:0.6,time:1.6,push:0.55},grass:{zone:3,radius:19,time:2.5}},
-  ult:{name:"원소폭발",icon:"icoGlob",dmg:38,radius:48,
+    fire:{dot:4,time:2},water:{slow:0.6,time:1.6,push:0.55},grass:{zone:3.3,radius:21,time:2.5}},
+  ult:{name:"원소폭발",icon:"icoGlob",dmg:38,radius:72,
     fire:{dot:6,time:3},water:{slow:0.32,time:3,push:0.95},grass:{zone:5,radius:30,time:4}}
 };
 export const SKILL_BRANCHES = {
@@ -819,11 +855,53 @@ export const SKILL_BRANCHES = {
     A:{name:"대시 · 올가미",desc:"관통한 적을 잠시 속박",root:0.95,power:1.1},
     B:{name:"대시 · 늪",desc:"관통한 적 주변까지 둔화",slow:0.42,time:2.4,radius:26,power:1.16}},
   ult:{max:5,per:0.23,haste:0,upgrade:"원소폭발 피해 증가",
-    A:{name:"원소폭발 · 파도",desc:"슬라임 주변 48도트에 원소 피해",radius:48,power:1.2},
+    A:{name:"원소폭발 · 파도",desc:"슬라임 주변 72도트에 원소 피해",radius:72,power:1.2},
     B:{name:"원소폭발 · 쐐기",desc:"적을 추적하는 거대한 원소 구체",radius:0,power:2.35}}
 };
 export const ULTIMATE_CONFIG = {max:100,cost:100,pool:9,kill:1.8,hit:1.3,bossHit:4,counter:20,counterIcd:1.5,hitIcd:0.23,inv:1.05,shop:45};
 
+export const CREATURE_MOVES={
+  bug:{push:145},ant:{biteRadius:11,tele:.38,life:.12},
+  frog:{splash:14,r:7,tele:.42,life:.65},
+  snail:{radius:8,delay:.23,life:1.35},
+  shroom:{count:5,speed:42,life:1.25,r:2},
+  thief:{tele:.62,range:84,cd:2.9,speed:96,life:1.05,r:2}
+};
+export const BOSS_COMBAT={
+  cycle:["volley","native","volley","field","volley","ring"],
+  slam:{range:32,r:39,tele:.72,life:1.18,cd:6},
+  ring:{inner:48,r:112,tele:1.32,life:.46},
+  easy:{gap:.82,extra:0,speed:1.04},normal:{gap:.69,extra:2,speed:1.10},hard:{gap:.36,extra:4,speed:1.22},
+  landing:{r:11,tele:.48,life:1.65},
+  fire:{muzzle:[0,-24],spread:.222,reach:141,glyph:"flare"},
+  water:{muzzle:[15,-10],spread:.168,reach:156,glyph:"wave"},
+  grass:{muzzle:[12,-5],spread:.258,reach:135,glyph:"bud"}
+};
+export const SIGNATURES={
+  bug:"scissors",beetle:"broadside",ant:"surround",bat:"sonar",frog:"leapfrog",
+  snail:"spiral",spitter:"crossfire",thief:"blades",shroom:"bloom",chest:"jackpot"
+};
+export const EXTRA_ATTACKS={
+  bug:{mode:"fork",glyph:"fang",range:54,tele:.62,cd:1.6,speed:80,reach:66},
+  beetle:{mode:"rail",glyph:"horn",range:76,tele:.8,cd:1.8,speed:98,reach:90},
+  ant:{mode:"pincer",glyph:"fang",range:46,tele:.68,cd:1.55,speed:74,reach:55},
+  bat:{mode:"echo",glyph:"wave",range:62,tele:.65,cd:1.65,speed:86,reach:78},
+  frog:{mode:"splash",glyph:"drop",range:74,tele:.86,cd:1.9,r:10,life:.68},
+  snail:{mode:"wall",glyph:"shell",range:70,tele:.88,cd:2.4,r:10,life:1.7},
+  spitter:{mode:"fan",glyph:"drop",range:96,tele:.78,cd:2,speed:86,reach:108},
+  thief:{mode:"return",glyph:"blade",range:76,tele:.78,cd:2,speed:92,reach:84},
+  shroom:{mode:"radial",glyph:"spore",range:51,tele:.8,cd:2,speed:51,reach:62},
+  chest:{mode:"coins",glyph:"coin",range:68,tele:.76,cd:2.7,speed:61,reach:76},
+  boss1:{mode:"rift",glyph:"flare",range:112,tele:1,life:1.65,r:15},
+  bossThief:{mode:"current",glyph:"wave",range:112,tele:1.05,speed:88,reach:128},
+  boss2:{mode:"roots",glyph:"bud",range:112,tele:1.08,life:1.9,r:14}
+};
+export const ORE_SPACE={half:15,above:21,below:6,gap:3};
+export const FIELD_FLORA={
+  lava:{plants:["grass","mushroom","pinkflower"],tones:["733d54","b66554","f49255","ffce73","fff0b2"],density:.54},
+  abyss:{plants:["grass","flower","grass"],tones:["295178","357999","40adb6","78dccc","d4f8dc"],density:.64},
+  rainforest:{plants:["grass","flower","pinkflower","mushroom"],tones:["33534b","488559","77b948","b7dd62","fff1a1"],density:.78}
+};
 export const ELEMENT_MOBS = {fps:8, kinds:{bug:"beetle",ant:"ant",frog:"frog",snail:"snail",shroom:"mushroom",thief:"ninja"}};
 
 export const ELITE_ATTACKS = {
@@ -842,22 +920,53 @@ export const CARD_RECOMMEND_RARITY={common:0,rare:2,epic:4,legend:6};
 export const TACTICAL_WAVES = {
   cap:[8,10,12,14,16], interval:[2.45,2.25,2.05,1.9,1.75],
   maxAttack:[2,3,3,4,4], groupChance:0.14, groupMax:2,
-  normalHp:2.35, eliteHp:1.28, stoneBase:1, stoneBonusChance:0.55, killCharge:3.2
+  normalHp:2.35, eliteHp:1.42, stoneBase:1, stoneBonusChance:0.55, killCharge:3.2
 };
-export const PICKUP_TUNING={stoneSpeed:300,manaSpeed:290,manaDelay:0.12,manaDropSpeed:210};
+export const PICKUP_TUNING={stoneSpeed:300,manaSpeed:125,manaDelay:0.32,manaDropSpeed:95};
 export const REACTION_LABELS={
   fire:{fill:"#ff9080",edge:"#771d29"},
   water:{fill:"#a5edff",edge:"#193e72"},
   grass:{fill:"#d1fb9b",edge:"#28583b"}
 };
-export const REBOOT = { bossHp:[180,380,650,950,1350], normalHp:1.55, markTime:3.5, reactionScale:1.05, burstRadius:48, orbSpeed:155, orbLife:4 };
+export const REBOOT = { bossHp:[220,510,900,950,1350], normalHp:1.55, markTime:3.5, reactionScale:1.05, burstRadius:72, orbSpeed:155, orbLife:4 };
 export const BOSS_DEFS = {
- boss1:{name:"화산거북",art:"fire_tortoise",affinity:"fire",patterns:[{id:"jaw_slam",mode:"line",reach:34,width:16,tele:0.85},{id:"eruption",mode:"area",reach:44,tele:1.1}]},
- bossThief:{name:"심해아귀",art:"water_angler",affinity:"water",patterns:[{id:"abyssal_snap",mode:"charge",reach:55,width:14,tele:0.85},{id:"pressure_jet",mode:"line",reach:104,width:12,tele:1.1}]},
- boss2:{name:"고대 사슴",art:"grass_stag",affinity:"grass",patterns:[{id:"antler_charge",mode:"charge",reach:66,width:13,tele:0.9},{id:"root_burst",mode:"target",reach:27,tele:1.15}]},
+ boss1:{name:"화산거북",art:"fire_tortoise",affinity:"fire",patterns:[{id:"jaw_slam",mode:"line",reach:34,width:16,tele:0.85},{id:"eruption",mode:"projectile",reach:110,width:10,count:5,speed:82,tele:1.1}]},
+ bossThief:{name:"심해아귀",art:"water_angler",affinity:"water",patterns:[{id:"abyssal_snap",mode:"charge",reach:55,width:14,tele:0.85},{id:"pressure_jet",mode:"projectile",reach:104,width:12,count:3,speed:115,tele:1.1}]},
+ boss2:{name:"고대 사슴",art:"grass_stag",affinity:"grass",patterns:[{id:"antler_charge",mode:"charge",reach:66,width:13,tele:0.9},{id:"root_burst",mode:"projectile",reach:115,width:10,count:3,speed:90,tele:1.15}]},
  boss3:{name:"뇌전독수리",art:"electric_eagle",affinity:"electric",patterns:[{id:"talon_strike",mode:"charge",reach:70,width:12,tele:0.85},{id:"lightning_discharge",mode:"cross",reach:82,width:7,tele:1.05}]},
  bossBug:{name:"빙하매머드",art:"ice_mammoth",affinity:"ice",patterns:[{id:"glacier_stomp",mode:"area",reach:42,tele:1.05},{id:"frost_breath",mode:"fan",reach:78,width:11,tele:1.15}]}
 };
 for(const [id,B] of Object.entries(BOSS_DEFS)) Object.assign(ENEMIES[id],{name:B.name,scale:1,prismMul:0,contact:0});
 export const SANCTUARY_NAMES={gate:"워프 게이트",hall:"명예의 전당",altar:"점액 제단",cart:"떠돌이 상인",pond:"슬라임 연못",hatch:"슬라임 부화장"};
 export const SANCTUARY={...LOBBY_V2,deco:[],objs:LOBBY_V2.objs.map(o=>({...o,y:o.id==="gate"?o.y+17:o.id==="hall"?o.y+10:o.y,name:SANCTUARY_NAMES[o.id],box:[-19,-9,19,4],tag:44})),port:{...LOBBY_V2.port,deco:[],objs:LOBBY_V2.port.objs.map(o=>({...o,name:SANCTUARY_NAMES[o.id],box:[-19,-9,19,4],tag:48}))}};
+
+// Island hub terrain is exclusively composed of the supplied 32px tiles.
+// The earlier hub and nature sheet provide all facilities and vegetation.
+const forestFacility=(id,x,y)=>{
+  const a=FOREST_LOBBY_ART["forest_"+id];
+  const hw=Math.floor(a.w*.40);
+  return {id,name:SANCTUARY_NAMES[id],x,y,box:[-hw,-12,hw,3],reach:Math.max(34,hw+12),tag:a.h+7};
+};
+if(CFG.legacyLobby && !CFG.forestLobby){
+  for(const L of [LOBBY_V2,LOBBY_V2.port]){
+    const ys=L===LOBBY_V2?{gate:76,hall:65,altar:143,cart:221}:{gate:71,hall:109,altar:195};
+    for(const o of L.objs){
+      const a=FOREST_LOBBY_ART["forest_"+o.id];
+      if(!a)continue;
+      const shape=forestFacility(o.id,o.x,ys[o.id]??o.y);
+      Object.assign(o,{y:shape.y,box:shape.box,reach:shape.reach,tag:a.h-2});
+    }
+  }
+}
+const forestDeco=(art,x,y,solid=false)=>({id:"forestDeco",art,x,y,box:solid?[-6,-5,6,3]:[0,0,0,0],decorative:!solid});
+const forestRoom=(key,spawn,facilities,deco)=>{
+  const map=FOREST_LOBBY_MAPS[key],w=map.w*32,h=map.h*32;
+  return {v:2,w,h,forest:key,walk:[64,64,w-64,h-64],spawn:{x:spawn[0],y:spawn[1]},plaza:{x:spawn[0],y:spawn[1]},objs:facilities.map(a=>forestFacility(...a)),deco:deco.map(a=>forestDeco(...a))};
+};
+export const FOREST_HUB={v:2,w:480,h:320,forest:"meadow",walk:[40,45,440,275],spawn:{x:240,y:168},plaza:{x:240,y:168},objs:[
+  ["gate",240,113],["pond",120,125],["hall",360,125],
+  ["hatch",120,248],["altar",360,248],["cart",240,248]
+].map(a=>forestFacility(...a)),deco:[]};
+// Same physical clearing on both orientations; camera follows on narrow screens.
+FOREST_HUB.port={...FOREST_HUB};
+export const ELEMENT_BEHAVIOR={wanderSpeed:.24, turnRate:.55, reactCd:.4};

@@ -1,0 +1,778 @@
+{
+  "atlas": "atlas.png",
+  "sampling": "nearest",
+  "alpha": "binary",
+  "sprites": [
+    {
+      "file": "skill_fire_shot_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_fire_shot_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad"
+      ],
+      "atlasRect": {
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_fire_shot_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad"
+      ],
+      "atlasRect": {
+        "x": 64,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_fire_dash_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_fire_dash_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 128,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_fire_dash_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 160,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_fire_burst_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 32,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_fire_burst_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 32,
+        "y": 32,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_fire_burst_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#e46b56",
+        "#fbad65",
+        "#fff0ad",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 64,
+        "y": 32,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_shot_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#dbfbff"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 32,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_shot_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#dbfbff"
+      ],
+      "atlasRect": {
+        "x": 128,
+        "y": 32,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_shot_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#dbfbff"
+      ],
+      "atlasRect": {
+        "x": 160,
+        "y": 32,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_dash_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#dbfbff",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 64,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_dash_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 32,
+        "y": 64,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_dash_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#dbfbff",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 64,
+        "y": 64,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_burst_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#dbfbff",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 64,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_burst_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#dbfbff",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 128,
+        "y": 64,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_water_burst_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#328cce",
+        "#49394d",
+        "#75d6ef",
+        "#dbfbff",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 160,
+        "y": 64,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_shot_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 96,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_shot_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd"
+      ],
+      "atlasRect": {
+        "x": 32,
+        "y": 96,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_shot_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd"
+      ],
+      "atlasRect": {
+        "x": 64,
+        "y": 96,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_dash_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 96,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_dash_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 128,
+        "y": 96,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_dash_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 160,
+        "y": 96,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_burst_base.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 0,
+        "y": 128,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_burst_a.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 32,
+        "y": 128,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "skill_grass_burst_b.png",
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "pivotPixels": [
+        16,
+        16
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#519a64",
+        "#a9dd72",
+        "#f4ffbd",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 64,
+        "y": 128,
+        "w": 32,
+        "h": 32
+      }
+    },
+    {
+      "file": "affinity_electric.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "pivotPixels": [
+        8,
+        8
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#49394d",
+        "#efbd59",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 96,
+        "y": 128,
+        "w": 16,
+        "h": 16
+      }
+    },
+    {
+      "file": "affinity_ice.png",
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "pivotPixels": [
+        8,
+        8
+      ],
+      "animation": "static",
+      "fps": 0,
+      "frameDurationMs": null,
+      "loop": false,
+      "direction": "none",
+      "palette": [
+        "#3984b7",
+        "#49394d",
+        "#70c7e5",
+        "#b8e8ff",
+        "#fff9ed"
+      ],
+      "atlasRect": {
+        "x": 128,
+        "y": 128,
+        "w": 16,
+        "h": 16
+      }
+    }
+  ]
+}

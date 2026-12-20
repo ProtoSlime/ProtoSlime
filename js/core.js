@@ -1,11 +1,12 @@
-import {bossStep} from "./bosses.js";
-import {grantStones,pullPickup} from "./resources.js";
-import {REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES as TW,PICKUP_TUNING as PICK} from "./data.js";
+import {COMBAT_FEEL as FEEL} from "./data.js";
+import {bossStep,bossChoice} from "./bosses.js";
+import {grantStones,pullPickup,oreOverlap,separatePlant} from "./resources.js";
+import {BOSS_COMBAT as BC,SIGNATURES,EXTRA_ATTACKS,CREATURE_MOVES as MOVES,REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES as TW,PICKUP_TUNING as PICK} from "./data.js";
 import {eliteAttack,eliteStep} from "./elite.js";
 // 순수 게임 로직: DOM·렌더 의존 없음. 같은 seed + 같은 입력 → 같은 결과 (Unity C# 1:1 포팅 대상).
 // 오픈월드(무한 맵) · 적 고정 HP · 기술 칸 3칸(버튼 3개, 처음엔 돌진) · 강화석으로 강화 · 처치 자리에 적 색 웅덩이
 import * as El from "./elements.js";
-import { CARD_RECOMMEND_RARITY, ELITE_SPAWN_KINDS, ULTIMATE_CONFIG as UC, SKILL_DEFS, SKILL_BRANCHES, CFG, ENEMIES, SKILLS, SKILL_COST, SLOT_N, DIFFS, LOBBY, LOBBY_V2, GOO, JUICE, STAGES, CARDS, MANA, TRAIL, META, BIOMES, SPECIES, FORK, MODES, STAGE_EVENTS } from "./data.js";
+import { FOREST_HUB, ELEMENT_BEHAVIOR, CARD_RECOMMEND_RARITY, ELITE_SPAWN_KINDS, ULTIMATE_CONFIG as UC, SKILL_DEFS, SKILL_BRANCHES, CFG, ENEMIES, SKILLS, SKILL_COST, SLOT_N, DIFFS, LOBBY, LOBBY_V2, GOO, JUICE, STAGES, CARDS, MANA, TRAIL, META, BIOMES, SPECIES, FORK, MODES, STAGE_EVENTS } from "./data.js";
 // (0.6) 바이옴 장애물: 격자 칸마다 결정적 해시로 0~1개 → 화면(render)과 충돌이 같은 위치를 씀
 const ohash = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + k * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const biomeOf = stage => BIOMES[(STAGES[stage] || STAGES[0]).biome || "meadow"];
@@ -21,8 +22,28 @@ function obstAt0(O, cx, cy) {
   const x = cx * O.cell + 8 + Math.floor(ohash(cx, cy, 2) * (O.cell - 16)), y = cy * O.cell + 8 + Math.floor(ohash(cx, cy, 3) * (O.cell - 16));
   return Math.hypot(x, y) < O.safe ? null : { x, y, r: O.r };          // 원점(첫 출발 자리) 근처는 비움
 }
+function placeOre(s,o){
+  const B=biomeOf(s.el?(s.el.field==="rainforest"?2:0):s.stage);
+  if(B.obst){
+    const size=B.obst.cell;
+    const free=(x,y)=>{
+      const gx=Math.floor(x/size),gy=Math.floor(y/size),pos={x,y};
+      for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+        const q=obstAt(B,gx+i,gy+j);
+        if(q&&oreOverlap(pos,q.x,q.y,9,15,4))return false;
+      }
+      return !s.ores.some(other=>other!==o&&oreOverlap(other,x,y,15,21,6));
+    };
+    if(!free(o.x,o.y)){
+      search:for(let ring=1;ring<=10;ring++)for(let i=0;i<8;i++){
+        const a=i*Math.PI/4,x=o.x+Math.cos(a)*ring*16,y=o.y+Math.sin(a)*ring*16;
+        if(free(x,y)){o.x=x;o.y=y;break search;}
+      }
+    }
+  }
+}
 function obstPush(s, o, r) {                                          // 몸(원)이 장애물(원, 발밑 기준)과 겹치면 밖으로 밀어냄
-  const B = biomeOf(s.stage), O = B.obst; if (!O) return;
+  const B = biomeOf(s.el ? (s.el.field==="rainforest"?2:0) : s.stage), O = B.obst; if (!O) return;
   const cx = Math.floor(o.x / O.cell), cy = Math.floor(o.y / O.cell);
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
     const q = obstAt(B, cx + i, cy + j); if (!q) continue;
@@ -103,6 +124,12 @@ export function createGame(seed = 1, opt = {}) {
 
 // ---------- 기술 관리 (UI 팝업에서 호출) ----------
 export function restoreElements(s) {
+  for(const q of s.splats||[])if(q.bossPool&&!q.affinity){
+    const center=s.splats.find(c=>c.t===q.t&&BOSS_DEFS[c.kind]);
+    q.affinity=BOSS_DEFS[center?.kind]?.affinity;
+  }
+  if(s.el && s.stage>=3){s.stage=2;s.stageT=0;s.boss=null;s.en=s.en.filter(e=>ENEMIES[e.kind].tier!=="boss");s.eshots=[];s.epools=[];}
+  if(s.el && s.en.some(e=>["boss3","bossBug"].includes(e.kind))){s.en=s.en.filter(e=>!["boss3","bossBug"].includes(e.kind));s.boss=null;s.eshots=[];s.epools=[];}
   El.init(s,rand,true);
   if(s.el&&CFG.manualUpgrades)s.cardProgress=Math.max(0,Number.isFinite(s.cardProgress)?s.cardProgress:s.stones||0);
   if(!CFG.goldenSlime)s.en=s.en.filter(e=>e.kind!=="gslime");
@@ -195,6 +222,34 @@ function inView(s, e) {
 }
 const viewTarget = (s, x, y, skip) => nearest(s, x, y, 1e9, e => e !== skip && inView(s, e));
 
+const tuned=s=>CFG.combat109&&s.el&&s.gm==="normal";
+const heartRate=s=>(STAGES[s.stage]?.heartMul??1)*(tuned(s)?FEEL.heartRate[s.stage]??1:1);
+function rewardDodge(s,kind) {
+  const p=s.p;
+  if(!CFG.combat109 || !s.el || p.rewarded)return;
+  p.rewarded=true;
+  p.focusEnd=s.t+FEEL.focusTime;
+  s.stats[kind]=(s.stats[kind]||0)+1;
+  if(kind==="reflect")say(s,p.x,p.y-17,"반사!","#91efff");
+  s.ev.push({type:"focus",kind,x:p.x,y:p.y});
+}
+function reflectShot(s,b) {
+  const p=s.p;
+  if(!CFG.combat109||!s.el||p.reflected||s.t-p.dashStart>FEEL.parryWindow+1e-7||
+     !Number.isFinite(p.dashStart)||b.life<=0||b.vx*(p.x-b.x)+b.vy*(p.y-b.y)<=0)return;
+  const v=Math.hypot(b.vx,b.vy);
+  if(!v)return;
+  p.reflected=true;
+  rewardDodge(s,"reflect");
+  const src=b.owner!=null&&s.en.find(e=>e.id===b.owner&&!e.dead&&e.st!=="enter");
+  const a=src?Math.atan2(src.y-b.y,src.x-b.x):Math.atan2(-b.vy,-b.vx);
+  const k=SKILL_DEFS.shot, speed=k.speed*FEEL.returnSpeed;
+  const cast=El.cast(s,"shot");
+  cast.damage*=FEEL.returnPower;
+  cast.radius=0;
+  cast.turn=0;
+  s.shots.push({cast,returned:true,x:b.x,y:b.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:k.life,r:k.r,pierce:0,hits:0,hitIds:[]});
+}
 function hurtPlayer(s, n) {
   const p = s.p;
   if (p.inv > 0 || s.mode !== "play") return;
@@ -204,11 +259,24 @@ function hurtPlayer(s, n) {
   if (p.castT > 0 && s.lv.devour >= 1 && rand(s) < 0.5) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (s.splitT > 0) return;                                        // 분열 중: 본체 없음(미니가 대신 맞음)
   const H = Math.min(s.el ? CFG.elementTuning.hitCap : Infinity,STAGES[s.stage]?.hit || 1) + (s.loop ? s.loop * MODES.endless.hitAdd : 0); n = Math.max(n, Math.floor(H) + (rand(s) < H % 1 ? 1 : 0));   // 3단계 1.5 = 절반 확률로 하트 2개
-  if (p.tmp > 0) { const a = Math.min(p.tmp, n); p.tmp -= a; n -= a; if (n <= 0) { p.inv = P.iframes * (1 + s.mods.inv); s.stats.hurt++; s.ev.push({ type: "hurt", x: p.x, y: p.y, hp: p.hp, tmp: true }); return; } }   // 임시 하트가 먼저 막음                        // 후반 단계: 한 번에 하트 2개
-  p.hp -= n; p.inv = P.iframes * (1 + s.mods.inv); s.stats.hurt++;
+  if (p.tmp > 0) { const a = Math.min(p.tmp, n); p.tmp -= a; n -= a; if (n <= 0) { p.inv = (tuned(s)?FEEL.hurtInv:P.iframes) * (1 + s.mods.inv); s.stats.hurt++; s.ev.push({ type: "hurt", x: p.x, y: p.y, hp: p.hp, tmp: true }); return; } }   // 임시 하트가 먼저 막음                        // 후반 단계: 한 번에 하트 2개
+  p.hp -= n; p.inv = (tuned(s)?FEEL.hurtInv:P.iframes) * (1 + s.mods.inv); s.stats.hurt++;
   s.ev.push({ type: "hurt", x: p.x, y: p.y, hp: p.hp });
   if (p.hp <= 0 && s.revives > 0) { s.revives--; p.hp = Math.ceil(p.max / 2); p.inv = 2.5; s.ev.push({ type: "revive", x: p.x, y: p.y, hp: p.hp }); return; }   // 영구 강화: 다시 말랑(부활)
   if (p.hp <= 0) { s.mode = "dead"; s.ev.push({ type: "dead" }); }
+}
+
+// Same element creatures are neutral until directly or indirectly hurt by the player.
+export const peacefulCreature=(s,e)=>!!(CFG.peacefulElements&&s.el&&e.affinity===s.el.id&&!e.provoked&&e.kind!=="chest");
+const peacefulAttack=(s,a)=>!!(CFG.peacefulElements&&s.el&&!a.boom&&!a.provoked&&
+  (a.affinity||({red:"fire",blue:"water",yellow:"grass"})[a.col])===s.el.id);
+function neutralStep(s,e,K,dt,rooted) {
+  if(e.st==="enter") { if(e.tm<=0){e.st="walk";s.ev.push({type:"bossLand",x:e.x,y:e.y,name:K.name});} return; }
+  if(e.st!=="walk") {e.st="walk";e.tm=0;e.air=false;e.prey=null;e.cd=Math.max(e.cd,ELEMENT_BEHAVIOR.reactCd);}
+  if(rooted||K.speed<=0)return;
+  const angle=e.id*2.39996+Math.sin(s.t*ELEMENT_BEHAVIOR.turnRate+e.id)*1.6;
+  e.x+=Math.cos(angle)*K.speed*ELEMENT_BEHAVIOR.wanderSpeed*dt;
+  e.y+=Math.sin(angle)*K.speed*ELEMENT_BEHAVIOR.wanderSpeed*dt;
 }
 
 function dmgEnemy(s, e, n, kx = 0, ky = 0, src = "") {
@@ -219,11 +287,13 @@ function dmgEnemy(s, e, n, kx = 0, ky = 0, src = "") {
   if (s.spc && s.spc.otherDmg && src in COLOR_SRC && src !== "devour" && src !== "spit") n *= 1 + s.spc.otherDmg;   // 먹보: 포식 외 기술 약화
   if (s.cm.zap && gooOn(s, "yellow")) n *= 1 + s.cm.zap;           // 시너지: 과충전
   if (s.cm.rainbow && gooOn(s, "red") && gooOn(s, "blue") && gooOn(s, "yellow")) n *= 1 + s.cm.rainbow;   // 시너지: 무지개
+  if(tuned(s)&&e.st==="rest"&&BOSS_DEFS[e.kind]&&["shot","ult","dash"].includes(src))n*=FEEL.opening;
   n = Math.round(n * 10) / 10;
   if (e.st === "enter") return;                                      // 보스 등장 연출 중 무적
   const BK = ENEMIES[e.kind];
   if (BK.tier === "boss") n *= 1 + s.mods.boss;                      // 영구 강화: 보스 사냥꾼
   if (BK.prismMul && src in COLOR_SRC && gooOn(s, e.col)) n *= BK.prismMul;   // 최종 보스: 같은 색 효과가 켜져 있으면 큰 피해
+  if(s.el && n>0) e.provoked=true;
   e.hp -= n; e.hurtT = 2.5;
   if (kx || ky) knock(e, kx, ky, src);
   if (!s.el && src in COLOR_SRC) { gooHit(s, e); awakeHit(s, e, n, src); }   // 흡수한 색 효과(화상·둔화) + 각성 색이 바꾼 기술 성질
@@ -266,10 +336,10 @@ function awakeHit(s, e, n, src) {
     if (q) { e.awT = t + Z.cd; s.ev.push({ type: "fx", k: "awZap", sx: e.x, sy: e.y, x: q.x, y: q.y }); dmgEnemy(s, q, Math.max(1, n * Z.mul * m), 0, 0, "zap"); }
   }
 }
-function gooAdd(s, col, n, x, y, quiet) {
+function gooAdd(s, col, n, x, y, quiet, affinity, bossPool=false) {
   if(s.el) {
     El.charge(s,UC.pool*n*(1+s.mods.goo+s.cm.goo)*(s.spc?.goo||1));
-    if(!quiet) {s.stats.absorbed++; s.ev.push({type:"absorb",col,x,y,first:s.stats.absorbed===1});}
+    if(!quiet) {s.stats.absorbed++; s.ev.push({type:"absorb",col,affinity,bossPool,x,y,first:s.stats.absorbed===1});}
     return;
   }
   const cols = col === "wild" ? Object.keys(s.goo) : [col];
@@ -278,7 +348,7 @@ function gooAdd(s, col, n, x, y, quiet) {
     if (!was && gooOn(s, c)) { s.ev.push({ type: "gooOn", col: c }); say(s, s.p.x, s.p.y - 18, `${GOO.colors[c].name}: ${GOO.colors[c].fx}!`, "#fff7ec"); }
   }
   if (quiet) return;
-  s.stats.absorbed++; s.ev.push({ type: "absorb", col, x, y, first: s.stats.absorbed === 1 });
+  s.stats.absorbed++; s.ev.push({ type: "absorb", col, bossPool, x, y, first: s.stats.absorbed === 1 });
 }
 function pickColor(s, x, y) {
   if (x != null && rand(s) < GOO.sector.share) {                     // (0.5) 방향별 색: 플레이어 기준 각도를 3등분(천천히 회전)
@@ -296,6 +366,19 @@ function kill(s, e, eaten, src = "") {
   if (s.el) El.charge(s,CFG.tacticalWaves?TW.killCharge:UC.kill);
   const K = ENEMIES[e.kind];
   e.dead = true; s.stats.kills++;
+  if(CFG.combat109 && s.el && ENEMIES[e.kind].tier==="normal" && e.kind!=="chest" && !(s.t<s.chainLock)){
+    s.chainN=s.t<=s.chainEnd?(s.chainN||0)+1:1;
+    s.chainEnd=s.t+FEEL.chainWindow;
+    if(s.chainN>=FEEL.chainCount){
+      s.chainN=0;
+      s.chainLock=s.t+FEEL.chainLock;
+      if(s.cd.dash>0){
+        s.cd.dash=Math.max(0,s.cd.dash-FEEL.dashRefund);
+        say(s,s.p.x,s.p.y-20,"대시 가속!","#b8ff9c");
+        s.stats.refunds=(s.stats.refunds||0)+1;
+      }
+    }
+  }
   if (e.evo > 0 && !e.evolved) for (let i = 0; i < CFG.evo.bonus; i++) { const a = rand(s) * Math.PI * 2; s.drops.push({ x: e.x, y: e.y, vx: Math.cos(a) * 50, vy: Math.sin(a) * 50, v: 1 }); }   // 진화 전에 막음 = 보너스 강화석
   if (e.evo > 0 && !e.evolved) s.ev.push({ type: "evoStop", x: e.x, y: e.y });
   if (K.tier === "elite" || e.eliteSpawn || e.minion || e.evolved) s.stats.elites = (s.stats.elites || 0) + 1;   // 정예·정예 = 젤리 3배
@@ -313,7 +396,7 @@ function kill(s, e, eaten, src = "") {
   if (eaten) s.stats.eats++;
   if (eaten) { const SP = SKILLS.devour.base.spit; s.belly.push(e.col); if (s.belly.length > SP.max) s.belly.shift();   // 삼킨 적 = 뱉기 탄
     const EH = s.spc && s.spc.eatHeal; if (EH && (s.eatN = (s.eatN || 0) + 1) % EH === 0 && s.p.hp < s.p.max) { s.p.hp++; s.ev.push({ type: "heal", hp: s.p.hp }); } }   // 먹보: 삼키면 회복
-  else s.splats.push({ x: e.x, y: e.y, kind: e.kind, col: e.col, t: s.t, seed: e.id, n: e.loot ? 1 + e.loot : e.eliteSpawn ? 2 : 0 });   // 쓰러진 자리: 적 색 웅덩이(흡수 대상, 도둑은 훔친 만큼 큼)
+  else s.splats.push({ x: e.x, y: e.y, kind: e.kind, col: e.col, bossPool:K.tier==="boss", affinity:BOSS_DEFS[e.kind]?.affinity||(s.el?e.affinity:undefined), t: s.t, seed: e.id, n: e.loot ? 1 + e.loot : e.eliteSpawn ? 2 : 0 });   // 쓰러진 자리: 적 색 웅덩이(흡수 대상, 도둑은 훔친 만큼 큼)
   if (s.splats.length > 160) s.splats.shift();
   const tacticalLoot=s.el&&CFG.tacticalWaves&&K.tier==="normal"&&e.kind!=="chest"&&!e.eliteSpawn&&!e.evolved&&!e.minion;
   const nStones=tacticalLoot?TW.stoneBase+(rand(s)<TW.stoneBonusChance?1:0):e.kind==="chest"||e.eliteSpawn||rand(s)<K.stone*(s.t<CFG.earlyStone.t?CFG.earlyStone.mul:1)?(e.eliteSpawn?ENEMIES.beetle.stoneN:K.stoneN||1):0;
@@ -328,7 +411,7 @@ function kill(s, e, eaten, src = "") {
   if (src === "split" && has(s, "split")) { const SPL = splitP(s); if (SPL.rushOn) s.splitGrow = (s.splitGrow || 0) + SPL.grow;   // 무한 증식: 처치할수록 강해짐
     if (SPL.breed && rand(s) < SPL.breed) for (let i = 0; i < SPL.breedN && s.minis.length < SPL.max; i++) addMini(s, SPL, e.x, e.y); }
   if (src === "blob" && has(s, "glob")) { const G = globP(s); if (G.blobOn && s.blobs.length < G.blob.max && rand(s) < G.blob.again) addBlob(s, G, e.x, e.y); }
-  if (rand(s) < CFG.items.heartDrop * (STAGES[s.stage]?.heartMul ?? 1)) s.items.push({ x: e.x, y: e.y, kind: "heart", pop: 0.3 });
+  if (rand(s) < CFG.items.heartDrop * heartRate(s)) s.items.push({ x: e.x, y: e.y, kind: "heart", pop: 0.3 });
   if (s.curse && s.curse.boom && K.tier !== "boss") { const B = CURSE_BOOM; s.epools.push({ x: e.x, y: e.y + 2, r: B.r, tele: B.tele, max: B.tele, life: B.life, col: "red", at: s.t, boom: true }); }   // 저주: 터지는 사체
   s.ev.push({ type: "kill", id: e.id, x: e.x, y: e.y, kind: e.kind, col: e.col, eaten, src, elite: K.tier !== "normal" || !!e.evolved || !!e.eliteSpawn, evolved:e.evolved, eliteSpawn:e.eliteSpawn, minion:e.minion, fieldScale:e.fieldScale, affinity:e.affinity, size:e.size, boss: K.tier === "boss" });
 }
@@ -378,6 +461,134 @@ const oreNear = (s, x, y, r) => { let best = null, bd = r; for (const o of s.ore
 function oreHit(s, x, y, r) { for (const o of s.ores) if (!o.dead && Math.hypot(o.x - x, o.y - y) < r + MANA.r) oreStrike(s, o, x, y); }
 
 // ---------- 적 AI (ai 종류별). 모두 예고(tele) 상태를 거쳐 행동 → 플레이어가 피하거나 카운터할 시간 ----------
+function hazard(s,e,x,y,r,tele,life){
+  s.epools.push({x,y,r,tele,max:tele,life,col:e.col,affinity:e.affinity,provoked:!!e.provoked,at:s.t});
+}
+function creatureShot(s,e,m,angle,shape){
+  s.eshots.push({x:e.x,y:e.y-2,vx:Math.cos(angle)*m.speed,vy:Math.sin(angle)*m.speed,
+    r:m.r,life:m.life,dmg:1,col:e.col,affinity:e.affinity,provoked:!!e.provoked,shape});
+}
+// Snapshot the danger zones once. Simulation, telegraphs and bot share the same geometry.
+function variantStep(s,e,t,d,elite,dt){
+  const boss=BOSS_DEFS[e.kind],choice=boss?(e.alt?.mode||bossChoice(s,e,d)):null;
+  const area=choice==="ring"||choice==="slam";
+  const a=area?BC[choice]:EXTRA_ATTACKS[e.kind];
+  if(!a)return false;
+  if(e.alt && e.st!=="tele")delete e.alt;
+  if(e.alt){
+    if(e.kind==="chest")e.life=(e.life??ENEMIES.chest.flee.life)-dt;
+    if(e.tm>0)return true;
+    const {zones,glyph,affinity}=e.alt;
+    const meta={bossCast:!!boss,glyph,affinity,col:e.col,owner:e.id,provoked:!!e.provoked,at:s.t};
+    for(const z of zones){
+      if(z.circ){
+        const [x,y,r]=z.circ;
+        s.epools.push({...meta,x,y,r,inner:z.inner||0,round:!!z.round,tele:0,max:a.tele,life:a.life});
+        s.ev.push({type:"layOn",x,y,r});
+      }else{
+        const [x,y,dx,dy,len,w]=z.path,turn=["blades","return"].includes(e.alt.mode)?len/a.speed:0;
+        s.eshots.push({...meta,x,y,vx:dx*a.speed,vy:dy*a.speed,r:w/2,dmg:1,life:len/a.speed+turn,turn});
+      }
+    }
+    if(a.speed)s.ev.push({type:"eshoot",x:e.x,y:e.y});
+    delete e.alt;
+    e.st=boss?"rest":"walk";
+    e.tm=boss?(tuned(s)?FEEL.bossRecovery:.55):0;
+    e.cd=a.cd||0;
+    if(boss){
+      e.restStart=e.tm;
+      s.ev.push({type:"bossLand",affinity,x:e.x,y:e.y,name:boss.name,cast:true});
+    }
+    if(boss&&tuned(s))s.ev.push({type:"opening",x:e.x,y:e.y});
+    return true;
+  }
+  if(e.st!=="walk"||e.cd>0||d>(boss?131:a.range)||!inView(s,e))return false;
+  if(choice&&!area&&choice!=="field")return false;
+  if(e.kind==="chest" && (e.life??2)<a.tele)return false;
+  if(!choice&&!e.specialNext&&e.kind!=="chest"&&!(e.kind==="bug"&&!e.lunge&&e.id%2===0))return false;
+  if(!atkFree(s,e))return false;
+  const u=Math.atan2(t.y-e.y,t.x-e.x),dx=Math.cos(u),dy=Math.sin(u),zones=[];
+  const strong=!!elite||!!boss&&e.hp<=e.max*.5;
+  const side=((e.sequence||0)+e.id)%2?1:-1;
+  const ray=(angle,x=e.x,y=e.y)=>zones.push({path:[x,y,Math.cos(angle),Math.sin(angle),a.reach,boss?8:6]});
+  const spot=(forward,lateral)=>zones.push({circ:[t.x+dx*forward-dy*lateral,t.y+dy*forward+dx*lateral,a.r]});
+  const signature=CFG.combat1094&&!boss&&SIGNATURES[e.kind]&&((e.sequence||0)+(e.style||0))%2===1;
+  const mode=area?choice:signature?SIGNATURES[e.kind]:a.mode;
+  if(boss){
+    delete e.volley;
+    e.castMotion=choice==="slam"?0:1;
+    e.lastCast=choice;
+    if(choice==="slam")e.slamReady=s.t+BC.slam.cd;
+    else if(choice)e.turn=(e.turn||0)+1;
+  }
+  switch(mode){
+    case "slam":case "ring":
+      zones.push({circ:[e.x,e.y,a.r],round:true,inner:a.inner||0});break;
+    case "scissors":
+      for(const k of [-1,1])ray(u-k*.52,e.x-dy*k*17,e.y+dx*k*17);break;
+    case "broadside":
+      for(const k of [-1,1])for(const j of [-14,0,14])ray(u+k*Math.PI/2,t.x+dx*j+dy*k*44,t.y+dy*j-dx*k*44);break;
+    case "surround":
+      for(let i=0;i<3;i++){const v=u+i*2*Math.PI/3;ray(v+Math.PI,t.x+Math.cos(v)*42,t.y+Math.sin(v)*42);}break;
+    case "sonar":
+      for(const k of [-1,1])for(const j of [1,2])ray(u+k*j*.22);break;
+    case "leapfrog":
+      for(let i=-1;i<=1;i++)spot(i*19,i*13*side);break;
+    case "spiral":
+      for(let i=0;i<5;i++)spot(i*5*Math.cos(i*1.55),i*5*Math.sin(i*1.55)*side);break;
+    case "crossfire":
+      for(const k of [-1,1])for(const j of [-1,1])ray(u+k*.34,e.x-dy*18*j,e.y+dx*18*j);break;
+    case "blades":
+      for(const k of [-1,1])ray(u+k*.29);break;
+    case "bloom":
+      for(let i=0;i<6;i++){const v=u+i*Math.PI/3;ray(v+Math.PI,t.x+Math.cos(v)*48,t.y+Math.sin(v)*48);}break;
+    case "jackpot":
+      for(const k of [-1,0,1])ray(u+k*.54);break;
+    case "fork":
+      ray(u);ray(u+.42*side);if(strong)ray(u-.42*side);break;
+    case "rail":
+      for(const k of [-10,0,10])ray(u,e.x-dy*k,e.y+dx*k);break;
+    case "pincer":
+      for(const k of [-1,1])ray(u-k*Math.atan2(13,d),e.x-dy*k*13,e.y+dx*k*13);
+      if(strong)ray(u);break;
+    case "echo":
+      for(const k of [-1,0,1])ray(u+k*2.0944);break;
+    case "splash":
+      spot(0,0);spot(16,side*11);spot(16,-side*11);if(strong)spot(-16,0);break;
+    case "wall":
+      for(let i=strong?-2:-1;i<=(strong?2:1);i++)spot(0,i*15);break;
+    case "fan":
+      for(const k of [-2,-1,0,1,2])ray(u+k*.24);break;
+    case "return":
+      ray(u);if(strong)ray(u+side*.36);break;
+    case "radial":{
+      const n=strong?8:5;
+      for(let i=0;i<n;i++)ray(u+i*Math.PI*2/n);
+      break;
+    }
+    case "coins":
+      if(side>0){ray(u-.23);ray(u+.23);}else ray(u);
+      break;
+    case "rift":
+      for(let i=-2;i<=(strong?2:1);i++)spot(i*21,side*(i%2)*7);break;
+    case "current":
+      for(const k of [-1,1])for(const j of (strong?[-22,0,22]:[0,22*side]))
+        ray(u+k*Math.PI/2,t.x+dx*j+dy*k*64,t.y+dy*j-dx*k*64);
+      break;
+    case "roots":
+      spot(0,0);
+      for(const k of [-1,1]){spot(k*24,0);spot(0,k*24);}
+      if(strong)for(const k of [-1,1])spot(k*20,side*20);
+      break;
+  }
+  const affinity=boss?.affinity||e.affinity||({blue:"water",yellow:"grass"})[e.col]||"fire";
+  e.alt={zones,mode,motion:e.castMotion,tele:a.tele,affinity,glyph:"atk_"+(area?BC[affinity].glyph:a.glyph)+"_"+affinity};
+  e.sequence=(e.sequence||0)+1;
+  e.specialNext=false;
+  if(elite)e.eliteActive=true;
+  Object.assign(e,{st:"tele",tm:a.tele,dx,dy,tx:t.x,ty:t.y,dodged:false});
+  return true;
+}
 const AI = {
   // (0.912) 도망형(도망 상자): 가까우면 반대로 달아나고 멀면 느긋하게 · 수명이 다하면 사라짐(보상 없음)
   flee(s, e, K, tgt, d, sp, dt) {
@@ -392,11 +603,17 @@ const AI = {
       e.x += (tgt.x - e.x) / d * sp * dt; e.y += (tgt.y - e.y) / d * sp * dt;
       if (e.lunge && d < L.range && e.cd <= 0 && atkFree(s, e)) {
         const dx = (tgt.x - e.x) / d, dy = (tgt.y - e.y) / d;
-        for (const o of K.packSync && e.pack ? s.en.filter(o => o.pack === e.pack && o.st === "walk" && !o.dead) : [e]) { o.st = "tele"; o.tm = L.tele; o.dx = dx; o.dy = dy; }
+        for (const o of K.packSync && e.pack ? s.en.filter(o => o.pack === e.pack && o.st === "walk" && !o.dead && !peacefulCreature(s,o)) : [e]) { o.st = "tele"; if(CFG.combat109)o.dodged=false; o.tm = L.tele; o.dx = dx; o.dy = dy; }
         if (K.packSync) s.ev.push({ type: "rushTele", x: e.x, y: e.y });
       }
     } else if (e.st === "tele") { if (e.tm <= 0) { e.st = "lunge"; e.tm = L.time; } }
-    else if (e.st === "lunge") { e.x += e.dx * L.speed * dt; e.y += e.dy * L.speed * dt; if (e.tm <= 0) { e.st = "rest"; e.tm = L.rest; } }
+    else if (e.st === "lunge") { e.x += e.dx * L.speed * dt; e.y += e.dy * L.speed * dt; if (e.tm <= 0) {
+      if(s.el&&CFG.creatureMoves&&e.kind==="ant"){
+        const m=MOVES.ant;
+        hazard(s,e,e.x+e.dx*5,e.y+e.dy*5,m.biteRadius,m.tele,m.life);
+      }
+      e.st = "rest"; e.tm = L.rest;
+    } }
     else if (e.st === "rest" && e.tm <= 0) { e.st = "walk"; e.cd = 0.8; }
   },
   // 원거리: 거리 유지 + 옆으로 맴돌기 → 조준(방향 고정) → 발사
@@ -404,7 +621,7 @@ const AI = {
     const R = K.ranged;
     if (e.st === "tele") {
       if (e.tm <= 0) {
-        s.eshots.push({ x: e.x, y: e.y - 2, vx: e.dx * R.speed, vy: e.dy * R.speed, r: R.r, life: R.life, dmg: R.dmg, col: e.col });
+        s.eshots.push({ x: e.x, y: e.y - 2, vx: e.dx * R.speed, vy: e.dy * R.speed, r: R.r, life: R.life, dmg: R.dmg, col: e.col, affinity:e.affinity, provoked:!!e.provoked, owner:e.id });
         s.ev.push({ type: "eshoot", x: e.x, y: e.y }); e.st = "walk"; e.cd = R.cd;
       }
       return;
@@ -421,13 +638,27 @@ const AI = {
     if (d > L.range * 0.6) { e.x += (tgt.x - e.x) / d * sp * dt; e.y += (tgt.y - e.y) / d * sp * dt; }
     if (e.cd <= 0 && d < L.range && atkFree(s, e)) {
       e.st = "tele"; e.tm = L.tele;
-      s.epools.push({ x: tgt.x, y: tgt.y + 2, r: L.r, tele: L.tele, max: L.tele, life: L.life, col: e.col, at: s.t });
+      s.epools.push({ x: tgt.x, y: tgt.y + 2, r: L.r, tele: L.tele, max: L.tele, life: L.life, col: e.col, affinity:e.affinity, provoked:!!e.provoked, owner:e.id, at: s.t });
+      if(s.el&&CFG.creatureMoves&&e.kind==="snail"){
+        const m=MOVES.snail;
+        if(d>32)hazard(s,e,(e.x+tgt.x)/2,(e.y+tgt.y)/2,m.radius,L.tele*.65,m.life);
+        if(d>55)hazard(s,e,e.x,e.y,m.radius,m.delay,m.life);
+      }
       s.ev.push({ type: "layTele", x: tgt.x, y: tgt.y });
     }
   },
   // 웅덩이 도둑: 근처 웅덩이로 → 핥기(예고) → 먹고 회복·성장·색 변화. 웅덩이가 없으면 플레이어 추적
   thief(s, e, K, tgt, d, sp, dt) {
-    const T = K.thief;
+    const T = K.thief, m=MOVES.thief;
+    if(e.throwing&&e.st==="tele"){
+      if(e.tm<=0){
+        creatureShot(s,e,m,Math.atan2(e.dy,e.dx),"star");
+        e.st="walk";e.throwing=false;e.cd=m.cd;
+        s.ev.push({type:"eshoot",x:e.x,y:e.y});
+      }
+      return;
+    }
+    e.throwing=false;
     if (e.st === "tele") {
       const q = e.prey;
       if (!q || q.got) { e.st = "walk"; e.prey = null; return; }                // 플레이어가 먼저 먹음 → 취소
@@ -441,6 +672,10 @@ const AI = {
     }
     let best = null, bd = T.seek;
     for (const q of s.splats) if (!q.got && q.col && s.t - q.t < 40) { const qd = Math.hypot(q.x - e.x, q.y - e.y); if (qd < bd) { bd = qd; best = q; } }
+    if(s.el&&CFG.creatureMoves&&!best&&e.cd<=0&&d>22&&d<m.range&&inView(s,e)&&atkFree(s,e)){
+      e.st="tele";e.throwing=true;e.tm=m.tele;e.dx=(tgt.x-e.x)/d;e.dy=(tgt.y-e.y)/d;
+      return;
+    }
     if (best) {
       if (bd < 4) { e.st = "tele"; e.tm = T.slurp; e.prey = best; return; }
       e.x += (best.x - e.x) / bd * sp * 1.2 * dt; e.y += (best.y - e.y) / bd * sp * 1.2 * dt;
@@ -454,6 +689,10 @@ AI.hop = (s, e, K, tgt, d, sp, dt) => {
   if (e.st === "jump") {
     const k = 1 - Math.max(0, e.tm) / H.air; e.x = e.sx + (e.tx - e.sx) * k; e.y = e.sy + (e.ty - e.sy) * k;
     if (e.tm <= 0) {
+      if(s.el&&CFG.creatureMoves){
+        const m=MOVES.frog,angle=Math.atan2(e.ty-e.sy,e.tx-e.sx);
+        for(const side of [-1,1])hazard(s,e,e.x-side*Math.sin(angle)*m.splash,e.y+side*Math.cos(angle)*m.splash,m.r,m.tele,m.life);
+      }
       e.air = false; e.st = "rest"; e.tm = H.rest; const p = s.p;
       if (s.splitT <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) / 0.7) < H.r) hurtPlayer(s, H.dmg);
       for (const m of s.minis) if (!m.dead && Math.hypot(m.x - e.x, m.y - e.y) < H.r) killMini(s, m);
@@ -473,6 +712,10 @@ AI.bomber = (s, e, K, tgt, d, sp, dt) => {
       const p = s.p; e.st = "walk";
       if (s.splitT <= 0 && Math.hypot(p.x - e.x, (p.y - e.y) / 0.7) < B.r) hurtPlayer(s, B.dmg);
       for (const m of s.minis) if (!m.dead && Math.hypot(m.x - e.x, m.y - e.y) < B.r) killMini(s, m);
+      if(s.el&&CFG.creatureMoves){
+        const m=MOVES.shroom;
+        for(let i=0;i<m.count;i++)creatureShot(s,e,m,(i+e.id*.37)*Math.PI*2/m.count,"spore");
+      }
       s.ev.push({ type: "shroomBoom", x: e.x, y: e.y, r: B.r });
       s.booms.push({ x: e.x, y: e.y, r: B.r, dmg: B.hurt, src: "chain" });   // 주변 적 피해는 틱 끝에(재귀 방지)
       kill(s, e, false, "self");
@@ -487,7 +730,7 @@ AI.bomber = (s, e, K, tgt, d, sp, dt) => {
 function spawnBoss(s) {
   const id = El.field(s)?.boss || STAGES[s.stage].boss, K = ENEMIES[id], p = s.p;
   spawnEnemy(s, id, p.x + p.fx * 50, p.y + p.fy * 30);
-  for (const o of s.en) if (ENEMIES[o.kind].tier !== "boss") { o.dead = true; s.ev.push({ type: "poof", x: o.x, y: o.y }); }   // 보스 등장 = 일반 몬스터 흩어짐(보상 없음) → 1:1
+  for (const o of s.en) if (ENEMIES[o.kind].tier !== "boss") { o.dead = true; s.ev.push({ type: "poof", x: o.x, y: o.y }); }   // 보스 등장 = 일반 원소생물 흩어짐(보상 없음) → 1:1
   s.en = s.en.filter(o => !o.dead);
   const e = s.en[s.en.length - 1]; e.st = "enter"; e.tm = K.enter; e.pi = 0; e.cd = K.gap;
   s.boss = e.id; s.ev.push({ type: "bossWarn", name: K.name, stage: s.stage, x: e.x, y: e.y });
@@ -495,7 +738,7 @@ function spawnBoss(s) {
 function bossDown(s, e) {
   const K = ENEMIES[e.kind], ST = STAGES[s.stage], p = s.p;
   s.boss = null; s.bossKills++;
-  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; s.splats.push({ x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 10, kind: "beetle", col: "wild", t: s.t, seed: s.nid++ }); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; s.splats.push({ x: e.x + Math.cos(a) * 14, y: e.y + Math.sin(a) * 10, kind: "beetle", col: "wild", bossPool:true, bossKind:e.kind, affinity:BOSS_DEFS[e.kind]?.affinity||e.affinity, t: s.t, seed: s.nid++ }); }
   for (const q of s.eshots) q.life = 0; for (const q of s.epools) { q.tele = 0; q.life = 0; }   // 보스 공격 정리
   const U = ST.unlock;                                               // 처음 잡은 보스 = 그 단계 기술 영구 해금(로비에서 시작 기술로 고를 수 있음)
   if (!s.el && U && s.owned && !s.owned.includes(U) && !s.newSkills.includes(U)) s.newSkills.push(U);
@@ -509,9 +752,9 @@ function bossDown(s, e) {
       s.ev.push({ type: "skillUnlock", id: G, slot: i, perm: s.newSkills.includes(G) });
     }
   }
-  const MD = MODES[s.gm] || {}, last = s.stage >= STAGES.length - 1;
+  const MD = MODES[s.gm] || {}, last = s.stage >= (s.el?3:STAGES.length) - 1;
   if (last && s.gm !== "endless") { s.mode = "clear"; s.ev.push({ type: "gameClear", name: K.name }); return; }
-  p.hp = Math.min(p.max, p.hp + (MD.heal ?? ST.clearHeal)); s.ev.push({ type: "heal", hp: p.hp });
+  p.hp = Math.min(p.max, p.hp + (MD.heal ?? (tuned(s)?FEEL.clearHeal:ST.clearHeal))); s.ev.push({ type: "heal", hp: p.hp });
   if (MD.bossStones) grantStones(s,MD.bossStones);
   if (last) { s.loop++; s.stage = MD.loopTo; } else s.stage++;      // (0.9) 무한: 마지막 보스 뒤 loopTo 단계로 돌아가 한 바퀴 더(바퀴마다 적 체력↑)
   s.stageT = 0; El.enterField(s,rand);
@@ -554,7 +797,7 @@ export function forkBuy(s, id) {
   return true;
 }
 // (0.9) 모드 보조: 단계 길이(보스 러시는 짧은 정비) · 무한 바퀴 체력 배수
-export const stageDur = s => (s.gm === "rush" ? MODES.rush.dur : STAGES[s.stage].dur);
+export const stageDur = s => (s.gm === "rush" ? MODES.rush.dur : CFG.combat109&&s.el&&s.gm==="normal" ? FEEL.normalStage[s.stage]??STAGES[s.stage].dur : STAGES[s.stage].dur);
 const loopMul = (s, boss) => (s.loop ? 1 + s.loop * (boss ? MODES.endless.bossHpMul : MODES.endless.hpMul) : 1);
 const GRANT = ["dash", "shot", "devour", "glob", "acid", "split"];     // 판 안 기술 지급 순서(단계 보상과 겹칠 때)
 // 보스 AI: 등장 → (걷기 gap초 → 패턴 예고 → 실행) 반복
@@ -568,11 +811,16 @@ const BOSS_PAT = {
               for (const m of s.minis) if (Math.hypot(m.x - e.x, m.y - e.y) < P.r) { m.dead = true; killMini(s, m); }
               s.minis = s.minis.filter(m => !m.dead); s.ev.push({ type: "bossSlam", x: e.x, y: e.y, r: P.r }); } },
   ring:   { act(s, e, P) { const shots = n => { const o = rand(s) * Math.PI; for (let i = 0; i < n; i++) { const a = o + i / n * Math.PI * 2;
-              s.eshots.push({ x: e.x, y: e.y - 4, vx: Math.cos(a) * P.speed, vy: Math.sin(a) * P.speed, r: P.r, life: P.life, dmg: P.dmg, col: e.col }); } };
+              s.eshots.push({ x: e.x, y: e.y - 4, vx: Math.cos(a) * P.speed, vy: Math.sin(a) * P.speed, r: P.r, life: P.life, dmg: P.dmg, col: e.col, affinity:e.affinity, provoked:!!e.provoked, owner:e.id }); } };
               shots(P.n); if (P.twice) e.ring2 = 0.45; s.ev.push({ type: "eshoot", x: e.x, y: e.y, big: true }); } },
   pools:  { act(s, e, P, tgt) { for (let i = 0; i < P.n; i++) { const a = i / P.n * Math.PI * 2 + rand(s), r = i ? P.spread : 0;
-              s.epools.push({ x: tgt.x + Math.cos(a) * r, y: tgt.y + 2 + Math.sin(a) * r * 0.7, r: P.r, tele: 0.9, max: 0.9, life: P.life, col: e.col, at: s.t }); }
-              s.ev.push({ type: "layTele", x: tgt.x, y: tgt.y }); } },
+              s.epools.push({ x: tgt.x + Math.cos(a) * r, y: tgt.y + 2 + Math.sin(a) * r * 0.7, r: P.r, tele: 0.9, max: 0.9, life: P.life, col: e.col, affinity:e.affinity, provoked:!!e.provoked, owner:e.id, at: s.t }); }
+              if(s.el&&CFG.creatureMoves&&e.kind==="snail"){
+        const m=MOVES.snail;
+        if(d>32)hazard(s,e,(e.x+tgt.x)/2,(e.y+tgt.y)/2,m.radius,L.tele*.65,m.life);
+        if(d>55)hazard(s,e,e.x,e.y,m.radius,m.delay,m.life);
+      }
+      s.ev.push({ type: "layTele", x: tgt.x, y: tgt.y }); } },
   prism:  { act(s, e, P) {                                            // 몸 색을 바꾸고 그 색 웅덩이를 뿌림 → 흡수해서 같은 색으로 맞추면 큰 피해
               const cols = Object.keys(GOO.spawn).filter(c => c !== e.col); e.col = cols[Math.floor(rand(s) * cols.length)];
               for (let i = 0; i < P.drops; i++) { const a = i / P.drops * Math.PI * 2 + rand(s); s.splats.push({ x: e.x + Math.cos(a) * P.spread, y: e.y + Math.sin(a) * P.spread * 0.7, kind: "bug", col: e.col, t: s.t, seed: s.nid++ }); }
@@ -611,11 +859,14 @@ function pickSpawn(s) {                                             // 현재 �
 function spawnEnemy(s, kind, x, y, eliteSpawn=false) {
   const K = ENEMIES[kind];
   const base = eliteSpawn ? ENEMIES.beetle : K;
-  const cu = s.curse || CURSE0, hp = Math.round((s.el && K.tier==="boss" ? REBOOT.bossHp[s.stage] : base.hp*(s.el&&K.tier==="normal"&&!eliteSpawn&&kind!=="chest"?(CFG.tacticalWaves?TW.normalHp:REBOOT.normalHp):s.el&&CFG.tacticalWaves&&eliteSpawn?TW.eliteHp:1)) * DIFFS[s.diff].hp * (K.tier === "boss" ? 1 + cu.bossHp : (1 + (s.t / SPN.hpRamp) ** 2) * (1 + cu.enHp)) * loopMul(s, K.tier === "boss"));   // 저주: 적·보스 체력   // 시간이 갈수록 단단해짐(초반은 완만) · 보스는 고정
+  const cu = s.curse || CURSE0, hp = Math.round((s.el && K.tier==="boss" ? (tuned(s)?FEEL.bossHealth[s.stage]:REBOOT.bossHp[s.stage]) : base.hp*(s.el&&K.tier==="normal"&&!eliteSpawn&&kind!=="chest"?(CFG.tacticalWaves?TW.normalHp:REBOOT.normalHp):s.el&&CFG.tacticalWaves&&eliteSpawn?TW.eliteHp:1)) * DIFFS[s.diff].hp * (K.tier === "boss" ? 1 + cu.bossHp : (1 + (s.t / SPN.hpRamp) ** 2) * (1 + cu.enHp)) * loopMul(s, K.tier === "boss"));   // 저주: 적·보스 체력   // 시간이 갈수록 단단해짐(초반은 완만) · 보스는 고정
   s.en.push({ id: s.nid++, kind, x, y, hp, max: hp, st: "walk", tm: 0, cd: rand(s), dx: 0, dy: 0, kb: null, burnT: 0, burnAcc: 0,
               eliteSpawn, col: eliteSpawn || K.tier === "elite" || (K.tier === "boss" && !K.colored) ? "wild" : pickColor(s, x, y), slowT: 0, slowK: 1, acidT: 0, atkCd: 0, tcd: 0, chain: 0, hurtT: 0, anim: rand(s) * 10,
               lunge: s.t > SPN.lungeAfter || kind !== "bug", size: 1, dead: false });
   El.tuneEnemy(s,s.en[s.en.length-1],rand);
+  const fresh=s.en[s.en.length-1];
+  fresh.style=(fresh.id>>1)&1;
+  fresh.specialNext=!BOSS_DEFS[kind] && (kind==="shroom"||fresh.id%2===0);
 }
 function spawnElite(s,x,y) {
   const kinds=ELITE_SPAWN_KINDS;
@@ -771,7 +1022,7 @@ function statusStep(s, e, dt) {
     }
   }
 }
-// 웅덩이 진화: 오래 방치된 웅덩이를 근처 일반 몬스터가 흡수 → 게이지 need 도달 시 정예(빨강 = 공격력 · 파랑 = 체력 · 노랑 = 이동 속도)
+// 웅덩이 진화: 오래 방치된 웅덩이를 근처 일반 원소생물이 흡수 → 게이지 need 도달 시 정예(빨강 = 공격력 · 파랑 = 체력 · 노랑 = 이동 속도)
 function evoStep(s) {
   const E = CFG.evo;
   for (const q of s.splats) {
@@ -831,6 +1082,7 @@ function laterStep(s) {
 }
 
 export function step(s, inp, dt) {
+  if(s.el?.pending)return;
   if (s.mode !== "play") return;
   if(s.el) El.tick(s,inp,dt,viewTarget,dmgEnemy,knock);
   if(s.mode!=="play") return;
@@ -868,6 +1120,7 @@ export function step(s, inp, dt) {
       if (best) { const d = dist(best, p) || 1; p.fx = (best.x - p.x) / d; p.fy = (best.y - p.y) / d; }
     }
     if (s.el) p.castDash=El.cast(s,"dash");
+    if(CFG.combat109&&s.el){p.rewarded=false;p.reflected=false;p.dashStart=s.t;}
     p.dashT = P.dashTime; p.buf = 0; p.dx = p.fx; p.dy = p.fy; p.hitIds = []; p.armor = DP.armor;
     if (DP.charges > 1 && s.dashCh > 1) { s.dashCh--; s.cd.dash = 0.12; } else { s.dashCh = DP.charges; s.cd.dash = DP.cd; }
     s.ev.push({ type: "dash", dx: p.dx, dy: p.dy });
@@ -891,8 +1144,15 @@ export function step(s, inp, dt) {
     p.vx = p.vy = 0;
   } else {
     const k = Math.min(1, ml), sp = P.speed * spdMul, tx = (ml ? inp.mx / ml : 0) * k * sp, ty = (ml ? inp.my / ml : 0) * k * sp;
-    let a = tx || ty ? P.accel : P.decel;
-    if (tx * p.vx + ty * p.vy < 0) a *= P.turnMul;
+    const responsive=CFG.combat109&&s.el;
+    let a = tx || ty ? P.accel : responsive?FEEL.brake:P.decel;
+    if (tx * p.vx + ty * p.vy < 0) {
+      if(responsive&&Math.hypot(p.vx,p.vy)>P.speed*.6&&!(s.t<p.turnEnd)){
+        s.ev.push({type:"turn",dx:p.vx/P.speed,dy:p.vy/P.speed});
+        p.turnEnd=s.t+.14;
+      }
+      a *= responsive?FEEL.turn:P.turnMul;
+    }
     const ex = tx - p.vx, ey = ty - p.vy, el = Math.hypot(ex, ey), m = a * dt;
     if (el <= m) { p.vx = tx; p.vy = ty; } else { p.vx += ex / el * m; p.vy += ey / el * m; }
     p.x += p.vx * dt; p.y += p.vy * dt;
@@ -905,9 +1165,17 @@ export function step(s, inp, dt) {
   if (s.el && want("shot")) {
     const o=SKILL_DEFS.shot,c=El.cast(s,"shot"),t=viewTarget(s,p.x,p.y);
     const a=t?Math.atan2(t.y-p.y,t.x-p.x):Math.atan2(p.fy,p.fx),v=o.speed*(env.speed||1);
+    const big=!!(CFG.combat109&&p.focusEnd>s.t);
+    const strafe=CFG.combat109&&t&&Math.abs(p.vx*Math.sin(a)-p.vy*Math.cos(a))>P.speed*FEEL.strafeThreshold;
+    const speed=v*(big?FEEL.focusSpeed:strafe?FEEL.strafeSpeed:1);
+    if(big){
+      p.focusEnd=0;
+      c.damage*=FEEL.focusPower;
+      s.stats.powerShots=(s.stats.powerShots||0)+1;
+    }
     s.cd.shot=El.cooldown(s,"shot");
-    s.shots.push({cast:c,x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:o.life,r:o.r,pierce:0,hits:0,hitIds:[]});
-    s.ev.push({type:"shoot",dx:Math.cos(a),dy:Math.sin(a),big:false});
+    s.shots.push({cast:c,big,x:p.x,y:p.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:o.life*v/speed,r:o.r,pierce:0,hits:0,hitIds:[]});
+    s.ev.push({type:"shoot",dx:Math.cos(a),dy:Math.sin(a),big});
   } else if (!s.el && want("shot")) {
     const o = shotP(s); s.cd.shot = o.cd; let base = 0;
     for (const c of casters) {                                         // 적이 없으면 바라보는 방향으로 발사
@@ -932,7 +1200,10 @@ export function step(s, inp, dt) {
       if (e.dead || b.hits > b.pierce || b.hitIds.includes(e.id) || Math.hypot(e.x - b.x, e.y - b.y) > b.r + ENEMIES[e.kind].r*(e.fieldScale||1)) continue;
       const v = Math.hypot(b.vx, b.vy) || 1, kn = b.mini ? 0.5 : b.push ? 2.5 : 1;
       if (b.slow) { e.slowT = Math.max(e.slowT, b.slow); e.slowK = Math.min(e.slowT > b.slow ? e.slowK : 1, b.slowK); }
-      if (b.cast) El.impact(s,b.cast,e,dmgEnemy,knock);
+      if (b.cast) {
+        if(CFG.combat109&&e.st!=="enter")s.ev.push({type:"strike",x:e.x,y:e.y,dx:b.vx/v,dy:b.vy/v,big:b.big||b.returned,element:b.cast.element});
+        El.impact(s,b.cast,e,dmgEnemy,knock);
+      }
       else if (b.goo) gooShotHit(s, b, e);
       else if (b.acid) acidShotHit(s, b, e);
       else dmgEnemy(s, e, b.dmg * (b.hits >= 1 ? b.pierceMul : 1), b.vx / v * kn, b.vy / v * kn, b.spit ? "spit" : b.mini ? "split" : "shot");
@@ -1151,7 +1422,7 @@ export function step(s, inp, dt) {
   // 겹침 밀어내기용 격자(16도트 칸): 적끼리 전부 비교(n²) 대신 주변 9칸만 → 적이 많아도 일정
   const GRID = new Map(), gk = (x, y) => ((x >> 4) & 0xffff) * 65536 + ((y >> 4) & 0xffff);
   for (const e of s.en) if (!e.dead) { const k = gk(e.x, e.y); let a = GRID.get(k); if (!a) GRID.set(k, (a = [])); a.push(e); }
-  s.atkN = 0; for (const e of s.en) if (!e.dead && (e.st === "tele" || e.st === "lunge") && ENEMIES[e.kind].tier !== "boss") s.atkN++;
+  s.atkN = 0; for (const e of s.en) if (!e.dead && !peacefulCreature(s,e) && (e.st === "tele" || e.st === "lunge") && ENEMIES[e.kind].tier !== "boss") s.atkN++;
   let miniDead = false;
   for (const e of s.en) {
     if (e.dead) continue;
@@ -1181,22 +1452,32 @@ export function step(s, inp, dt) {
     if (e.rootT > 0) { e.tm += dt; e.cd += dt; }                         // 속박: 이동·공격 정지(상태 타이머도 멈춤)
     const elite=eliteAttack(e);
     if (!elite && e.eliteActive) {e.eliteActive=false;e.st="walk";e.tm=0;}
-    if (!rooted) {
+    const neutral=peacefulCreature(s,e);
+    if(e.alt && (!s.el||!CFG.attackVariety||neutral)){
+      delete e.alt;
+      e.st="walk";
+      e.cd=.5;
+    }
+    if(neutral) neutralStep(s,e,K,dt,rooted);
+    else if (!rooted && !(s.el && CFG.attackVariety && variantStep(s,e,tgt,d,elite,dt))) {
       if(s.el && BOSS_DEFS[e.kind]) bossStep(s,e,K,tgt,d,sp,dt,hurtPlayer);
       else if(elite) eliteStep(s,e,elite,tgt,d,Math.min(sp,24),dt,atkFree,hurtPlayer);
       else AI[K.ai || "chase"](s, e, K, tgt, d, sp, dt);
     }
-    if (e.st === "tele" && e._ps !== "tele") e.teleAt = s.t;            // 예고 시작 시각 → 바닥 하이라이트 겹침 순서(늦게 시전한 게 위)
+    if (e.st === "tele" && e._ps !== "tele") {
+      e.teleAt=s.t;
+      if(!e.alt)e.specialNext=true;
+    }            // 예고 시작 시각 → 바닥 하이라이트 겹침 순서(늦게 시전한 게 위)
     e._ps = e.st;
     const big = K.r > 8;                                                  // 보스는 칸보다 커서 전체 비교
     for (let gy = -1; gy <= 1; gy++) for (let gx = -1; gx <= 1; gx++) for (const o of (big ? (gx || gy ? [] : s.en) : GRID.get(gk(e.x + gx * 16, e.y + gy * 16)) || [])) if (o !== e && !o.dead) {
       const q = dist(e, o), m = (K.r + ENEMIES[o.kind].r) * 0.9;
       if (q > 0 && q < m) { e.x += (e.x - o.x) / q * (m - q) * 0.5; e.y += (e.y - o.y) / q * (m - q) * 0.5; }
     }
-    if (!rooted && e.atkCd <= 0) for (const m of s.minis) if (!m.dead && m.born <= 0 && dist(e, m) < K.r + 4) {   // 분열체: 적 공격을 맞으면 체력 감소 → 소멸
+    if (!neutral && !rooted && e.atkCd <= 0) for (const m of s.minis) if (!m.dead && m.born <= 0 && dist(e, m) < K.r + 4) {   // 분열체: 적 공격을 맞으면 체력 감소 → 소멸
       m.dead = true; e.atkCd = K.atkCd; killMini(s, m); miniDead = miniDead || m.dead; break;
     }
-    if (s.king && dist(e, s.king) < K.r + 10 && e.atkCd <= 0) { e.atkCd = K.atkCd; s.king.hp--; s.ev.push({ type: "kingHit", x: s.king.x, y: s.king.y }); }
+    if (!neutral && s.king && dist(e, s.king) < K.r + 10 && e.atkCd <= 0) { e.atkCd = K.atkCd; s.king.hp--; s.ev.push({ type: "kingHit", x: s.king.x, y: s.king.y }); }
     if (!e.air && ENEMIES[e.kind].tier !== "boss") obstPush(s, e, ENEMIES[e.kind].r);   // (0.6) 바이옴 장애물(보스·공중은 무시)
     if (dist(e, p) > SPN.despawn) Object.assign(e, ringPos(s), { kb: null });   // 멀어진 적은 주변으로 재배치
   }
@@ -1205,8 +1486,12 @@ export function step(s, inp, dt) {
   // 퍼펙트 회피: 돌진 중 달려드는 적을 아슬아슬하게 스침 → 슬로모션 + 돌진 쿨 초기화
   if (p.dashT > 0) for (const e of s.en) {
     if (e.dead || e.st !== "lunge" || e.dodged) continue;
+    if(CFG.combat109&&s.el&&BOSS_DEFS[e.kind]&&BOSS_DEFS[e.kind].patterns[e.piPattern||0].mode!=="charge")continue;
     if (dist(e, p) < P.r + ENEMIES[e.kind].r + FE.perfectR) {
-      e.dodged = true; s.cd.dash = 0;
+      e.dodged = true;
+      if(CFG.combat109&&s.el&&p.rewarded)continue;
+      s.cd.dash = 0;
+      rewardDodge(s,"perfectDodge");
       s.ev.push({ type: "perfect", x: p.x, y: p.y }); say(s, p.x, p.y - 16, "퍼펙트!", "#fff7ec");
     }
   }
@@ -1220,9 +1505,10 @@ export function step(s, inp, dt) {
     if (p.dashT > 0) {
       if (p.hitIds.includes(e.id)) continue;
       p.hitIds.push(e.id);
-      const ctr = e.st === "tele" || e.st === "lunge" && (p.armor || e.tm > (ENEMIES[e.kind].lunge?.time || 0.3) - 0.12);   // 예고 + 돌진 막 시작한 적도 카운터(관대)
+      const ctr = e.st === "tele" && (!CFG.combat109||!s.el||e.tm<=FEEL.counterWindow) || e.st === "lunge" && (p.armor || e.tm > (ENEMIES[e.kind].lunge?.time || 0.3) - 0.12);   // 예고 + 돌진 막 시작한 적도 카운터(관대)
       if (ctr && s.el) {
-        p.inv=Math.max(p.inv,SKILL_DEFS.dash.counterInv);
+        rewardDodge(s,"counterHit");
+        p.inv=Math.max(p.inv,tuned(s)?FEEL.counterInv:SKILL_DEFS.dash.counterInv);
         if(s.t>=(s.el.counterAt||0)) { El.charge(s,UC.counter); s.el.counterAt=s.t+UC.counterIcd; }
       }
       if (ctr) say(s, e.x, e.y - 12, "카운터!", "#5ff0e8");
@@ -1231,10 +1517,23 @@ export function step(s, inp, dt) {
       const kx = nx * 0.5 + p.dx, ky = ny * 0.5 + p.dy, kl = Math.hypot(kx, ky) || 1, km = D.knock / SKILLS.dash.base.knock;
       if(s.el && p.castDash) El.impact(s,p.castDash,e,dmgEnemy,knock,ctr?P.counterMul:1,kx/kl*km,ky/kl*km);
       else dmgEnemy(s, e, D.dmg * (ctr ? P.counterMul : 1), kx / kl * km, ky / kl * km, "dash");
-      if (ctr && !e.dead && K.tier !== "boss") { e.st = "rest"; e.tm = 1.2; }
-    } else if (!eliteAttack(e) && e.st !== "rest" && !(e.rootT > 0) && e.atkCd <= 0) {
+      if (ctr && !e.dead && K.tier !== "boss") {
+        if(e.alt){
+          delete e.alt;
+          e.cd=1.2;
+          e.st="walk";
+          e.rootT=Math.max(e.rootT||0,1.2);
+        }else{e.st="rest";e.tm=1.2;}
+      }
+    } else if (!peacefulCreature(s,e) && !eliteAttack(e) && e.st !== "rest" && !(e.rootT > 0) && e.atkCd <= 0) {
       if (STAGES[s.stage].softContact && e.st === "walk" && K.tier !== "boss") { e.atkCd = 0.5; p.vx -= nx * 90; p.vy -= ny * 90; s.ev.push({ type: "bump", x: e.x, y: e.y }); }   // 첫 단계: 걷는 적과 부딪히면 밀리기만
-      else if (K.contact) { hurtPlayer(s, K.contact + (e.dmgAdd || 0)); e.atkCd = K.atkCd; }
+      else if (K.contact) {
+        const hits=s.stats.hurt;
+        hurtPlayer(s,K.contact+(e.dmgAdd||0));e.atkCd=K.atkCd;
+        if(s.el&&CFG.creatureMoves&&e.kind==="bug"&&e.st==="lunge"&&s.stats.hurt>hits){
+          p.vx+=e.dx*MOVES.bug.push;p.vy+=e.dy*MOVES.bug.push;
+        }
+      }
     }
   }
 
@@ -1242,9 +1541,9 @@ export function step(s, inp, dt) {
   for (const c in s.goo) if (s.goo[c] > 0) { const was = gooOn(s, c); s.goo[c] = Math.max(0, s.goo[c] - GOO.decay * (1 - s.cm.decay) * dt); if (was && !gooOn(s, c)) s.ev.push({ type: "gooOff", col: c }); }
   const gr0 = (env.magnet||1) * GOO.r * (1 + s.cm.magnet) * (p.dashT > 0 && s.cm.splash ? s.cm.splash : 1) * (p.dashT > 0 && s.mods.dashPool ? TRAIL.vac.r : 1);   // (0.9) 웅덩이 진공
   if (s.feat.goo) for (const q of s.splats) if (!q.got && q.col && s.t - q.t < 40 && (Math.hypot(q.x - p.x, q.y + 2 - p.y) < gr0 || s.minis.some(m => Math.hypot(q.x - m.x, q.y + 1 - m.y) < 8))) {   // 분열체가 밟아도 흡수
-    q.got = true; gooAdd(s, q.col, q.n || GOO.splatGain[q.kind] || 1, q.x, q.y); if (s.mods.dashPool && p.dashT > 0) s.cd.dash = Math.max(0, s.cd.dash - TRAIL.vac.cd);
+    q.got = true; gooAdd(s, q.col, q.n || GOO.splatGain[q.kind] || 1, q.x, q.y, false, q.affinity,q.bossPool); if (s.mods.dashPool && p.dashT > 0) s.cd.dash = Math.max(0, s.cd.dash - TRAIL.vac.cd);
   }
-  if ((s.evoAcc = (s.evoAcc || 0) + dt) >= CFG.evo.every) { s.evoAcc = 0; evoStep(s); }   // 방치된 웅덩이 → 몬스터가 흡수해 진화
+  if ((s.evoAcc = (s.evoAcc || 0) + dt) >= CFG.evo.every) { s.evoAcc = 0; evoStep(s); }   // 방치된 웅덩이 → 원소생물이 흡수해 진화
   if (s.splats.some(q => q.got)) s.splats = s.splats.filter(q => !q.got);
 
   // 강화석
@@ -1264,13 +1563,21 @@ export function step(s, inp, dt) {
   const IC = CFG.items.cell * T, gx = Math.floor(p.x / IC), gy = Math.floor(p.y / IC), gr = Math.ceil(s.spawnR / IC);
   for (let y = gy - gr; y <= gy + gr; y++) for (let x = gx - gr; x <= gx + gr; x++) {
     const k = tileKey(x, y); if (s.gen.has(k)) continue; s.gen.add(k);
-    if ((x || y) && rand(s) < CFG.items.cellChance * (STAGES[s.stage]?.heartMul ?? 1) * (1 + s.mods.heartFind)) s.items.push({ x: (x + 0.15 + rand(s) * 0.7) * IC, y: (y + 0.15 + rand(s) * 0.7) * IC, kind: "heart", pop: 0 });
+    if ((x || y) && rand(s) < CFG.items.cellChance * heartRate(s) * (1 + s.mods.heartFind)) s.items.push({ x: (x + 0.15 + rand(s) * 0.7) * IC, y: (y + 0.15 + rand(s) * 0.7) * IC, kind: "heart", pop: 0 });
   }
   // 마나석 돌더미: 구역(MANA.cell 칸)마다 확률로 배치(처음 가까워질 때) · 돌진으로도 캠 · 멀어지면 정리
+  const zone=s.el?.field||String(s.stage);
+  const recheck=s.oreZone!==zone;
+  const beforeOre=s.ores.length;
   const MC = MANA.cell * T, mx0 = Math.floor(p.x / MC), my0 = Math.floor(p.y / MC), mr = Math.ceil(s.spawnR / MC);
   for (let y = my0 - mr; y <= my0 + mr; y++) for (let x = mx0 - mr; x <= mx0 + mr; x++) {
     const k = "m" + x + "," + y; if (s.gen.has(k)) continue; s.gen.add(k);
     if ((x || y) && rand(s) < MANA.chance) s.ores.push({ id: s.nid++, x: (x + 0.2 + rand(s) * 0.6) * MC, y: (y + 0.2 + rand(s) * 0.6) * MC, n: MANA.min + Math.floor(rand(s) * (MANA.max - MANA.min + 1)), cd: 0, dead: false });
+  }
+  if(recheck||beforeOre!==s.ores.length){
+    for(let i=recheck?0:beforeOre;i<s.ores.length;i++)placeOre(s,s.ores[i]);
+    for(const q of s.forage?.plants||[])separatePlant(s,q);
+    s.oreZone=zone;
   }
   for (const o of s.ores) { o.cd -= dt; if (p.dashT > 0 && !o.dead && Math.hypot(o.x - p.x, o.y - 3 - p.y) < P.r * p.size + MANA.r && !p.hitIds.includes("o" + o.id)) { p.hitIds.push("o" + o.id); oreStrike(s, o, p.x, p.y); } }
   s.ores = s.ores.filter(o => !o.dead && Math.abs(o.x - p.x) + Math.abs(o.y - p.y) < 1400);
@@ -1298,20 +1605,32 @@ export function step(s, inp, dt) {
   s.items = s.items.filter(it => !it.got && Math.abs(it.x - p.x) + Math.abs(it.y - p.y) < 1400);
   // 적 점액탄: 미니가 대신 막음 · 돌진 중엔 튕겨냄 · 맞으면 피해
   for (const b of s.eshots) {
+    if(b.life<=0)continue;
+    if(b.turn&&b.life<=b.turn){b.vx=-b.vx;b.vy=-b.vy;b.turn=0;}
+    if(peacefulAttack(s,b)){b.life=0;continue;}
     b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    if(b.land&&b.life<=0){
+      s.epools.push({...BC.landing,x:b.x,y:b.y,affinity:b.affinity,owner:b.owner,provoked:true,bossCast:true,at:s.t,max:BC.landing.tele,glyph:"atk_"+BC[b.affinity].glyph+"_"+b.affinity});
+      continue;
+    }
     const m = s.minis.find(m => !m.dead && Math.hypot(m.x - b.x, m.y - b.y) < b.r + 4);
     if (m) { m.dead = true; killMini(s, m); b.life = 0; continue; }
     if (s.splitT <= 0 && Math.hypot(p.x - b.x, p.y - b.y) < P.r * p.size * 0.8 + b.r) {
+      if(p.dashT>0)reflectShot(s,b);
       b.life = 0;
       if (p.dashT > 0) s.ev.push({ type: "block", x: b.x, y: b.y }); else hurtPlayer(s, b.dmg);
     }
   }
+  for(const b of s.eshots)if(b.shape==="bossBolt"&&b.life<=0)s.ev.push({type:"boltEnd",x:b.x,y:b.y,affinity:b.affinity});
   if (s.eshots.length) { s.eshots = s.eshots.filter(b => b.life > 0); s.minis = s.minis.filter(m => !m.dead); }
   // 적 독 장판: 예고(tele) 동안은 무해, 이후 life 동안 밟으면 피해(무적 시간이 간격 역할)
   for (const q of s.epools) {
+    if(q.life<=0)continue;
+    if(peacefulAttack(s,q)){q.tele=q.life=0;continue;}
     if (q.tele > 0) { if ((q.tele -= dt) <= 0) s.ev.push({ type: "layOn", x: q.x, y: q.y, r: q.r }); continue; }
     q.life -= dt;
-    if (s.splitT <= 0 && Math.hypot((p.x - q.x) / q.r, (p.y - q.y) / (q.r * 0.6)) < 1) hurtPlayer(s, 1);
+    const distance=Math.hypot(p.x-q.x,(p.y-q.y)/(q.round?1:.6));
+    if(s.splitT<=0&&distance<q.r&&distance>=(q.inner||0))hurtPlayer(s,1);
   }
   if (s.epools.length) s.epools = s.epools.filter(q => q.tele > 0 || q.life > 0);
   s.en = s.en.filter(e => !e.dead);
@@ -1419,6 +1738,12 @@ export function manualElementUpgrade(s,skill,branch=null) {
 export const devElementUpgrade=(s,skill,branch=null)=>s.freeStones&&manualElementUpgrade(s,skill,branch);
 export function pickCard(s, i) {
   const c = s.offer && s.offer[i]; if (!c) return false;
+  if(s.el?.pending||c.kind==="element"){
+    if(!s.el?.pending||c.kind!=="element"||!["fire","water","grass"].includes(c.element))return false;
+    s.el.id=c.element;s.el.pending=false;s.offer=null;
+    s.ev.push({type:"element"});
+    return true;
+  }
   if(s.el && c.kind==="skill" && (s.lv[c.skill]>=SKILL_BRANCHES[c.skill].max || (c.branch && s.branch[c.skill]) || (!c.branch && !s.branch[c.skill]))) return false;
   s.offer = null; s.cards[c.id] = cardN(s, c.id) + 1;
   if (c.kind === "skill") { if (c.branch) s.branch[c.skill] = c.branch; s.lv[c.skill]++; s.ev.push({ type: "upgrade", id: c.skill, lv: s.lv[c.skill] }); }
@@ -1443,7 +1768,7 @@ function spitLand(s, b) {                                          // 뱉은 적
 
 
 // ---------- 로비: 무한 확장 없는 작은 네모 숲. 이동 + 오브젝트 충돌 + 근처 오브젝트 감지 ----------
-export const lobbyLayout = portrait => { const B = CFG.legacyLobby ? (CFG.lobbyV===2 ? LOBBY_V2 : LOBBY) : SANCTUARY; return portrait ? B.port : B; };   // 세로 화면이면 좁고 긴 방 · (0.7) lobbyV로 새/옛 로비 전환
+export const lobbyLayout = portrait => { const B = CFG.forestLobby ? FOREST_HUB : CFG.legacyLobby ? (CFG.lobbyV===2 ? LOBBY_V2 : LOBBY) : SANCTUARY; return B===LOBBY_V2 ? B : portrait ? B.port : B; };
 export const lobbyRoom = (portrait, hide = []) => { const B = lobbyLayout(portrait); return hide.length ? { ...B, base: B, objs: B.objs.filter(o => !hide.includes(o.id)) } : B; };   // 아직 안 열린 오브젝트는 숨김
 export function createLobby(opt = {}) {
   const L = lobbyRoom(opt.portrait, opt.hide);
@@ -1466,11 +1791,13 @@ export function stepLobby(s, inp, dt) {
   for (const ax of ["x", "y"]) {                                   // 축별 이동 + 오브젝트 상자 충돌
     const o = p[ax]; p[ax] += (ax === "x" ? p.vx : p.vy) * dt;
     for (const b of [...L.objs, ...(L.deco || [])]) {
+      if(b.decorative)continue;
       const [x0, y0, x1, y1] = b.box;
       if (p.x > b.x + x0 - 5 && p.x < b.x + x1 + 5 && p.y > b.y + y0 - 3 && p.y < b.y + y1 + 3) { p[ax] = o; if (ax === "x") p.vx = 0; else p.vy = 0; }
     }
   }
-  p.x = Math.max(8, Math.min(L.w - 8, p.x)); p.y = Math.max(10, Math.min(L.h - 6, p.y));
+  const [l,t,r,b]=L.walk||[8,10,L.w-8,L.h-6];
+  p.x=Math.max(l,Math.min(r,p.x));p.y=Math.max(t,Math.min(b,p.y));
   const n = L.objs.find(b => Math.hypot(p.x - b.x, p.y - (b.y + 6)) < b.reach);
   if ((n && n.id) !== s.near) { s.near = n ? n.id : null; s.ev.push({ type: "near", id: s.near }); }
 }

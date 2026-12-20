@@ -2,8 +2,8 @@
 // PC: WASD 이동 · Space = 스킬1 · E / 엔터 / 좌클릭 = 스킬2 · Shift = 스킬3 · F = 로비 상호작용
 //   (Esc = 설정, R = 슬라임 강화는 main.js에서 처리)
 // 모바일: 화면 왼쪽 절반 = 원형 조이스틱(96px 고정) · 오른쪽 아래 버튼
-import { ELEMENTS } from "./data.js";
-const elementKeys=Object.fromEntries(Object.entries(ELEMENTS).map(([id,k])=>["Key"+k.key,id]));
+import { CFG, ELEMENTS } from "./data.js";
+const elementKeys=!CFG.switchElements?{}:Object.fromEntries(Object.entries(ELEMENTS).map(([id,k])=>["Key"+k.key,id]));
 // Physical key first (Korean/Japanese layouts); fallback for browsers without KeyboardEvent.code.
 export function keyCode(e) {
   if (e.code && e.code !== "Unidentified") return e.code;

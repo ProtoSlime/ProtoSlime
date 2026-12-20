@@ -1,8 +1,10 @@
+import { BOSS_ART } from "./bossArt.js";
+import { FOREST_LOBBY_ART } from "./lobbyArt.js";
 import { REBOOT_FRAMES } from "./rebootArt.js";
 import { ELITE_FRAMES } from "./eliteArt.js";
 import { MOB_FRAMES } from "./elementArt.js";
 // 그리드/플레이스홀더 → 런타임 아틀라스. 팔레트 밖 색은 생성 단계에서 차단.
-import { ELEMENTS, PALETTE, SPRITES, SKINS, GOO, ENEMIES, CFG, BOSS_TINT, SPAWN_TINT, WILD_TINT } from "./data.js";
+import { FIELD_FLORA, ELEMENTS, PALETTE, SPRITES, SKINS, GOO, ENEMIES, CFG, BOSS_TINT, SPAWN_TINT, WILD_TINT } from "./data.js";
 import { PNG_ART } from "./pngArt.js";
 
 const parse = rows => {
@@ -96,13 +98,59 @@ export function buildAtlas() {
   out.phoneH = { w: out.phoneV.h, h: out.phoneV.w, px: Array.from({ length: out.phoneV.w * out.phoneV.h }, (_, k) => { const x = k % out.phoneV.h, y = (k / out.phoneV.h) | 0; return out.phoneV.px[(out.phoneV.h - 1 - x) * out.phoneV.w + y]; }) };   // 가로 폰 = 세로 폰 90° 회전(도트 그대로)
   if((CFG.elements && CFG.elementMobs) || CFG.eliteMobs) {
     const indices=new Map();
-    for(const [name,d] of Object.entries({...((CFG.elements && CFG.elementMobs)?MOB_FRAMES:{}),...(CFG.eliteMobs?ELITE_FRAMES:{}),...(CFG.rebootUi?REBOOT_FRAMES:Object.fromEntries(Object.entries(REBOOT_FRAMES).filter(([name])=>/^(boss_|fx_(fire|water|grass)_|element_|affinity_|sanct_|ab_)/.test(name))))})) {
+    for(const [name,d] of Object.entries({...BOSS_ART,...((CFG.elements && CFG.elementMobs)?MOB_FRAMES:{}),...(CFG.eliteMobs?ELITE_FRAMES:{}),...(CFG.rebootUi?REBOOT_FRAMES:Object.fromEntries(Object.entries(REBOOT_FRAMES).filter(([name])=>/^(boss_|fx_(fire|water|grass)_|element_|affinity_|sanct_|ab_)/.test(name))))})) {
       const lut=[0,...d.pal.map(color=>{
         if(!indices.has(color)) indices.set(color,PALETTE.length+EXT.push(color)-1);
         return indices.get(color);
       })];
       out[name]={w:d.w,h:d.h||d.w,px:Array.from(d.px,c=>lut[parseInt(c,16)])};
       out[name+"W"]=allTo(out[name],12);
+    }
+  }
+  if(CFG.forestLobby || CFG.legacyLobby) {
+    const ix=new Map();
+    for(const [name,d] of Object.entries(FOREST_LOBBY_ART)){
+      if(!CFG.forestLobby&&!/^forest_(gate|hall|altar|cart|pond|hatch)(_anim[1-7])?$/.test(name))continue;
+      const lut=[0,...d.pal.map(c=>{if(!ix.has(c))ix.set(c,PALETTE.length+EXT.push(c)-1);return ix.get(c);})];
+      out[name]={w:d.w,h:d.h,px:Array.from(d.px,c=>lut[parseInt(c,16)])};
+    }
+  }
+  // Compact masks on transparent 16px cells. One pixel of contour, upper left glint.
+  const masks={
+    fang:["....22.","...142.","..1442.",".14442.","14442..","2332...","32....."],
+    horn:["...1...","..142..","..142..",".11442.",".14232.","142.232","32...33"],
+    wave:[".11...1","142..14","142.142",".24242.","..232..","...3..."],
+    drop:["...1...","..14...","..142..",".11442.","1144422","1444232","2442233",".23333."],
+    shell:["..111..",".14442.","1423342","1431432","1433232",".14422.","..333.."],
+    blade:["..12...","..12..2","2.14422","2143122","22412.3","2..32..","...32.."],
+    spore:["..111..",".14442.","1141442","1444442","2333333","..14...","..23..."],
+    coin:["..111..",".14442.","1421242","1421242","1421242",".24423.","..333.."],
+    flare:["...12...","..142.1.","1.142.42","14114442","14111442","24141423",".244423.", "..3333.."],
+    bud:["11....1.","141..142","14421442",".2324423","...2233.","...12...","...23..."]
+  };
+  for(const [name,mask] of Object.entries(masks))for(const [id,E] of Object.entries(ELEMENTS)){
+    const px=new Array(256).fill(0),p=name==="coin"?ELEMENTS.fire.pal:E.pal;
+    const off=16*Math.floor((16-mask.length)/2)+Math.floor((16-mask[0].length)/2);
+    mask.forEach((row,y)=>[...row].forEach((v,x)=>{
+      if(v===".")return;
+      const i=off+16*y+x;
+      for(const k of [-16,16,-1,1])if(!px[i+k])px[i+k]=p[0];
+      px[i]=p[+v];
+    }));
+    out["atk_"+name+"_"+id]={w:16,h:16,px};
+  }
+  if(CFG.livingWorld){
+    for(const [field,style] of Object.entries(FIELD_FLORA)){
+      const tones=style.tones.map(hex=>PALETTE.length+EXT.push("#"+hex)-1);
+      for(const plant of new Set(style.plants)){
+        const d=FOREST_LOBBY_ART["forest_"+plant];
+        const lut=[0,...d.pal.map(c=>{
+          const rgb=parseInt(c.slice(1),16);
+          const lum=((rgb>>16)*3+((rgb>>8)&255)*6+(rgb&255))/10;
+          return tones[Math.min(4,Math.floor(lum/49))];
+        })];
+        out[field+"_"+plant]={w:d.w,h:d.h,px:Array.from(d.px,c=>lut[parseInt(c,16)])};
+      }
     }
   }
   const rgb = [...PALETTE, ...EXT].map(h => [1, 3, 5, 7].map(i => parseInt(h.slice(i, i + 2), 16)));

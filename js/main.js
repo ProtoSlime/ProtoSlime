@@ -1,6 +1,6 @@
 // 조립: 고정 틱 루프 · 화면 적응 · 픽셀 아트 DOM UI(고정 px) · 말캉 버튼(+효과음) · 팝업 · 기술 선택창 · 프리셋 저장
 import * as El from "./elements.js";
-import { REACTION_LABELS, ELEMENTS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG as UC, CFG, SKILLS, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS, HATS, UPDATE, SHOP, MANA, FORAGE, SPECIES, FORK, MODES, PALETTE as PAL } from "./data.js";
+import { BOSS_DEFS, REACTION_LABELS, ELEMENTS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG as UC, CFG, SKILLS, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS, HATS, UPDATE, SHOP, MANA, FORAGE, SPECIES, FORK, MODES, PALETTE as PAL } from "./data.js";
 import { loadMeta, mods, settle, settlePart, buyPerk, nodeState, resetForks, curseFx, curseLv, cycleCurse, skillBoss, skillOpen, skinOpen, perkLv, perkCost, rewardText, hasHonor, skinPrice, buySkin, buyUnlock, shopToday, refreshShop, buyHat, dayKey, unlockAll } from "./meta.js";
 import { buildAtlas } from "./atlas.js";
 import { forageInit } from "./forage.js";
@@ -46,6 +46,11 @@ let scale = 2, VW = 320, VH = 180;
 function fit() {
   const W = stage.clientWidth, H = stage.clientHeight;
   scale = Math.max(2, Math.floor(Math.min(W, H) / CFG.view.minDots));
+  if (scene === "lobby") {
+    const L = lobbyRoom(H > W, lobbyHide());
+    scale = L.forest || !CFG.legacyLobby ? Math.max(1,W/(L.w-3),H/(L.h-3))
+      : Math.max(W/(L.w+430),H/(L.h+744),Math.min(W/(L.w+20),H/(L.h+54)));
+  }
   VW = Math.ceil(W / scale); VH = Math.ceil(H / scale);
   const pad=CFG.camera.smooth?1:0;
   cv.width=VW+pad*2;cv.height=VH+pad*2;cv.style.width=cv.width*scale+"px";cv.style.height=cv.height*scale+"px";
@@ -57,11 +62,12 @@ function fit() {
     if ((L.base || L) !== (s.lobby.base || s.lobby)) { const o = s.lobby; s.p.x = s.p.x / o.w * L.w; s.p.y = s.p.y / o.h * L.h; s.lobby = L; s.near = null; }
   }
 }
-new ResizeObserver(() => { fit(); redraw = true; }).observe(stage);
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => { fit(); redraw = true; }).observe(stage);
+else addEventListener("resize", () => { fit(); redraw = true; });
 render.toWorld = (x, y) => { const o = render.toScreen(0, 0); return { x: x - o.x, y: y - o.y }; };
 const input = createInput(stage, () => sfx.unlock());
 let wheelAt=-Infinity, wheelTotal=0;
-stage.addEventListener("wheel",e=>{
+if(CFG.switchElements)stage.addEventListener("wheel",e=>{
   if(scene!=="game" || !s?.el || input.ui.paused || open.length || busy || !ov.hidden || e.ctrlKey || e.metaKey || !e.deltaY) return;
   e.preventDefault();
   const t=performance.now();
@@ -74,7 +80,9 @@ stage.addEventListener("wheel",e=>{
 },{passive:false});
 const toLocal = (x, y) => input.ui.toLocal(x, y);                   // 화면 좌표 → 무대 좌표(회전 고정 대응)
 // ---- 화면 방향: 자동 · 가로 고정 · 세로 고정(폰 방향과 다르면 무대를 90° 돌려 그림) 저장: goo.orient ----
-let orient = "auto"; try { orient = localStorage.getItem("goo10.orient") || "auto"; } catch {}
+const autoMobile=coarse||navigator.userAgentData?.mobile===true||/Android|iPhone|iPod|iPad/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let orient="auto";
+if(!autoMobile)try { orient=localStorage.getItem("goo10.orient")||"auto"; } catch {}
 const ORIENT = { auto: "자동", land: "가로 고정", port: "세로 고정" };
 // 회전 고정 크기: innerWidth/Height 대신 '자동'과 같은 고정(fixed inset:0) 측정 상자 크기를 사용 → 주소창·안전 영역 변화에도 항상 꽉 찬 화면
 const VPM = document.body.appendChild(Object.assign(document.createElement("div"), { id: "vpm" }));
@@ -87,12 +95,12 @@ function applyOrient() {
   document.body.classList.toggle("rot", !!rot); document.body.classList.toggle("rot90", rot === 90); document.body.classList.toggle("rotm90", rot === -90);
   Object.assign(stage.style, rot ? { width: H + "px", height: W + "px", transform: rot === 90 ? `translateX(${W}px) rotate(90deg)` : `translateY(${H}px) rotate(-90deg)` } : { width: "", height: "", transform: "" });
 }
-addEventListener("resize", applyOrient); new ResizeObserver(applyOrient).observe(VPM); visualViewport?.addEventListener("resize", applyOrient); applyOrient();
+addEventListener("resize", applyOrient); if (typeof ResizeObserver !== "undefined") new ResizeObserver(applyOrient).observe(VPM); window.visualViewport?.addEventListener("resize", applyOrient); applyOrient();
 // 진짜 전체화면: 첫 터치 때 전체화면 요청(안드로이드 등 지원 기기) + 가로 고정이면 기기 방향 잠금(되면 CSS 회전 없이 가로) — iOS 사파리는 미지원이라 위 측정 상자로 꽉 채움
 function goFull() {
   const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
   if (!coarse || !rq || document.fullscreenElement || document.webkitFullscreenElement) return;
-  try { const pr = rq.call(d, { navigationUI: "hide" }); (pr && pr.then ? pr : Promise.resolve()).then(() => { if (orient !== "auto" && screen.orientation?.lock) screen.orientation.lock(orient === "land" ? "landscape" : "portrait").catch(() => {}); setTimeout(applyOrient, 300); }).catch(() => {}); } catch {}
+  try { const pr = rq.call(d, { navigationUI: "hide" }); (pr && pr.then ? pr : Promise.resolve()).then(() => { if (!autoMobile && orient !== "auto" && screen.orientation?.lock) screen.orientation.lock(orient === "land" ? "landscape" : "portrait").catch(() => {}); setTimeout(applyOrient, 300); }).catch(() => {}); } catch {}
 }
 addEventListener("pointerup", goFull, { passive: true });
 // iOS: 주소창이 접히거나 문서가 살짝 밀리면 고정 요소의 터치 위치와 그림이 어긋남 → 문서를 항상 맨 위로
@@ -119,9 +127,9 @@ const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "
   ...Object.values(SKILLS).map(k => k.icon), ...META.perks.map(P => P.ico), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)].map(id => [id, icon(id)]));
 const AB = CFG.rebootUi?Object.fromEntries(Object.keys(atlas.rects).filter(k=>k.startsWith("ab_ui_")&&!k.endsWith("W")).map(k=>[k.slice(6),icon(k,2)])):{};
 const actionIcon=(skill,element,branch)=>{
-  if(!CFG.skillIcons&&!CFG.rebootUi)return ICO[SKILL_DEFS[skill].icon];
-  const key="ab_skill_"+element+"_"+(skill==="ult"?"burst":skill)+"_"+(branch==="A"?"a":branch==="B"?"b":"base");
-  return ((CFG.skillIcons||CFG.rebootUi)&&ICO[key])||ICO["action_"+skill+"@"+element];
+  if(skill!=="ult")return ICO[SKILL_DEFS[skill].icon];
+  return ICO["action_ult@"+element]||ICO.icoGlob;
+
 };
 const trophyIco = (a, b, got) => {
   if(CFG.rebootUi&&got&&AB.trophy)return AB.trophy;                                     // 슬라임 모양 트로피(픽셀, 팔레트 색)
@@ -150,9 +158,19 @@ $$(".i-dash").forEach(i => (i.src = ICO.icoDash));   // (0.8) 로비 돌진 버�
 // ---- 말캉 버튼: 누르면 눌린 채 · 떼면 출렁 · 길게 누르면 뽀잉 커짐 ----
 const jellies = new Map();
 let lastScroll = 0, tapEatT = -1e9; document.addEventListener("scroll", e => { if (e.target !== document) lastScroll = performance.now(); }, true);   // 창 스크롤 시각(관성 스크롤 중 탭 방지)
+let lastTouchRelease=null;
 function jelly(el, onTap, snd = "click", onLong = null) {
   const o = { el, x: 0, v: 0, target: 0, g: 0, gv: 0, gt: 0, timer: 0, long: false, sx: 0, sy: 0, moved: false, rect: null, sc: null, st0: 0 };
+  let lastActivation = -Infinity, pointerRejected = false;
+  const activate = e => { lastActivation = performance.now(); onTap?.(e); };
+  el.addEventListener("click", e => {
+    if(e.detail&&lastTouchRelease&&lastTouchRelease.el!==el&&performance.now()-lastTouchRelease.t<400&&
+       Math.hypot(e.clientX-lastTouchRelease.x,e.clientY-lastTouchRelease.y)<12)return;
+    if (el.disabled || performance.now() - lastActivation < 450 || (pointerRejected && e.detail !== 0)) return;
+    sfx.unlock(); activate(e);
+  });
   el.addEventListener("pointerdown", e => {
+    pointerRejected = false;
     // 누르는 순간의 영역을 기억 + 포인터 캡처: 버튼이 찌그러지며 손가락/커서 밖으로 빠져도 떼는 순간을 놓치지 않음(탭 씹힘 방지)
     const r = el.getBoundingClientRect(); o.rect = { l: r.left - 14, t: r.top - 14, r: r.right + 14, b: r.bottom + 14 };
     try { el.setPointerCapture(e.pointerId); } catch {}
@@ -162,39 +180,44 @@ function jelly(el, onTap, snd = "click", onLong = null) {
       const hx = r.left - c.left < m ? "0%" : c.right - r.right < m ? "100%" : "50%", vy = r.top - c.top < m ? "0%" : "100%";
       el.style.transformOrigin = hx + " " + vy;
     }
-    e.stopPropagation(); sfx.unlock(); o.target = 0.2; o.v += 9; o.long = false; o.moved = false; o.sx = e.clientX; o.sy = e.clientY;
+    e.stopPropagation(); sfx.unlock(); o.target = 0.055; o.x = 0.045; o.v = 0.55; o.long = false; o.moved = false; o.sx = e.clientX; o.sy = e.clientY;
     if (snd) sfx.play(snd);
-    if (onLong) o.timer = setTimeout(() => { if (o.moved) return; o.long = true; o.target = 0; o.gt = o.sc ? 0.14 : 0.32; o.gv += 6; sfx.play("boing"); navigator.vibrate?.(15);
+    if (onLong) o.timer = setTimeout(() => { if (o.moved) return; o.long = true; o.target = 0; o.gt = 0.06; o.gv += 0.45; sfx.play("boing"); navigator.vibrate?.(15);
       setTimeout(() => { o.gt = 0; onLong(); }, 220); }, 420);
   });
   el.addEventListener("pointermove", e => { if (o.target && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) > (onLong || o.sc ? 10 : 24)) { o.moved = true; clearTimeout(o.timer); } });   // 창 안(스크롤 가능)은 10px만 움직여도 탭 아님   // 손떨림 허용(길게 누르기 있는 버튼만 엄격)
   const release = e => {
     clearTimeout(o.timer);
     if (o.target === 0 && !o.long) return;
-    o.target = 0; o.v -= 7;
+    o.target = 0; o.v = 0;
     const R = o.rect, inside = !R || (e.clientX >= R.l && e.clientX <= R.r && e.clientY >= R.t && e.clientY <= R.b);
     const scrolled = performance.now() - tapEatT < 150 || o.sc && (Math.abs(o.sc.scrollTop - o.st0) > 2 || performance.now() - lastScroll < 180);   // 스크롤했거나 관성 스크롤 중 → 누름 아님
-    if (e.type === "pointerup" && !el.disabled && !o.long && !o.moved && !scrolled && inside) onTap?.(e);
+    pointerRejected = o.long || o.moved || scrolled || !inside;
+    if (e.type === "pointerup" && !el.disabled && !pointerRejected) {
+      if(e.pointerType==="touch")lastTouchRelease={el,t:performance.now(),x:e.clientX,y:e.clientY};
+      activate(e);
+    }
   };
   el.addEventListener("pointerup", release); el.addEventListener("pointercancel", release);
-  el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { o.v += 2.5; sfx.play("hover"); } });
-  el.addEventListener("keydown", e => { if (!e.repeat && !e.isComposing && !el.disabled && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); o.x = 0.25; o.v = -8; sfx.play(snd || "click"); onTap?.(e); } });
+  el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { o.v += 0.45; sfx.play("hover"); } });
+  el.addEventListener("keydown", e => { if (!e.repeat && !e.isComposing && !el.disabled && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); o.x = 0.055; o.v = 0; sfx.play(snd || "click"); activate(e); } });
   jellies.set(el, o); return o;
 }
-const kick = (el, a = 0.25) => { const o = jellies.get(el); if (o) { o.x = a; o.v = -6; } };
+const kick = (el, a = 0.25) => { const o = jellies.get(el); if (o) { o.x = Math.min(a,0.055); o.v = 0; } };
 // (0.8) 말캉 버튼: 매 프레임 전체를 돌지 않고 움직이는 것만(누르기·꾹 누르기·코드가 흔들 때 jAct에 넣음)
 const jAct = new Set();
 function tickJelly(dt) {
+  dt=Math.min(dt,1/30);
   for(const [el,o] of jellies){if(!el.isConnected){jellies.delete(el);jAct.delete(el);clearTimeout(o.timer);continue;}if(o.target||o.gt||o.v||o.gv||o.x||o.g)jAct.add(el);}   // 바깥 코드가 값을 바꾼 버튼도 잡음(가벼운 숫자 검사만)
   for (const el of jAct) {
     const o = jellies.get(el);
     if (!o || !el.isConnected) { jAct.delete(el); if (o && !el.isConnected) jellies.delete(el); continue; }
-    o.v += (-(o.x - o.target) * 520 - o.v * 13) * dt; o.x += o.v * dt;
-    o.gv += (-(o.g - o.gt) * 380 - o.gv * 12) * dt; o.g += o.gv * dt;
+    o.v += (-(o.x - o.target) * 520 - o.v * 33) * dt; o.x += o.v * dt;
+    o.gv += (-(o.g - o.gt) * 380 - o.gv * 30) * dt; o.g += o.gv * dt;
     if (Math.abs(o.x) + Math.abs(o.v) + Math.abs(o.g) + Math.abs(o.gv) < 2e-3 && !o.target && !o.gt) { o.x = o.v = o.g = o.gv = 0; if (el.style.transform) { el.style.transform = ""; el.style.willChange = ""; } jAct.delete(el); continue; }
     if (!el.style.willChange) el.style.willChange = "transform";   // 움직이는 동안만 레이어(원래 크기로 그린 뒤 늘림 → 테두리 유지)
-    const sx = Math.max(0.94, (1 + o.x) * (1 + o.g)), sy = Math.max(0.94, (1 - o.x * 0.9) * (1 + o.g));   // 0.94보다 작게 줄이지 않음(테두리 1도트가 사라지는 것 방지)
-    el.style.transform = `scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    const grow=Math.min(.065,Math.max(0,o.x+o.g));
+    el.style.transform = 'scale('+(1+(el.classList.contains("card")?grow*.2:grow)).toFixed(3)+')';
   }
 }
 
@@ -246,7 +269,7 @@ let hat = null; try { hat = HATS[localStorage.getItem("goo10.hat")] ? localStora
 const hatOk = (k, sk) => !!HATS[k] && (!HATS[k].only || HATS[k].only.includes(sk));
 const hatOn = () => (hat && hatOk(hat, skin) ? hat : null);   // 스킨에 맞지 않는 모자는 안 씀
 const SCENE_BG = { title: "#3b2d4f", lobby: "#163d2c", game: "#5bbd3c" };   // 화면 밖(주소창·홈 바 아래 등)이 보여도 흰 면 대신 장면 색
-function setScene(n) { input.clear(); scene = n; document.body.classList.remove("tri"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
+function setScene(n) { input.clear(); scene = n; fit(); document.body.classList.remove("tri","classic-element-picker"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
 function iris(mid) {                                                 // 원형 전환: 화면 도트 해상도 캔버스에 계단진 원을 그림(픽셀 원칙, 부드러운 마스크 대신)
   if (busy) return; busy = true; input.clear(); sfx.play("warp");
@@ -290,7 +313,7 @@ function start() {
   syncRules();
   if (D) s.dailyRec = !D.done;
   document.body.classList.toggle("nogoo", !s.feat.goo);
-  setTimeout(() => (s?.el ? banner("삼원소","원소 전환 Z X C · 마우스 휠 · 버튼") : gm === "rush" ? banner(MODES.rush.name, `${MODES.rush.dur}초 뒤 첫 보스`) : gm === "daily" ? banner(MODES.daily.name, D.done ? "연습 판(기록은 오늘 첫 판만)" : `${SPECIES[D.species].name} · ${triMode?"삼원소":SKILLS[D.skill].name}`) : banner(STAGES[0].name, gm === "endless" ? "5단계 뒤에도 계속" : "보스 처치 시 기술 해금")), 500); acc = 0; selSlot = 0; settled = null;
+  if(!s.el?.pending)setTimeout(() => (s?.el ? banner("삼원소","웅덩이를 밟아 원소폭발을 충전하세요") : gm === "rush" ? banner(MODES.rush.name, `${MODES.rush.dur}초 뒤 첫 보스`) : gm === "daily" ? banner(MODES.daily.name, D.done ? "연습 판(기록은 오늘 첫 판만)" : `${SPECIES[D.species].name} · ${triMode?"삼원소":SKILLS[D.skill].name}`) : banner(STAGES[0].name, gm === "endless" ? "5단계 뒤에도 계속" : "보스 처치 시 기술 해금")), 500); acc = 0; selSlot = 0; settled = null;
   juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); unlockMsg = ""; holdCard = 0;          // 기술 창은 미리 만들어 둠
   warmPopups();
 }
@@ -351,31 +374,26 @@ const skillCd = id => {
   if(s.el) return El.cooldown(s,id);
   const m = BASECD[id] || [1, 1, 1], l = s.lv[id], br = s.branch[id]; return SKILLS[id].base.cd * (l >= 1 ? m[0] : 1) * (br === "A" ? m[1] : br === "B" ? m[2] : 1);
 };
-// 개발자 옵션: 강화석 무제한(∞ 표기) — localStorage 유지
-let dev = false; try { dev = localStorage.getItem("goo10.dev") === "1"; } catch {}
-let devUnlocked = false; try { devUnlocked = localStorage.getItem("goo10.devUnlock") === "1"; } catch {}
-if (!devUnlocked) dev = false;                                       // 숨김 상태에선 개발자 기능 꺼 둠
+// 개발자 메뉴와 무료 강화는 현재 페이지에서만 활성화
+let dev=false, devUnlocked=false;
 const devVis = () => { for (const id of ["devBtn", "devAllBtn", "devLogBtn"]) $(id).classList.toggle("hide", !devUnlocked); $("devLogN").textContent = (window.__errLog || []).length; };
-// 숨은 개발자 옵션: 타이틀 화면에서 제목을 빠르게 7번 누르기(누름 간격 0.6초 안) → 바로 켜짐(설정에 표시). 4번째부터 남은 횟수 알림
-const devTap = { n: 0, t: 0 };
-ov.querySelector("h1").addEventListener("pointerdown", () => {
-  if (scene !== "title" || open.length || busy) return;
-  const now = performance.now(); devTap.n = now - devTap.t < 600 ? devTap.n + 1 : 1; devTap.t = now;
-  if (devTap.n < 7) { if (devTap.n >= 4 && !devUnlocked) toast(`개발자 옵션까지 ${7 - devTap.n}번`); return; }
-  devTap.n = 0;
-  if (devUnlocked) { toast("이미 개발자 옵션이 켜져 있어요"); return; }
-  devUnlocked = true; try { localStorage.setItem("goo10.devUnlock", "1"); } catch {} drawDev(); sfx.play("dev"); toast("개발자 옵션이 설정에 나타났어요");
-});
 const stoneTxt = () => s.el&&CFG.manualUpgrades?String(s.stones):`${s.stones}/${cardCost(s)}`;               // 다음 카드까지(모이면 카드 3장 중 1장)
-// 베타 동안은 설정에서 개발자 옵션을 바로 켜고 끔(정식 출시 = UPDATE.label이 beta가 아니면 숨김 → 타이틀 제목 7번 누르기로만)
-const BETA = UPDATE.label === "beta" || CFG.developerMenu;
-function drawDevOpt() { const b = $("devOptBtn"); b.classList.toggle("hide", !BETA); b.setAttribute("aria-pressed", devUnlocked); $("devOptState").textContent = devUnlocked ? "켬" : "끔"; }
-jelly($("devOptBtn"), () => {
-  devUnlocked = !devUnlocked; try { localStorage.setItem("goo10.devUnlock", devUnlocked ? "1" : "0"); } catch {}
-  if (!devUnlocked && dev) { dev = false; try { localStorage.setItem("goo10.dev", "0"); } catch {} if (s) { s.freeStones = false; hud(true); } }
-  drawDev(); if (devUnlocked) sfx.play("dev");
-}, "click");
-function drawDev() { drawDevOpt(); devVis(); $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; }
+function toggleDeveloper(){
+  devUnlocked=!devUnlocked;
+  dev=false;
+  if(s)s.freeStones=false;
+  if(!devUnlocked)juice.restoreToggles();
+  CI.value="";
+  codeReset();
+  closeDim();
+  if(open[open.length-1]==="backupDim")closeDim();
+  if(!open.includes("setDim"))openDim("setDim");
+  drawDev();
+  if(s)hud(true);
+  if(devUnlocked)sfx.play("dev");
+  toast(tr(devUnlocked?"개발자 옵션 켜짐":"개발자 옵션 꺼짐"));
+}
+function drawDev() { devVis(); $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; }
 function drawErr() { const L = window.__errLog || []; $("errList").textContent = L.length ? [...L].reverse().join("\n\n") : "기록된 에러가 없어요"; $("devLogN").textContent = L.length; }
 jelly($("devLogBtn"), () => openDim("errDim"), "click");
 // 진행도 초기화(설정 맨 아래): 두 번 눌러야 실행 → 젤리·마나석·해금·스킨·치장·업적 등 처음 상태로 + 클라우드도 새 저장본으로 덮어씀
@@ -390,7 +408,7 @@ jelly($("resetBtn"), () => {
 }, null);
 jelly($("errClear"), () => { (window.__errLog || []).length = 0; try { localStorage.removeItem("goo10.errlog"); } catch {} drawErr(); sfx.play("tab"); }, null);
 jelly($("devAllBtn"), () => { unlockAll(meta); saveMeta(); jellyHud(); if (s && s.lobby) { s.flags = lobbyFlags(); } sfx.play("dev"); toast("모두 해금 + 젤리·마나석 무제한"); }, "click");   // 개발자: 모두 해금
-jelly($("devBtn"), () => { dev = !dev; try { localStorage.setItem("goo10.dev", dev ? "1" : "0"); } catch {} if (s) s.freeStones = dev; drawDev(); if (dev) sfx.play("dev"); if (s) hud(true); }, "click");
+jelly($("devBtn"), () => { if(!devUnlocked)return; dev = !dev; if (s) s.freeStones = dev; drawDev(); if (dev) sfx.play("dev"); if (s) hud(true); }, "click");
 drawDev();
 // 화면 흔들림 끄기(설정, 저장)
 // (0.92) 저장 백업: 진행도 + 이어하기 판을 서버(artifact db)에 두고 8자리 코드로 찾음. 헷갈리는 0·O·1·I는 안 씀
@@ -449,13 +467,14 @@ jelly($("backupCopy"), () => { if (!bkCode) return; const no = () => toast("코�
 let found = null, codeSeq = 0;
 const CI = $("codeIn"), codeMsg = (tx, bad) => { $("codeMsg").textContent = tx; $("codeMsg").classList.toggle("bad", !!bad); };
 const isLong = v => /^\s*PSL10A\d\./.test(v);
-function codeReset() { found = null; codeSeq++; const ok = isLong(CI.value) || CI.value.length === CODE_N; $("codeGo").textContent = "저장 찾기"; $("codeGo").classList.toggle("dim", !ok); $("codeGo").classList.toggle("mint", ok); $("codeGo").classList.remove("pink"); codeMsg("백업 코드 8자리를 입력해요"); }
+function codeReset() { found = null; codeSeq++; const command=CI.value==="DEV"; const ok = command || isLong(CI.value) || CI.value.length === CODE_N; $("codeGo").textContent = tr(command?(devUnlocked?"개발자 옵션 끄기":"개발자 옵션 켜기"):"저장 찾기"); $("codeGo").classList.toggle("dim", !ok); $("codeGo").classList.toggle("mint", ok); $("codeGo").classList.remove("pink"); codeMsg("백업 코드 8자리를 입력해요"); }
 function openCode() { CI.value = ""; codeReset(); openDim("codeDim"); if (!coarse) setTimeout(() => CI.focus(), 60); }
 jelly($("codeBtn"), openCode, "click"); jelly($("codeBtn2"), openCode, "click");
 CI.addEventListener("input", e => { if (!e.isComposing && !isLong(CI.value)) { const v = CI.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_N); if (v !== CI.value) CI.value = v; } codeReset(); });
 CI.addEventListener("compositionend", () => { if (!isLong(CI.value)) CI.value = CI.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_N); codeReset(); });
 for (const k of ["keydown", "keyup"]) CI.addEventListener(k, e => { if (e.key === "Escape") return; e.stopPropagation(); if (k === "keydown" && e.key === "Enter" && !e.repeat && !e.isComposing) { e.preventDefault(); if (!found) codeFind(); } });   // 글자 입력이 게임 조작(WASD·R·F)으로 새지 않게
 async function codeFind() {
+  if(CI.value==="DEV"){toggleDeveloper();return;}
   const v = CI.value.trim(); if (!isLong(v) && v.length !== CODE_N) { sfx.play("locked"); kick($("codeGo"), 0.3); codeMsg("백업 코드는 8자리예요", true); return; }
   codeReset(); const me = codeSeq; codeMsg("찾는 중...");
   try { let raw = v;
@@ -477,14 +496,17 @@ function drawShake() { $("shakeBtn").setAttribute("aria-pressed", userShake); $(
 jelly($("shakeBtn"), () => { userShake = !userShake; try { localStorage.setItem("goo10.shake", userShake ? "1" : "0"); } catch {} juice.setUserShake(userShake); drawShake(); }, "click");
 drawShake();
 function drawOrient() { $("orientState").textContent = ORIENT[orient]; }
-const setOrient = o => { orient = o; try { localStorage.setItem("goo10.orient", o); localStorage.setItem("goo10.orientAsked", "1"); } catch {} applyOrient(); drawOrient(); };
+const setOrient = o => { if(autoMobile)return; orient = o; try { localStorage.setItem("goo10.orient", o); localStorage.setItem("goo10.orientAsked", "1"); } catch {} applyOrient(); drawOrient(); };
 jelly($("orientBtn"), () => setOrient({ auto: "land", land: "port", port: "auto" }[orient]), "click");
 drawOrient();
-// 시작 시 회전 안내: 모바일 세로 + 아직 안 고름
-css.setProperty("--ph-v", `url(${ICO.phoneV})`); css.setProperty("--ph-h", `url(${ICO.phoneH})`);
-jelly($("rotLand"), () => { setOrient("land"); $("rotDim").hidden = true; }, "click");
-jelly($("rotPort"), () => { setOrient("port"); $("rotDim").hidden = true; }, "click");
-try { if (coarse && innerHeight > innerWidth && orient === "auto" && !localStorage.getItem("goo10.orientAsked")) $("rotDim").hidden = false; } catch {}
+if(autoMobile){
+  $("orientBtn").hidden=true;
+  $("orientBtn").style.display="none";
+}
+$("rotDim").hidden=true;
+for(const event of ["fullscreenchange","webkitfullscreenchange"]){
+  document.addEventListener(event,()=>requestAnimationFrame(()=>{applyOrient();fit();redraw=true;}));
+}
 // ── 판 밖 성장(점액 제단) ── 저장: proto.meta
 let meta = loadMeta((() => { try { return localStorage.getItem("proto10.meta"); } catch { return null; } })()), settled = null;
 if (!skinOpen(meta, skin)) skin = "base";                          // 잠긴 스킨이 저장돼 있으면 기본으로
@@ -534,8 +556,8 @@ function resumeRun(pause = true) {                                  // pause = �
   const o = loadRun(); if (!o || busy) return;
   iris(() => {
     ov.hidden = true; setScene("game"); COMBO.hidden = true; diff = o.diff; startSkill = o.startSkill;
-    s = o.s; if(s.offer && s.savedBossOffer) s.offer.boss=true; restoreElements(s); syncRules(); sfx.setBgm(s.boss ? "boss" : stageSong(s.stage));
-    s.gen = new Set(s.gen); if (s.forage) s.forage.gen = new Set(s.forage.gen); else forageInit(s, seed); s.ev = []; s.skin = skin; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;   // (0.42 수정) 앞줄 주석에 묻혀 실행 안 되던 복원 코드 → 이어하기 후 s.gen.has 오류
+    s = o.s; s.freeStones=dev; s.skin=skin; s.hat=hatOn(); if(s.offer && s.savedBossOffer) s.offer.boss=true; restoreElements(s); syncRules(); sfx.setBgm(s.boss ? "boss" : stageSong(s.stage));
+    s.gen = new Set(s.gen); if (s.forage) s.forage.gen = new Set(s.forage.gen); else forageInit(s, seed); s.ev = []; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;   // (0.42 수정) 앞줄 주석에 묻혀 실행 안 되던 복원 코드 → 이어하기 후 s.gen.has 오류
     document.body.classList.toggle("nogoo", !(s.feat && s.feat.goo));
     juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); if (pause) openDim("setDim");
   });
@@ -702,14 +724,17 @@ function boonHud() {                                                 // 파밍 �
 const SKB = $$(".sk"), RES = $("res"), STONES = $("stones"), ATK = $("atk"), JOY = $("joy"), JOYK = JOY.firstElementChild;
 function syncRules() {
   const on=!!s.el;
+  SKB[1].classList.remove("charged");
   SKB[2].classList.remove("charged");
   document.body.classList.toggle("tri",on);
-  $("elements").hidden=$("elMeter").hidden=$("elBook").hidden=!on;
+  document.body.classList.toggle("classic-element-picker",on&&CFG.classicElementPicker);
+  $("elements").hidden=!on||!CFG.switchElements;
+  $("elMeter").hidden=$("elBook").hidden=!on;
   input.ui.element=null;
   input.ui.skillTap.fill(false); input.ui.skillBtn.fill(false);
 }
 if(CFG.elements) {
-  ov.querySelector("p").textContent="불·물·풀을 바꾸며 싸우고, 웅덩이로 원소폭발을 충전하세요";
+  ov.querySelector("p").textContent="웅덩이를 밟아 원소폭발을 충전하세요";
   for(const [id,K] of Object.entries(ELEMENTS)) {
     ICO["element_"+id]=icon("element_"+id);
     for(const skill in SKILL_DEFS) {
@@ -720,6 +745,7 @@ if(CFG.elements) {
         ICO[asset]=icon(asset,2);
       }
     }
+    if(!CFG.switchElements)continue;
     const b=document.createElement("button");
     b.className="jelly"; b.dataset.element=id;
     b.style.setProperty("--tone",PAL[K.pal[1]]);
@@ -734,11 +760,16 @@ if(CFG.elements) {
   
 }
 function elementHud(force) {
-  const a=s.el,m=$("elMeter"),f=El.field(s),r=El.reaction(s),key=a.id+"/"+a.field;
+  const a=s.el,m=$("elMeter"),f=El.field(s),r=El.reaction(s),key=s.skin+"/"+a.id+"/"+a.field;
   if(force||m._element!==key) {
-    m._element=key; m.style.setProperty("--elColor",PAL[ELEMENTS[a.id].pal[2]]);
-    $("fieldLine").innerHTML=`<span>${f?.name||STAGES[0].name}</span> · <span>${r.name||ELEMENTS[a.id].name}</span>`;
+    m._element=key; m.style.setProperty("--elColor",PAL[CFG.playerElements&&a.id?ELEMENTS[a.id].pal[2]:SKINS[s.skin].idx[1]]);
+    $("fieldLine").innerHTML=`<span>${f?.name||STAGES[0].name}</span> · <span>${CFG.playerElements&&a.id?ELEMENTS[a.id].name+(r.name?" · "+r.name:""):SKINS[s.skin].name}</span>`;
     for(const b of $("elements").children) b.setAttribute("aria-pressed",String(b.dataset.element===a.id));
+  }
+  const focused=!!(CFG.combat109&&s.p.focusEnd>s.t);
+  if(force||m._focus!==focused){
+    SKB[1].classList.toggle("charged",focused);
+    m._focus=focused;
   }
   const v=Math.floor(100*a.charge/UC.max);
   if(force||m._value!==v) {
@@ -803,6 +834,7 @@ $$(".sk").forEach(b => {
 
 // ---- 팝업 스택 (열려 있으면 일시정지) ----
 function openDim(id) {
+  if(id==="slimeDim"&&s?.el?.pending)return;
   if (!s && !["setDim","guideDim","langDim","errDim","backupDim","codeDim"].includes(id)) return;
   if (id === "slimeDim" && scene !== "game") return;
   const el = $(id); if (!el) return;                                 // 없는 창 id → 스택이 꼬이지 않게 무시
@@ -810,13 +842,14 @@ function openDim(id) {
   open.push(id);
   el.style.visibility="";
   open.forEach((k,i)=>{$(k).style.zIndex=String(7+i);});
+  if(id==="guideDim") for(const n of $$(".combatHelp"))n.hidden=!(CFG.combat109&&(scene==="game"?s.el:triMode));
   if(id==="guideDim") for(const n of $$("[data-tri]")) {
     n._old??=n.__ko||n.firstChild?.__ko||n.textContent;
     n.textContent=(scene==="game"?s.el:triMode)?n.dataset.tri:n._old;
   }
   el.hidden = false; input.pause(true); input.clear(); document.activeElement?.blur?.(); sfx.play("open");
   if (id === "slimeDim") drawPicker(true);
-  if (id === "setDim") { drawSettings(); drawDevOpt(); $("setTitle").textContent = scene === "game" ? "일시정지" : "설정"; if (scene === "game") saveRun(); }
+  if (id === "setDim") { drawSettings(); $("setTitle").textContent = scene === "game" ? "일시정지" : "설정"; if (scene === "game") saveRun(); }
   if (id === "guideDim") selectTab(coarse ? "mo" : "pc", true);
   if (id === "hatchDim") drawHatch();
   if (id === "skinDim") { drawSkins(); if (meta.fresh.pond) { meta.fresh.pond = false; saveMeta(); if (s && s.flags) s.flags.pond = false; } }
@@ -852,7 +885,7 @@ function abandonRun() {                                              // 저장�
   const o = loadRun(); if (!o) return null;
   const S0 = s, SC0 = scene; let r = null;
   try { s = o.s; scene = "game"; settled = null; doSettle(true); r = settled; } finally { s = S0; scene = SC0; settled = null; }
-  clearRun(); return r && { earned: r.earned, mana: o.s.manaGot || 0 };
+  clearRun(); return r && { earned: r.earned, mana: r.mana };
 }
 function syncRunBtn() {                                              // 로비: 저장된 판이 있으면 시작 = 이어하기 + 아래 작은 '새 게임'
   const has = !!loadRun(); document.body.classList.toggle("hasrun", has);
@@ -877,7 +910,7 @@ $$(".dim").forEach(d => d.addEventListener("pointerdown", e => { if (e.target ==
 function recommend(offer) {return recommendCard(s,offer);}
 // 강화 카드 자동 선택: 10초 안에 안 고르면 추천 카드(없으면 점수가 가장 높은 카드)
 const CARD_AUTO = 10; let cardT = CARD_AUTO;
-const cardAutoOn = () => true;                                       // (0.8) 카드 자동 선택(10초)은 항상 켜짐(설정에서 끌 수 없는 기본 기능)
+const cardAutoOn = () => !s?.el?.pending;                                       // (0.8) 카드 자동 선택(10초)은 항상 켜짐(설정에서 끌 수 없는 기본 기능)
 function autoCard(offer) { const r = recommend(offer); if (r >= 0) return r; let bi = 0, bs = -1; offer.forEach((c, i) => { const v = (c.rarity === "legend" ? 3 : c.rarity === "epic" ? 2 : 1) + (c.kind === "skill" && s.slots.includes(c.skill) ? 2 : 0); if (v > bs) { bs = v; bi = i; } }); return bi; }
 function cardTick(dt) {
   if (open[open.length - 1] !== "cardDim" || !s || !s.offer || document.hidden || $("cardTimer").hidden) return;
@@ -888,6 +921,12 @@ function cardTick(dt) {
 function drawCards() {
   cardT = CARD_AUTO; const ct = $("cardTimer"); ct.hidden = !cardAutoOn(); ct.style.setProperty("--p", "1"); ct._q = "1.000"; ct._h = false; ct.classList.remove("hurry");
   if (!s || !s.offer) return;
+  if(s.el?.pending){
+    $("cardTitle").textContent="원소 선택";
+    $("cardDim").querySelector(".sub").textContent="선택한 원소는 이번 판 동안 유지돼요";
+    $("cards").innerHTML=s.offer.map((c,i)=>slotHtml(`<button class="jelly px ${c.fr} card" data-card="${i}"><span class="ci round ${c.fr}"><img src="${ICO["element_"+c.element]}" alt=""></span><b>${c.name}</b><small>${c.desc}</small><kbd>${i+1}</kbd></button>`)).join("");
+    wireSlots($("cards"),i=>choose(i));return;
+  }
   const rec = recommend(s.offer);
   $("cardTitle").textContent = s.offer.boss ? "보스 보상! 전설 카드" : "강화 카드!";
   $("cardDim").querySelector(".sub").textContent = s.offer.boss ? "전설 1장 확정 · 한 장을 골라요" : (s.el&&CFG.manualUpgrades?"한 장을 골라요 · 강화석을 얻으면 카드 진행도 증가":"한 장을 골라요 · 강화석이 모일 때마다 나와요");
@@ -902,7 +941,7 @@ function choose(i) {
   if (!s || !s.offer || !open.includes("cardDim")) return;
   const c = s.offer[i]; if (!c) return; guideMark("card");                              // (수정) 카드가 2장 이하일 때 3번 키 → TypeError
   if(!pickCard(s,i)){const boss=!!s.offer.boss;s.offer=s.offer.filter(c=>c.kind!=="skill"||!s.el||El.cards(s).some(k=>k.skill===c.skill&&k.branch===c.branch));if(!s.offer.length){s.offer=null;closeDim(true);}else{s.offer.boss=boss;drawCards();}return;} sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
-  closeDim(true); flush(); hud(true); saveRun();
+  closeDim(true); flush(); hud(true); if(c.kind==="element")drawPicker(true); saveRun();
 }
 // One keyboard router: modal commands before gameplay, regardless of focused HUD button.
 function routeKey(e) {
@@ -974,7 +1013,7 @@ addEventListener("keydown", routeKey, true);
 // 옷장 나무: 스킨 교체(다음 판에도 유지)
 function drawSkins() {
   const fresh = meta.fresh.skin;
-  $("skins").innerHTML = Object.entries(SKINS).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
+  $("skins").innerHTML = Object.entries(SKINS).sort((a,b)=>Number(!!b[1].effectColor)-Number(!!a[1].effectColor)).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
     const pr = !o && skinPrice(k);
     return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : pr ? `<i class="mic"></i>${pr}` : A ? A.name : K.curse ? `저주 ${K.curse}점 클리어` : "잠김"}</span>${fresh === k ? `<span class="newb">N</span>` : ""}</button>`; }).join("");
   const pickSkin = b => {                                              // 모바일: 꾹 눌러 장착·구매(살짝 탭/끌기 = 스크롤) · PC: 클릭
@@ -986,7 +1025,7 @@ function drawSkins() {
     if (meta.fresh.skin === k) { meta.fresh.skin = null; saveMeta(); }
     if (s) { s.skin = skin; s.hat = hatOn(); } redraw = true; drawSkins(); kick(b, 0.4); sfx.play("skin");
   };
-  $$("[data-skin]").forEach(b => jelly(b, () => { if (!coarse) pickSkin(b); else if (b.dataset.skin !== skin) toast("꾹 눌러서 장착해요"); }, coarse ? "tab" : null, coarse ? () => pickSkin(b) : null));
+  $$("[data-skin]").forEach(b => jelly(b, () => { if (!coarse || SKINS[b.dataset.skin].effectColor) pickSkin(b); else if (b.dataset.skin !== skin) toast("꾹 눌러서 장착해요"); }, coarse ? "tab" : null, coarse && !SKINS[b.dataset.skin].effectColor ? () => pickSkin(b) : null));
   // 치장(모자): 얻은 것만. 스킨이 맞지 않으면 장착 불가 메시지
   const hs = Object.entries(HATS).filter(([k]) => meta.hats.includes(k));
   $("hats").hidden = !hs.length;
@@ -1023,7 +1062,7 @@ function drawDiffs() {
   if (gm === "daily") {                                              // 오늘의 도전: 슬라임·기술·난이도 고정
     const D = daily(); $("starts").hidden = true; $("startsSub").hidden = true; $("spcSub").hidden = false;
     $("spcSub").innerHTML = `<b>${SPECIES[triMode&&SPECIES[D.species].extra?"base":D.species].name}</b> · <span>${triMode?"삼원소":SKILLS[D.skill].name}</span> · <span>${D.done ? "연습 판" : "오늘 첫 판 기록"}</span>`;
-    $("diffs").innerHTML = `<button class="jelly px butter" data-diff="normal"><b>${DIFFS.normal.name}</b><small>오늘의 도전은 보통 고정</small></button>`;
+    $("diffs").innerHTML = `<button class="jelly px butter" data-diff="normal"><b>${tr(DIFFS.normal.name)} ×${META.diffMul.normal}</b><small>오늘의 도전은 보통 고정</small></button>`;
     $$("[data-diff]").forEach(b => jelly(b, () => { diff = "normal"; closeDim(); setTimeout(() => iris(start), 80); }, "click")); return;
   }
   const SPK = curSpecies(), SPC = SPECIES[SPK]; $("spcSub").hidden = SPK === "base"; $("spcSub").innerHTML = SPK === "base" ? "" : `<b>${SPC.name}</b> · <span>${triMode&&SPC.extra?"삼원소에서는 기본 슬라임 능력 적용":SPC.desc}</span>`;
@@ -1032,7 +1071,13 @@ function drawDiffs() {
     return `<button class="jelly px ${id === startSkill ? "butter" : o ? "" : "dim"} st${o ? "" : " locked"}" data-start="${id}" aria-pressed="${id === startSkill}" aria-label="${K.name}${o ? "" : " (잠김)"}">${o ? `<img src="${ICO[K.icon]}" alt="">` : `<span class="lock"></span>`}<span class="nm">${o ? K.name : B ? `${B.stage}단계` : "마나석"}</span></button>`; }).join("");   // 잠김: 아이콘 자리에 자물쇠(가운데) + 짧은 이름(버튼 밖 넘침 방지)
   $$("[data-start]").forEach(b => jelly(b, () => { const id = b.dataset.start; if (!meta.skills.includes(id)) { sfx.play("locked"); kick(b, 0.35); toast(skillBoss(id) ? `${SKILLS[id].name}: ${skillBoss(id).stage}단계 보스를 처음 잡으면 해금` : `${SKILLS[id].name}: 점액 제단 마나석 탭에서 해금`); return; }
     startSkill = id; try { localStorage.setItem("proto10.start", id); } catch {} drawDiffs(); kick($(`[data-start=${id}]`), 0.4); sfx.play("equip"); }, null));
-  $("diffs").innerHTML = Object.entries(DIFFS).map(([k, D]) => `<button class="jelly px ${DCOL[k] || ""}" data-diff="${k}"><b>${D.name}</b><small>${D.desc}</small></button>`).join("");
+  $("diffs").innerHTML=Object.entries(DIFFS).map(([k,D])=>{
+    const h=META.honors.find(x=>x.diff===k),record=meta.best?.byDifficulty?.[k];
+    const prize=tr({easy:"밀짚모자",normal:"원소 피해 +10%",hard:"용사 스킨"}[k]);
+    const best=record?Math.floor(record.best/60)+":"+String(record.best%60).padStart(2,"0"):"";
+    const goal=gm!=="normal"?"":record?tr("최고 기록")+" "+best+" · "+record.clears+"★":meta.honors.includes(h.id)?"✓ "+prize:tr("첫 승")+" · "+prize;
+    return `<button class="jelly px ${DCOL[k]||""}" data-diff="${k}"><b>${tr(D.name)} ×${META.diffMul[k]}</b><small>${tr(D.desc)}</small>${goal?`<span class="prize">${goal}</span>`:""}</button>`;
+  }).join("");
   $$("[data-diff]").forEach(b => jelly(b, () => { diff = b.dataset.diff; closeDim(); setTimeout(() => iris(start), 80); }, "click"));
 }
 // 조작 가이드: PC / 모바일 탭 (기기에 맞는 쪽이 먼저 열림)
@@ -1110,13 +1155,15 @@ function dragable(el, getId, fromSlot) {
 }
 let pickKey = "";
 function drawPicker(force) {
+  if(s.el?.pending)return;
   $("pStones").textContent = stoneTxt();
+  if(s.el && CFG.classicElementPicker) { drawClassicElementPicker(); return; }
   if(s.el) {
-    const f=El.field(s),E=ELEMENTS[s.el.id];
+    const f=El.field(s),E=CFG.playerElements?ELEMENTS[s.el.id]:SKINS[s.skin];
     const free=(CFG.manualUpgrades||s.freeStones)?El.cards(s):[];
-    const rows=Object.keys(ELEMENTS).map(id=>{
+    const rows=!CFG.playerElements?"":(CFG.switchElements?Object.keys(ELEMENTS):[s.el.id]).map(id=>{
       const R=El.reaction(s,id),k=ELEMENTS[id];
-      return `<small><b>${k.key} <span>${k.name}</span></b> · <span>${R.name||["화상","둔화","지속 피해 지대"][Object.keys(ELEMENTS).indexOf(id)]}</span> <span>${R.desc||""}</span></small>`;
+      return `<small><b>${CFG.switchElements?k.key:""} <span>${k.name}</span></b> · <span>${R.name||["화상","둔화","지속 피해 지대"][Object.keys(ELEMENTS).indexOf(id)]}</span> <span>${R.desc||""}</span></small>`;
     }).join("");
     $("elBook").innerHTML=`<header><b>${f?.name||STAGES[0].name}</b> · <span>${E.name}</span>${rows}</header>`+s.slots.map((id,i)=>{
       const K=SKILL_DEFS[id],B=SKILL_BRANCHES[id],b=B[s.branch[id]];
@@ -1153,6 +1200,34 @@ function drawPicker(force) {
     dragable(b, () => (o.long ? null : id), null);
   });
 }
+function drawClassicElementPicker() {
+  const E=CFG.playerElements?ELEMENTS[s.el.id]:SKINS[s.skin],F=El.field(s);
+  $("pStones").textContent=stoneTxt();
+  $("elBook").innerHTML='<div class="el-context"><img alt="" src="'+(CFG.playerElements?ICO["element_"+s.el.id]:skinIco(s.skin))+'"><span>'+E.name+'</span><span>·</span><span>'+(F?.name||STAGES[0].name)+'</span></div>';
+  $("slots").innerHTML=s.slots.map((id,i)=>'<button class="jelly px mint slot'+(i===selSlot?' sel':'')+'" data-element-slot="'+id+'"><span class="no">'+["Space","E","Shift"][i]+'</span><img alt="" src="'+actionIcon(id,s.el.id,s.branch[id])+'"><span>'+SKILL_DEFS[id].name+'</span><span>Lv'+s.lv[id]+'</span></button>').join("");
+  $("tiles").innerHTML=["A","B"].flatMap(b=>s.slots.map(id=>{
+    const B=SKILL_BRANCHES[id],br=s.branch[id];
+      const locked=!!br&&br!==b, active=br===b;
+      return '<button class="jelly px '+(active?'butter':locked?'dim':'')+' tile'+(locked?' locked':'')+'" data-branch-skill="'+id+'" data-choice="'+b+'"><img alt="" src="'+actionIcon(id,s.el.id,b)+'"><span>'+B[b].name+'</span>'+(locked?'<span class="lock"></span>':active?'<span class="badge">Lv'+s.lv[id]+'</span>':'')+'</button>';
+  })).join("");
+  $$("[data-element-slot]",$("slots")).forEach(b=>jelly(b,()=>{selSlot=s.slots.indexOf(b.dataset.elementSlot);openElementDetail(b.dataset.elementSlot);},"click"));
+  $$("[data-branch-skill]",$("tiles")).forEach(b=>jelly(b,()=>{selSlot=s.slots.indexOf(b.dataset.branchSkill);openElementDetail(b.dataset.branchSkill,b.dataset.choice);},"click"));
+}
+function openElementDetail(id,focusBranch) {
+  const K=SKILL_DEFS[id],B=SKILL_BRANCHES[id],l=s.lv[id],br=s.branch[id],cost=elementUpgradeCost(s,id);
+  const available=El.cards(s).filter(c=>c.skill===id);
+  const can=cost!=null&&(s.freeStones||s.stones>=cost)&&!s.offer&&(CFG.manualUpgrades||s.freeStones);
+  const buttons=available.map(c=>'<button class="jelly px '+(c.branch===focusBranch?'butter':'sky')+'" data-dev-skill="'+id+'" data-dev-branch="'+(c.branch||"")+'" '+(can?'':'disabled')+'><span>'+(c.branch?c.name:s.freeStones?'무료 강화':'강화')+'</span> '+(s.freeStones?'':'◆'+cost)+'<small>'+(c.branch?B[c.branch].desc:B.upgrade)+'</small></button>').join("");
+  $("detail").innerHTML='<h2><span class="grow">'+K.name+'</span><button class="jelly px pink x" data-close aria-label="닫기"><img src="'+ICO.uiClose+'" alt=""></button></h2>'+
+    '<div class="top"><div class="big px mint"><img src="'+actionIcon(id,s.el.id,br||focusBranch)+'" alt=""></div><div style="display:grid;gap:6px"><span>'+(CFG.playerElements?ELEMENTS[s.el.id]:SKINS[s.skin]).name+'</span><div class="pips">'+Array.from({length:B.max},(_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join("")+'</div><span>Lv'+l+'</span></div></div>'+
+    '<p>'+(br?B[br].name:"분기 선택")+'</p><p>'+(br?B[br].desc:"선택한 분기는 이번 판 동안 유지돼요")+'</p>'+
+    '<p class="next">'+(cost==null?"최종 진화":B.upgrade)+'</p><div class="acts">'+buttons+'</div>';
+  if(open.at(-1)!=="detailDim")openDim("detailDim");
+  jelly($("detail").querySelector("[data-close]"),()=>closeDim(),"click");
+  $$("[data-dev-skill]",$("detail")).forEach(b=>jelly(b,()=>{
+    if(manualElementUpgrade(s,id,b.dataset.devBranch||null)){flush();hud(true);saveRun();drawClassicElementPicker();openElementDetail(id);}
+  },"click"));
+}
 function openDetail(id) {
   const K = SKILLS[id], l = s.lv[id], br = s.branch[id], cost = upgradeCost(s, id), can = cost != null && (s.freeStones || s.stones >= cost), at = s.slots.indexOf(id);
   const MX = skillMax(id), cur = l === MX ? `${K.branch[br].name}: ${K.branch[br].desc}` : K.lv[l];
@@ -1163,7 +1238,7 @@ function openDetail(id) {
     <div class="top"><div class="big px mint"><img src="${ICO[K.icon]}" alt=""></div><div style="display:grid;gap:6px"><span>${K.tag}</span><div class="pips">${Array.from({ length: MX }, (_, i) => i + 1).map(i => `<i class="${i <= l ? "on" : ""}"></i>`).join("")}</div><span>Lv${l}${br ? " · " + K.branch[br].name : ""}</span></div></div>
     <p>${cur}</p><p class="next">${next}</p>
     <div class="acts">${up}${at >= 0 ? `<button class="jelly px lilac" data-un>해제 (칸 ${at + 1})</button>` : `<button class="jelly px mint" data-eq>장착</button>`}</div>`;
-  if (!open.includes("detailDim")) { open.push("detailDim"); $("detailDim").hidden = false; }
+  if(open.at(-1)!=="detailDim")openDim("detailDim");
   const big = $("detail").querySelector(".big"); jellies.set(big, { el: big, x: 0, v: 0, target: 0, g: 0.35, gv: 4, gt: 0 });
   jelly($("detail").querySelector("[data-close]"), closeDim, "click");
   $$("[data-up]", $("detail")).forEach(b => jelly(b, () => { if (upgrade(s, id, b.dataset.up || undefined)) { flush(); openDetail(id); } }, "click"));
@@ -1183,7 +1258,10 @@ function stageHud(force) {
   if (force || STAGE._v !== txt) { STAGE._v = txt; STAGE.innerHTML = txt; STAGE.classList.toggle("soon", !s.boss && left <= 10); }
   const b = s.boss && s.en.find(e => e.id === s.boss);
   if (b) {
-    if (BOSSBAR.hidden) { BOSSBAR.hidden = false; document.body.classList.add("boss"); BOSSBAR.querySelector("span").textContent = ENEMIES[b.kind].name; }
+    if (BOSSBAR.hidden) { BOSSBAR.hidden = false; document.body.classList.add("boss"); const def=BOSS_DEFS[b.kind],pic=$("bossFace");
+      pic.hidden=!def;
+      if(def)pic.src=icon("bp_"+def.affinity+"_portrait",1);
+      BOSSBAR.querySelector("span").textContent = def?.name||ENEMIES[b.kind].name; }
     const w = Math.max(0, Math.ceil(b.hp / b.max * 50)) * 2; if (BOSSBAR._w !== w) { BOSSBAR._w = w; BOSSBAR.querySelector("b").style.width = w + "%"; }
   } else if (!BOSSBAR.hidden) { BOSSBAR.hidden = true; document.body.classList.remove("boss"); }
 }
@@ -1250,11 +1328,11 @@ function banner(big, small, ico) {
 function result(win) {
   const m = Math.floor(s.t / 60), sec = String(Math.floor(s.t % 60)).padStart(2, "0");
   const gm = s.gm || "normal", MD = gm !== "normal" ? MODES[gm].name + " · " : "", where = gm === "endless" && s.loop ? `${s.loop}바퀴 · ${El.field(s)?.name||STAGES[s.stage].name}` : `${s.stage + 1}단계 ${El.field(s)?.name||STAGES[s.stage].name}`;
-  screen(win ? "클리어!" : "녹아내렸다", `${MD}${DIFFS[s.diff].name} · ${win ? "모든 단계 클리어" : where} · ${m}:${sec}`, "다시 하기");
+  screen(win ? "클리어!" : "녹아내렸다", `${MD}${tr(DIFFS[s.diff].name)} ×${META.diffMul[s.diff]} · ${win ? "모든 단계 클리어" : where} · ${m}:${sec}`, "다시 하기");
   const T = (ic, v, label, cls = "") => `<div class="lt ${cls}">${ic}<b>${v}</b><small>${label}</small></div>`, img = u => `<img src="${u}" alt="">`;
   // 얻은 전리품만(통계·0개 항목은 빼고): 젤리 · 마나석 · 새 기술 · 유물 · 과제·명예·저주 보상
   const earned = settled ? settled.earned : 0, F = s.forage || {};
-  const must = [earned > 0 && T(`<i class="jic"></i>`, `+${earned}`, META.name), (s.manaGot || 0) - ((s.paid && s.paid.mana) || 0) > 0 && T(`<i class="mic"></i>`, `+${s.manaGot - ((s.paid && s.paid.mana) || 0)}`, "마나석")].filter(Boolean);
+  const must = [earned > 0 && T(`<i class="jic"></i>`, `+${earned}`, META.name), settled?.mana>0 && T(`<i class="mic"></i>`, `+${settled.mana}`, "마나석")].filter(Boolean);
   const extra = [...(s.newSkills || []).filter(id => SKILLS[id]).map(id => T(img(ICO[SKILLS[id].icon]), "새 기술", SKILLS[id].name, "gold")),
     ...(F.relics || []).map(id => { const R = FORAGE.relics.find(r => r.id === id) || {}; return T(img(ICO.icoAtk), "유물", R.name || id, "gold"); })];
   if (settled && settled.rec) extra.unshift(T(img(trophyIco(26, 17, true)), settled.rec, "새 기록", "gold"));   // (0.9) 모드 최고 기록
@@ -1348,8 +1426,14 @@ function handle(e) {
     case "rushTele": sfx.play("warn"); break;
     case "steal": sfx.play("steal"); if (e.first) pop(e.x, e.y - 10, "웅덩이를 훔쳤다!", "#ff4d7d"); break;
     case "dash": sfx.play("dash"); { const i = s.slots.indexOf("dash"); if (i >= 0) kick(SKB[i], 0.3); } break;
+    case "opening": pop(e.x,e.y-34,tr("빈틈!"),"#ffdf85","small");break;
+    case "focus":
+      if(e.kind==="reflect")sfx.play("perfect");
+      kick(SKB[1],.25);
+      pop(e.x,e.y+13,tr("강화탄 준비"),"#ffe289","small");
+      break;
     case "shoot": case "bomb": case "devour": case "globThrow": {
-      sfx.play(e.type); const i = s.slots.indexOf({ bomb: "acid", globThrow: "glob", shoot: "shot" }[e.type] || e.type); if (i >= 0) kick(SKB[i], 0.25); break; }
+      sfx.play(e.type==="shoot"&&e.big?"powerShot":e.type); const i = s.slots.indexOf({ bomb: "acid", globThrow: "glob", shoot: "shot" }[e.type] || e.type); if (i >= 0) kick(SKB[i], 0.25); break; }
     case "globLand": sfx.play("globLand", e.mega); break;
     case "atkUp": sfx.play("atkUp"); pop(s.p.x, s.p.y - 22, `공격력 +${Math.round((e.mul - 1) * 100)}%`, "#ff4d7d"); break;
     case "hurt": sfx.play("hurt"); if (e.tmp) { const H = $("hearts"); H.classList.remove("shake"); void H.offsetWidth; H.classList.add("shake"); } break;   // 하트 칸은 syncHearts가 맞춤
@@ -1385,7 +1469,7 @@ function handle(e) {
     case "comboMark": sfx.play("comboMark"); pop(s.p.x, s.p.y - 26, ["", "멋져요!", "굉장해요!", "미쳤다!", "전설!"][CFG.feel.comboMarks.indexOf(e.n)] || "최고!", "#ffd55a", "big"); break;
     case "multi": sfx.play("multi", e.n); pop(e.x, e.y - 14, e.n >= 5 ? `${e.n}연속 처치!` : ["", "", "", "트리플!", "쿼드라!"][e.n], "#ff4d7d", "big"); break;
     case "perfect": sfx.play("perfect"); break;
-    case "evoSip": if (e.first) tip("evo", "몬스터가 웅덩이를 먹고 있어요! 4번 먹으면 정예로 진화해요 · 먼저 흡수하거나 처치하세요", 3); break;
+    case "evoSip": if (e.first) tip("evo", "원소생물이 웅덩이를 먹고 있어요! 4번 먹으면 정예로 진화해요 · 먼저 흡수하거나 처치하세요", 3); break;
     case "evolve": sfx.play("elite"); pop(e.x, e.y - 18, "정예 진화!", "#ff4d7d", "big"); break;
     case "evoStop": sfx.play("stone"); pop(e.x, e.y - 14, "진화 저지! +강화석", "#ffd55a"); break;
     case "fx": if (e.snd) sfx.play(e.snd, e.big); if (e.k === "crouch") { const i = s.slots.indexOf("slam"); if (i >= 0) kick(SKB[i], 0.3); } break;
@@ -1420,11 +1504,20 @@ function interact() {
 // (0.7) 로비 이름표: 새 로비(v2)에서 시설 위에 이름을 항상 표시(가까이 간 시설은 아래 안내가 대신) · 새 소식이 있으면 '!'
 const LTAGS = $("ltags");
 function lobbyTags() {
-  const L = s.lobby; if (L.v !== 2) { if (LTAGS.childElementCount) LTAGS.innerHTML = ""; return; }
+  const L = s.lobby;
+  const tagScale=Math.min(1,Math.max(.62,scale*.56));
+  if(LTAGS._scale!==tagScale||LTAGS._zoom!==scale){
+    LTAGS._zoom=scale;
+    LTAGS._scale=tagScale;
+    LTAGS.classList.toggle("compact",scale<2.8);
+    for(const label of LTAGS.children)label._w=0;
+    LTAGS.style.setProperty("--label-scale",tagScale);
+  }
+  if (L.v !== 2) { if (LTAGS.childElementCount) LTAGS.innerHTML = ""; return; }
   if (LTAGS._L !== L || LTAGS._lang !== document.documentElement.lang) { LTAGS._L = L; LTAGS._lang = document.documentElement.lang; LTAGS.innerHTML = L.objs.map(o => `<span data-t="${o.id}">${o.name}</span>`).join(""); LTAGS._el = [...LTAGS.children]; }   // 언어가 바뀌면 폭 다시 잼
   LTAGS._el.forEach((el, i) => { const o = L.objs[i], hide = s.near === o.id, nw = !!(s.flags && s.flags[o.id]);
     if (el._h !== hide) { el._h = hide; el.hidden = hide; } if (el._n !== nw) { el._n = nw; el.classList.toggle("new", nw); }
-    if (hide) return; const d = render.toScreen(o.x, o.y - o.tag - 3), W = innerWidth, hw = (el._w || (el._w = el.offsetWidth)) / 2 + 6;   // 화면 가장자리에서 잘리지 않게 안쪽으로
+    if (hide) return; const d = render.toScreen(o.x, o.y - o.tag - (scale<2.8?0:2)), W = stage.clientWidth, hw = (el._w || (el._w = el.offsetWidth))*tagScale / 2 + 6;   // 화면 가장자리에서 잘리지 않게 안쪽으로
     const l = Math.round(Math.max(hw, Math.min(W - hw, d.x * scale))) + "px", t = Math.round(d.y * scale) + "px";
     if (el._l !== l || el._t !== t) { el._l = l; el._t = t; el.style.left = l; el.style.top = t; } });
 }
@@ -1503,7 +1596,7 @@ function frameStep(t) {
 // 업데이트 안내: 버전이 바뀐 뒤 처음 로비에 들어올 때 한 번(처음 하는 사람은 건너뜀) — 타이틀에서 띄우면 시작 화면과 겹쳐 넘어가 버리던 문제
 let updPending = false;
 { let v = null; try { v = localStorage.getItem("proto10.ver"); } catch {}
-  const old = v != null || !!localStorage.getItem("proto10.meta");
+  let old = v != null; try { old = old || !!localStorage.getItem("proto10.meta"); } catch {}
   if (v !== UPDATE.ver) { if (old) { updPending = true; $("updList").innerHTML = UPDATE.notes.map(n => `<li>${n}</li>`).join(""); } else { try { localStorage.setItem("proto10.ver", UPDATE.ver); } catch {} } } }
 function updNews() {                                                 // 로비 진입 시 호출 · 띄웠으면 true
   if (!updPending || open.length) return false;

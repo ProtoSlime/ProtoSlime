@@ -1,3 +1,5 @@
+import {pickCard as firstPick} from "../js/core.js";
+function chosenGame(seed,opt){const s=createGame(seed,opt);firstPick(s,2);return s;}
 // Runs real input adapter and main router against a small event/DOM harness.
 // This tests routing and state, not browser rendering or native event delivery.
 import assert from "node:assert/strict";
@@ -35,9 +37,9 @@ for(const [code,i] of [["Space",0],["KeyE",1],["Enter",1],["NumpadEnter",1],["Sh
  assert.equal(input.read().skill[i],true);up(code);assert.equal(input.read().skill[i],false);
 }
 for(const [code,id] of [["KeyZ","fire"],["KeyX","water"],["KeyC","grass"]]){
- key(code,{target:focused});assert.equal(input.read().element,id);up(code);
+ key(code,{target:focused});assert.equal(input.read().element,null);up(code);
 }
-key("",{key:"z"});assert.equal(input.read().element,"fire");up("KeyZ");
+key("",{key:"z"});assert.equal(input.read().element,null);up("KeyZ");
 key("KeyF");assert(input.read().interact);assert(input.read().hold);up("KeyF");
 key("KeyW");input.ui.mouse=true;input.ui.skillBtn[0]=true;win.dispatchEvent(new Event("blur"));assert.equal(input.read().mx,0);assert(!input.read().skill.some(Boolean));
 context.openDim("cardDim");key("Digit2");assert.equal(root._sel,1);key("Escape");assert.equal(top(),"setDim");assert.equal(root._sel,1);key("Escape");assert.equal(top(),"cardDim");key("Enter",{target:focused});assert.deepEqual(picked,[1]);key("Digit2",{repeat:true});assert.deepEqual(picked,[1]);key("Digit2");assert.deepEqual(picked,[1,1]);context.closeDim();
@@ -47,7 +49,7 @@ assert(!key("KeyR",{ctrlKey:true}));assert(!key("KeyZ",{isComposing:true}));asse
 context.scene="lobby";key("Enter");assert.equal(starts,1);key("KeyG");assert.equal(newRuns,1);context.openDim("shopDim");key("KeyF");assert.equal(top(),undefined);
 context.scene="title";context.ov.hidden=false;key("",{key:"Escape"});assert.equal(top(),"setDim");key("Escape");key("Space");assert.equal(starts,2);
 context.scene="game";context.ov.hidden=true;
-const s=createGame(1);s.spawnT=s.eliteT=999;s.p.inv=999;
-for(const [code,id] of [["KeyZ","fire"],["KeyX","water"],["KeyC","grass"]]){key(code);step(s,input.read(),1/60);up(code);assert.equal(s.el.id,id)}
+const s=chosenGame(1);s.spawnT=s.eliteT=999;s.p.inv=999;
+for(const [code,id] of [["KeyZ","fire"],["KeyX","water"],["KeyC","grass"]]){key(code);step(s,input.read(),1/60);up(code);assert.equal(s.el.id,"grass")}
 key("KeyD");const x=s.p.x;for(let i=0;i<30;i++)step(s,input.read(),1/60);up("KeyD");assert(s.p.x>x);
-console.log("PASS Escape and R toggles, nested/card panels, number/Enter selection, focused HUD skills, WASD/ZXC/F/G, key fallback, repeat, blur, IME/modifier guard and real core movement/element switching");
+console.log("PASS Escape and R toggles, nested/card panels, number/Enter selection, focused HUD skills, WASD/ZXC/F/G, key fallback, repeat, blur, IME/modifier guard and real core movement with switching disabled");

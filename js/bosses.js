@@ -1,17 +1,31 @@
-import {BOSS_DEFS} from "./data.js";
-export function bossPattern(e) {return BOSS_DEFS[e.kind]?.patterns[e.piPattern||0];}
+import {BOSS_COMBAT as BC,BOSS_DEFS,CFG,COMBAT_FEEL} from "./data.js";
+export function bossPattern(e) {return e.volley||BOSS_DEFS[e.kind]?.patterns[e.piPattern||0];}
 export function bossFrame(e) {
  const b=BOSS_DEFS[e.kind];if(!b)return null;
- const a=bossPattern(e),state=e.st;
- const motion=state==="tele"||state==="lunge"||state==="rest";
- const i=state==="tele"?Math.min(1,Math.floor((1-Math.max(0,e.tm)/a.tele)*2)):state==="lunge"?2:state==="rest"?1:Math.floor(e.anim*6)%3;
- return "boss_"+b.art+"_"+(motion?a.id:"move")+"_"+i;
+ const attack=e.alt?.motion??e.castMotion??e.piPattern??0;
+ const active=e.st==="tele"||e.st==="lunge"||e.st==="rest";
+ const impact=e.st==="lunge"&&(e.tm>.13||bossPattern(e).mode==="charge")||e.st==="rest"&&e.restStart>0&&e.tm>e.restStart-.16;
+ const frame=e.st==="tele"?0:impact?1:2;
+ return "boss_"+b.art+"_"+(active?b.patterns[attack].id:"move")+"_"+(active?frame:Math.floor(e.anim*6)%3);
+}
+export function bossChoice(s,e,d){
+ if(!CFG.combat1094||!BC[BOSS_DEFS[e.kind]?.affinity])return null;
+ if(d<=BC.slam.range&&s.t>=(e.slamReady||0)&&e.lastCast!=="slam")return "slam";
+ return BC.cycle[(e.turn||0)%BC.cycle.length];
+}
+export function bossOrigin(e){
+ const style=BC[BOSS_DEFS[e.kind]?.affinity];
+ if(!style||!e.volley)return [e.x,e.y];
+ const [x,y]=style.muzzle;
+ return [e.x+(e.dx>=0?x:-x),e.y+y];
 }
 export function bossPaths(e){
- const P=bossPattern(e), a=Math.atan2(e.dy,e.dx), path=(q)=>[e.x,e.y,Math.cos(q),Math.sin(q),P.reach,P.width];
+ const [x,y]=bossOrigin(e);
+ const P=bossPattern(e), a=e.volley?Math.atan2(e.ty-y,e.tx-x):Math.atan2(e.dy,e.dx), path=(q)=>[x,y,Math.cos(q),Math.sin(q),P.reach,P.width];
  if(P.mode==="area")return [{circ:[e.x,e.y,P.reach]}];
  if(P.mode==="target")return [{circ:[e.tx,e.ty,P.reach]}];
  if(P.mode==="cross")return [0,1,2,3].map(i=>({path:path(a+i*Math.PI/2)}));
+ if(P.mode==="projectile")return Array.from({length:P.count},(_,i)=>({path:path(a+(i-(P.count-1)/2)*(P.spread||.20))}));
  if(P.mode==="fan")return [-0.3,0,0.3].map(i=>({path:path(a+i)}));
  return [{path:path(a)}];
 }
@@ -22,19 +36,39 @@ function hits(p,z){
 }
 export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
  const B=BOSS_DEFS[e.kind];
- if(e.st==="enter"){if(e.tm<=0){e.st="walk";s.ev.push({type:"bossLand",x:e.x,y:e.y,name:B.name});}return;}
+ if(e.st==="enter"){if(e.tm<=0){e.st="walk";s.ev.push({type:"bossLand",affinity:B.affinity,x:e.x,y:e.y,name:B.name});}return;}
  if(e.st==="tele"){
   if(e.tm<=0){const P=bossPattern(e), zones=bossPaths(e);e.st="lunge";e.tm=0.34;e.bossHit=false;
-   if(P.mode!=="charge"&&zones.some(z=>hits(s.p,z))){hurt(s,1);e.bossHit=true;}
-   s.ev.push({type:"bossTele",pat:P.id,x:e.x,y:e.y});}
+   if(P.mode==="projectile"){for(const [i,z] of zones.entries()){const [x,y,dx,dy]=z.path;s.eshots.push({x,y,vx:dx*P.speed,vy:dy*P.speed,shape:"bossBolt",land:!!e.volley&&Math.abs(i-(P.count-1)/2)%2===0,phase:i*.93,r:4,life:P.reach/P.speed,dmg:1,col:({fire:"red",water:"blue",grass:"yellow"})[B.affinity],affinity:B.affinity,provoked:true,owner:e.id});}}
+   if(P.mode!=="charge"&&P.mode!=="projectile"&&zones.some(z=>hits(s.p,z))){hurt(s,1);e.bossHit=true;}
+   const [x,y]=bossOrigin(e);
+   s.ev.push({type:"bossTele",affinity:B.affinity,angle:Math.atan2(e.dy,e.dx),ranged:P.mode==="projectile",pat:P.id,x,y});}
   return;
  }
  if(e.st==="lunge"){const P=bossPattern(e);
   if(P.mode==="charge"){e.x+=e.dx*P.reach/0.34*dt;e.y+=e.dy*P.reach/0.34*dt;if(!e.bossHit&&Math.hypot(e.x-s.p.x,e.y-s.p.y)<P.width+5){hurt(s,1);e.bossHit=true;}}
-  if(e.tm<=0){e.st="rest";e.tm=0.55;}return;
+  if(e.tm<=0){
+    e.st="rest";
+    e.tm=CFG.combat109&&s.gm==="normal"?COMBAT_FEEL.bossRecovery:0.55;
+    e.restStart=0;
+    if(CFG.combat109&&s.gm==="normal")s.ev.push({type:"opening",x:e.x,y:e.y});
+  }return;
  }
- if(e.st==="rest"){if(e.tm<=0){e.st="walk";e.cd=e.hp<e.max*.5?1.05:1.55;}return;}
- e.x+=(tgt.x-e.x)/d*sp*dt;e.y+=(tgt.y-e.y)/d*sp*dt;
- if(e.cd<=0&&d<115){e.piPattern=(e.pi||0)%B.patterns.length;e.pi=(e.pi||0)+1; const P=bossPattern(e);
-  e.dx=(tgt.x-e.x)/d;e.dy=(tgt.y-e.y)/d;e.tx=tgt.x;e.ty=tgt.y;e.st="tele";e.tm=P.tele;e.dodged=false;}
+ if(e.st==="rest"){if(e.tm<=0){e.st="walk";e.cd=CFG.combat1094?(BC[s.diff]||BC.normal).gap*(e.hp<e.max*.5?.72:1):e.hp<e.max*.5?1.05:1.55;}return;}
+ e.x+=(tgt.x-e.x)/Math.max(d,0.01)*sp*dt;e.y+=(tgt.y-e.y)/Math.max(d,0.01)*sp*dt;
+ if(e.cd<=0&&d<(CFG.combat1094?132:115)){
+  const choice=bossChoice(s,e,d);
+  if(choice&&choice!=="slam")e.turn=(e.turn||0)+1;
+  e.lastCast=choice;
+  e.piPattern=choice?(choice==="native"?0:1):(e.pi||0)%B.patterns.length;
+  e.castMotion=e.piPattern;
+  e.pi=(e.pi||0)+1;
+  delete e.volley;
+  const base=B.patterns[e.piPattern];
+  if(choice&&base.mode==="projectile"){
+    const tune=BC[s.diff]||BC.normal,style=BC[B.affinity];
+    e.volley={...base,reach:style.reach,spread:style.spread,count:base.count+tune.extra+(e.hp<=e.max*.5?2:0),speed:base.speed*tune.speed,tele:base.tele*.79,width:8};
+  }
+  const P=bossPattern(e);
+  e.dx=(tgt.x-e.x)/Math.max(d,0.01);e.dy=(tgt.y-e.y)/Math.max(d,0.01);e.tx=tgt.x;e.ty=tgt.y;e.st="tele";e.tm=P.tele;e.dodged=false;}
 }

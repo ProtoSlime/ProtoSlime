@@ -62,20 +62,24 @@ export function resetForks(m) {
 export const skillBoss = id => { const i = STAGES.findIndex(S => S.unlock === id); return i < 0 ? null : { stage: i + 1, boss: STAGES[i].boss }; };
 const ok = (t, o) => t && (t.eq !== undefined ? o[t.k] === t.eq : (o[t.k] || 0) >= t.gte);
 // 판 정산: run = { kills, absorbed, bossKills, clear, maxChain, maxCombo, minutes, diff, fled } → 결과 요약
+const rate=run=>META.diffMul[run.diff]||1;
+const manaOf=run=>Math.round((run.mana||0)*rate(run));
 function earnOf(m, run) {                                          // 판 전체 젤리(부작용 없음)
-  const E = META.earn, mul = (META.diffMul[run.diff] || 1) * (run.fled ? E.fleeMul : 1) * (1 + mods(m).jelly) * (1 + (run.cursePt || 0) * META.curseJelly);   // 저주 점수 1당 +10%
-  return Math.round((run.bonus || 0) * (run.fled ? E.fleeMul : 1)) + Math.round((run.kills * E.kill + run.absorbed * E.absorbed + run.bossKills * E.boss + (run.elites || 0) * E.elite + (run.clear ? E.clear : 0) + run.minutes * E.minute) * mul);
+  const E = META.earn, mul = rate(run) * (run.fled ? E.fleeMul : 1) * (1 + mods(m).jelly) * (1 + (run.cursePt || 0) * META.curseJelly);   // 저주 점수 1당 +10%
+  return Math.round((run.bonus || 0) * rate(run) * (run.fled ? E.fleeMul : 1)) + Math.round((run.kills * E.kill + run.absorbed * E.absorbed + run.bossKills * E.boss + (run.elites || 0) * E.elite + (run.clear ? E.clear : 0) + run.minutes * E.minute) * mul);
 }
 // (0.9) 로비로 나갈 때 중간 정산: 지금까지의 전리품만 지급하고 paid에 기록 → 끝날 때 settle은 차액만(이중 지급 없음)
 export function settlePart(m, run, paid) {
-  const jelly = Math.max(0, earnOf(m, run) - (paid.jelly || 0)), mana = Math.max(0, (run.mana || 0) - (paid.mana || 0));
+  const jelly = Math.max(0, earnOf(m, run) - (paid.jelly || 0)), mana = Math.max(0, manaOf(run) - (paid.mana || 0));
   m.jelly += jelly; m.mana += mana; paid.jelly = (paid.jelly || 0) + jelly; paid.mana = (paid.mana || 0) + mana;
   for (const id of run.newSkills || []) if (!m.skills.includes(id)) m.skills.push(id);
   return { jelly, mana };
 }
 export function settle(m, run) {
   const P = run.paid || {}, earned = Math.max(0, earnOf(m, run) - (P.jelly || 0));
-  m.jelly += earned; m.mana += Math.max(0, (run.mana || 0) - (P.mana || 0));   // 마나석: 주운 만큼 그대로 보관 · 중간 정산분은 빼고
+  const mana=Math.max(0,manaOf(run)-(P.mana||0));
+  m.jelly+=earned;
+  m.mana+=mana;
   for (const id of run.newSkills || []) if (!m.skills.includes(id)) m.skills.push(id);   // 판에서 보스를 잡아 연 스킬 = 영구
   const T = m.total; T.runs++; T.kills += run.kills; T.absorbed += run.absorbed; T.bossKills += run.bossKills; const NM = !run.mode || run.mode === "normal"; if (run.clear && NM) T.clears++;   // (0.9) 모드 판은 누적 클리어·명예에 안 셈
   run.hardBoss = run.diff === "hard" ? run.bossKills : 0;
@@ -102,7 +106,14 @@ export function settle(m, run) {
   if (run.mode === "rush" && run.clear && !(B.rush <= run.t)) { B.rush = Math.round(run.t); rec = `${Math.floor(run.t / 60)}:${String(Math.floor(run.t % 60)).padStart(2, "0")}`; }
   if (run.mode === "endless" && run.loop && !(B.endless && B.endless.loop >= run.loop)) { B.endless = { loop: run.loop, t: Math.round(run.t) }; rec = `${run.loop}바퀴`; }
   if (run.mode === "daily" && run.dailyRec) { m.daily = { day: run.day, boss: run.bossKills, clear: !!run.clear, t: Math.round(run.t) }; rec = `오늘 보스 ${run.bossKills}`; }
-  return { earned, got, honor, curseRew: run.curseRew || [], rec };
+  if(NM&&run.clear&&!run.fled&&Number.isFinite(run.t)){
+    const records=B.byDifficulty??={};
+    const old=records[run.diff];
+    const seconds=Math.round(run.t);
+    if(!old||seconds<old.best)rec=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+    records[run.diff]={clears:(old?.clears||0)+1,best:Math.min(old?.best??Infinity,seconds)};
+  }
+  return { earned, mana, got, honor, curseRew: run.curseRew || [], rec };
 }
 export const hasHonor = (m, id) => (m.honors || []).includes(id);
 export function rewardText(R) {

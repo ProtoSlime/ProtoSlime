@@ -1,0 +1,2021 @@
+{
+  "tileSize": 32,
+  "cornerBits": {
+    "NW": 1,
+    "NE": 2,
+    "SE": 4,
+    "SW": 8
+  },
+  "tiles": [
+    {
+      "id": 1,
+      "name": "ocean_00",
+      "file": "tiles/ocean_00.png",
+      "terrain": "ocean",
+      "cornerMask": 15,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        0,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ocean_01",
+      "file": "tiles/ocean_01.png",
+      "terrain": "ocean",
+      "cornerMask": 15,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        32,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 3,
+      "name": "ocean_02",
+      "file": "tiles/ocean_02.png",
+      "terrain": "ocean",
+      "cornerMask": 15,
+      "variant": 2,
+      "walkable": false,
+      "atlasRect": [
+        64,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 4,
+      "name": "ocean_03",
+      "file": "tiles/ocean_03.png",
+      "terrain": "ocean",
+      "cornerMask": 15,
+      "variant": 3,
+      "walkable": false,
+      "atlasRect": [
+        96,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 5,
+      "name": "ocean_04",
+      "file": "tiles/ocean_04.png",
+      "terrain": "ocean",
+      "cornerMask": 15,
+      "variant": 4,
+      "walkable": false,
+      "atlasRect": [
+        128,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 6,
+      "name": "ocean_05",
+      "file": "tiles/ocean_05.png",
+      "terrain": "ocean",
+      "cornerMask": 15,
+      "variant": 5,
+      "walkable": false,
+      "atlasRect": [
+        160,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 7,
+      "name": "sand_m01_v0",
+      "file": "tiles/sand_m01_v0.png",
+      "terrain": "sand",
+      "cornerMask": 1,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        192,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 8,
+      "name": "sand_m01_v1",
+      "file": "tiles/sand_m01_v1.png",
+      "terrain": "sand",
+      "cornerMask": 1,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        224,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 9,
+      "name": "sand_m02_v0",
+      "file": "tiles/sand_m02_v0.png",
+      "terrain": "sand",
+      "cornerMask": 2,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        256,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 10,
+      "name": "sand_m02_v1",
+      "file": "tiles/sand_m02_v1.png",
+      "terrain": "sand",
+      "cornerMask": 2,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        288,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 11,
+      "name": "sand_m03_v0",
+      "file": "tiles/sand_m03_v0.png",
+      "terrain": "sand",
+      "cornerMask": 3,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        320,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 12,
+      "name": "sand_m03_v1",
+      "file": "tiles/sand_m03_v1.png",
+      "terrain": "sand",
+      "cornerMask": 3,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        352,
+        0,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 13,
+      "name": "sand_m04_v0",
+      "file": "tiles/sand_m04_v0.png",
+      "terrain": "sand",
+      "cornerMask": 4,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        0,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 14,
+      "name": "sand_m04_v1",
+      "file": "tiles/sand_m04_v1.png",
+      "terrain": "sand",
+      "cornerMask": 4,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        32,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 15,
+      "name": "sand_m05_v0",
+      "file": "tiles/sand_m05_v0.png",
+      "terrain": "sand",
+      "cornerMask": 5,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        64,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 16,
+      "name": "sand_m05_v1",
+      "file": "tiles/sand_m05_v1.png",
+      "terrain": "sand",
+      "cornerMask": 5,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        96,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 17,
+      "name": "sand_m06_v0",
+      "file": "tiles/sand_m06_v0.png",
+      "terrain": "sand",
+      "cornerMask": 6,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        128,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 18,
+      "name": "sand_m06_v1",
+      "file": "tiles/sand_m06_v1.png",
+      "terrain": "sand",
+      "cornerMask": 6,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        160,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 19,
+      "name": "sand_m07_v0",
+      "file": "tiles/sand_m07_v0.png",
+      "terrain": "sand",
+      "cornerMask": 7,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        192,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 20,
+      "name": "sand_m07_v1",
+      "file": "tiles/sand_m07_v1.png",
+      "terrain": "sand",
+      "cornerMask": 7,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        224,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 21,
+      "name": "sand_m08_v0",
+      "file": "tiles/sand_m08_v0.png",
+      "terrain": "sand",
+      "cornerMask": 8,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        256,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 22,
+      "name": "sand_m08_v1",
+      "file": "tiles/sand_m08_v1.png",
+      "terrain": "sand",
+      "cornerMask": 8,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        288,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 23,
+      "name": "sand_m09_v0",
+      "file": "tiles/sand_m09_v0.png",
+      "terrain": "sand",
+      "cornerMask": 9,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        320,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 24,
+      "name": "sand_m09_v1",
+      "file": "tiles/sand_m09_v1.png",
+      "terrain": "sand",
+      "cornerMask": 9,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        352,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 25,
+      "name": "sand_m10_v0",
+      "file": "tiles/sand_m10_v0.png",
+      "terrain": "sand",
+      "cornerMask": 10,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        0,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 26,
+      "name": "sand_m10_v1",
+      "file": "tiles/sand_m10_v1.png",
+      "terrain": "sand",
+      "cornerMask": 10,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        32,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 27,
+      "name": "sand_m11_v0",
+      "file": "tiles/sand_m11_v0.png",
+      "terrain": "sand",
+      "cornerMask": 11,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        64,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 28,
+      "name": "sand_m11_v1",
+      "file": "tiles/sand_m11_v1.png",
+      "terrain": "sand",
+      "cornerMask": 11,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        96,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 29,
+      "name": "sand_m12_v0",
+      "file": "tiles/sand_m12_v0.png",
+      "terrain": "sand",
+      "cornerMask": 12,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        128,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 30,
+      "name": "sand_m12_v1",
+      "file": "tiles/sand_m12_v1.png",
+      "terrain": "sand",
+      "cornerMask": 12,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        160,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 31,
+      "name": "sand_m13_v0",
+      "file": "tiles/sand_m13_v0.png",
+      "terrain": "sand",
+      "cornerMask": 13,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        192,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 32,
+      "name": "sand_m13_v1",
+      "file": "tiles/sand_m13_v1.png",
+      "terrain": "sand",
+      "cornerMask": 13,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        224,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 33,
+      "name": "sand_m14_v0",
+      "file": "tiles/sand_m14_v0.png",
+      "terrain": "sand",
+      "cornerMask": 14,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        256,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 34,
+      "name": "sand_m14_v1",
+      "file": "tiles/sand_m14_v1.png",
+      "terrain": "sand",
+      "cornerMask": 14,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        288,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 35,
+      "name": "sand_m15_v0",
+      "file": "tiles/sand_m15_v0.png",
+      "terrain": "sand",
+      "cornerMask": 15,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        320,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 36,
+      "name": "sand_m15_v1",
+      "file": "tiles/sand_m15_v1.png",
+      "terrain": "sand",
+      "cornerMask": 15,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        352,
+        64,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 37,
+      "name": "sand_m15_v2",
+      "file": "tiles/sand_m15_v2.png",
+      "terrain": "sand",
+      "cornerMask": 15,
+      "variant": 2,
+      "walkable": true,
+      "atlasRect": [
+        0,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 38,
+      "name": "sand_m15_v3",
+      "file": "tiles/sand_m15_v3.png",
+      "terrain": "sand",
+      "cornerMask": 15,
+      "variant": 3,
+      "walkable": true,
+      "atlasRect": [
+        32,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 39,
+      "name": "grass_m01_v0",
+      "file": "tiles/grass_m01_v0.png",
+      "terrain": "grass",
+      "cornerMask": 1,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        64,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 40,
+      "name": "grass_m01_v1",
+      "file": "tiles/grass_m01_v1.png",
+      "terrain": "grass",
+      "cornerMask": 1,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        96,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 41,
+      "name": "grass_m02_v0",
+      "file": "tiles/grass_m02_v0.png",
+      "terrain": "grass",
+      "cornerMask": 2,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        128,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 42,
+      "name": "grass_m02_v1",
+      "file": "tiles/grass_m02_v1.png",
+      "terrain": "grass",
+      "cornerMask": 2,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        160,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 43,
+      "name": "grass_m03_v0",
+      "file": "tiles/grass_m03_v0.png",
+      "terrain": "grass",
+      "cornerMask": 3,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        192,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 44,
+      "name": "grass_m03_v1",
+      "file": "tiles/grass_m03_v1.png",
+      "terrain": "grass",
+      "cornerMask": 3,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        224,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 45,
+      "name": "grass_m04_v0",
+      "file": "tiles/grass_m04_v0.png",
+      "terrain": "grass",
+      "cornerMask": 4,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        256,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 46,
+      "name": "grass_m04_v1",
+      "file": "tiles/grass_m04_v1.png",
+      "terrain": "grass",
+      "cornerMask": 4,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        288,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 47,
+      "name": "grass_m05_v0",
+      "file": "tiles/grass_m05_v0.png",
+      "terrain": "grass",
+      "cornerMask": 5,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        320,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 48,
+      "name": "grass_m05_v1",
+      "file": "tiles/grass_m05_v1.png",
+      "terrain": "grass",
+      "cornerMask": 5,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        352,
+        96,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 49,
+      "name": "grass_m06_v0",
+      "file": "tiles/grass_m06_v0.png",
+      "terrain": "grass",
+      "cornerMask": 6,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        0,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 50,
+      "name": "grass_m06_v1",
+      "file": "tiles/grass_m06_v1.png",
+      "terrain": "grass",
+      "cornerMask": 6,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        32,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 51,
+      "name": "grass_m07_v0",
+      "file": "tiles/grass_m07_v0.png",
+      "terrain": "grass",
+      "cornerMask": 7,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        64,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 52,
+      "name": "grass_m07_v1",
+      "file": "tiles/grass_m07_v1.png",
+      "terrain": "grass",
+      "cornerMask": 7,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        96,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 53,
+      "name": "grass_m08_v0",
+      "file": "tiles/grass_m08_v0.png",
+      "terrain": "grass",
+      "cornerMask": 8,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        128,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 54,
+      "name": "grass_m08_v1",
+      "file": "tiles/grass_m08_v1.png",
+      "terrain": "grass",
+      "cornerMask": 8,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        160,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 55,
+      "name": "grass_m09_v0",
+      "file": "tiles/grass_m09_v0.png",
+      "terrain": "grass",
+      "cornerMask": 9,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        192,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 56,
+      "name": "grass_m09_v1",
+      "file": "tiles/grass_m09_v1.png",
+      "terrain": "grass",
+      "cornerMask": 9,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        224,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 57,
+      "name": "grass_m10_v0",
+      "file": "tiles/grass_m10_v0.png",
+      "terrain": "grass",
+      "cornerMask": 10,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        256,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 58,
+      "name": "grass_m10_v1",
+      "file": "tiles/grass_m10_v1.png",
+      "terrain": "grass",
+      "cornerMask": 10,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        288,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 59,
+      "name": "grass_m11_v0",
+      "file": "tiles/grass_m11_v0.png",
+      "terrain": "grass",
+      "cornerMask": 11,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        320,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 60,
+      "name": "grass_m11_v1",
+      "file": "tiles/grass_m11_v1.png",
+      "terrain": "grass",
+      "cornerMask": 11,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        352,
+        128,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 61,
+      "name": "grass_m12_v0",
+      "file": "tiles/grass_m12_v0.png",
+      "terrain": "grass",
+      "cornerMask": 12,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        0,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 62,
+      "name": "grass_m12_v1",
+      "file": "tiles/grass_m12_v1.png",
+      "terrain": "grass",
+      "cornerMask": 12,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        32,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 63,
+      "name": "grass_m13_v0",
+      "file": "tiles/grass_m13_v0.png",
+      "terrain": "grass",
+      "cornerMask": 13,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        64,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 64,
+      "name": "grass_m13_v1",
+      "file": "tiles/grass_m13_v1.png",
+      "terrain": "grass",
+      "cornerMask": 13,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        96,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 65,
+      "name": "grass_m14_v0",
+      "file": "tiles/grass_m14_v0.png",
+      "terrain": "grass",
+      "cornerMask": 14,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        128,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 66,
+      "name": "grass_m14_v1",
+      "file": "tiles/grass_m14_v1.png",
+      "terrain": "grass",
+      "cornerMask": 14,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        160,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 67,
+      "name": "grass_m15_v0",
+      "file": "tiles/grass_m15_v0.png",
+      "terrain": "grass",
+      "cornerMask": 15,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        192,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 68,
+      "name": "grass_m15_v1",
+      "file": "tiles/grass_m15_v1.png",
+      "terrain": "grass",
+      "cornerMask": 15,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        224,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 69,
+      "name": "grass_m15_v2",
+      "file": "tiles/grass_m15_v2.png",
+      "terrain": "grass",
+      "cornerMask": 15,
+      "variant": 2,
+      "walkable": true,
+      "atlasRect": [
+        256,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 70,
+      "name": "grass_m15_v3",
+      "file": "tiles/grass_m15_v3.png",
+      "terrain": "grass",
+      "cornerMask": 15,
+      "variant": 3,
+      "walkable": true,
+      "atlasRect": [
+        288,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 71,
+      "name": "rock_m01_v0",
+      "file": "tiles/rock_m01_v0.png",
+      "terrain": "rock",
+      "cornerMask": 1,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        320,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 72,
+      "name": "rock_m01_v1",
+      "file": "tiles/rock_m01_v1.png",
+      "terrain": "rock",
+      "cornerMask": 1,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        352,
+        160,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 73,
+      "name": "rock_m02_v0",
+      "file": "tiles/rock_m02_v0.png",
+      "terrain": "rock",
+      "cornerMask": 2,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        0,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 74,
+      "name": "rock_m02_v1",
+      "file": "tiles/rock_m02_v1.png",
+      "terrain": "rock",
+      "cornerMask": 2,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        32,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 75,
+      "name": "rock_m03_v0",
+      "file": "tiles/rock_m03_v0.png",
+      "terrain": "rock",
+      "cornerMask": 3,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        64,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 76,
+      "name": "rock_m03_v1",
+      "file": "tiles/rock_m03_v1.png",
+      "terrain": "rock",
+      "cornerMask": 3,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        96,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 77,
+      "name": "rock_m04_v0",
+      "file": "tiles/rock_m04_v0.png",
+      "terrain": "rock",
+      "cornerMask": 4,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        128,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 78,
+      "name": "rock_m04_v1",
+      "file": "tiles/rock_m04_v1.png",
+      "terrain": "rock",
+      "cornerMask": 4,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        160,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 79,
+      "name": "rock_m05_v0",
+      "file": "tiles/rock_m05_v0.png",
+      "terrain": "rock",
+      "cornerMask": 5,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        192,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 80,
+      "name": "rock_m05_v1",
+      "file": "tiles/rock_m05_v1.png",
+      "terrain": "rock",
+      "cornerMask": 5,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        224,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 81,
+      "name": "rock_m06_v0",
+      "file": "tiles/rock_m06_v0.png",
+      "terrain": "rock",
+      "cornerMask": 6,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        256,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 82,
+      "name": "rock_m06_v1",
+      "file": "tiles/rock_m06_v1.png",
+      "terrain": "rock",
+      "cornerMask": 6,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        288,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 83,
+      "name": "rock_m07_v0",
+      "file": "tiles/rock_m07_v0.png",
+      "terrain": "rock",
+      "cornerMask": 7,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        320,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 84,
+      "name": "rock_m07_v1",
+      "file": "tiles/rock_m07_v1.png",
+      "terrain": "rock",
+      "cornerMask": 7,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        352,
+        192,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 85,
+      "name": "rock_m08_v0",
+      "file": "tiles/rock_m08_v0.png",
+      "terrain": "rock",
+      "cornerMask": 8,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        0,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 86,
+      "name": "rock_m08_v1",
+      "file": "tiles/rock_m08_v1.png",
+      "terrain": "rock",
+      "cornerMask": 8,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        32,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 87,
+      "name": "rock_m09_v0",
+      "file": "tiles/rock_m09_v0.png",
+      "terrain": "rock",
+      "cornerMask": 9,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        64,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 88,
+      "name": "rock_m09_v1",
+      "file": "tiles/rock_m09_v1.png",
+      "terrain": "rock",
+      "cornerMask": 9,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        96,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 89,
+      "name": "rock_m10_v0",
+      "file": "tiles/rock_m10_v0.png",
+      "terrain": "rock",
+      "cornerMask": 10,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        128,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 90,
+      "name": "rock_m10_v1",
+      "file": "tiles/rock_m10_v1.png",
+      "terrain": "rock",
+      "cornerMask": 10,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        160,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 91,
+      "name": "rock_m11_v0",
+      "file": "tiles/rock_m11_v0.png",
+      "terrain": "rock",
+      "cornerMask": 11,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        192,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 92,
+      "name": "rock_m11_v1",
+      "file": "tiles/rock_m11_v1.png",
+      "terrain": "rock",
+      "cornerMask": 11,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        224,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 93,
+      "name": "rock_m12_v0",
+      "file": "tiles/rock_m12_v0.png",
+      "terrain": "rock",
+      "cornerMask": 12,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        256,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 94,
+      "name": "rock_m12_v1",
+      "file": "tiles/rock_m12_v1.png",
+      "terrain": "rock",
+      "cornerMask": 12,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        288,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 95,
+      "name": "rock_m13_v0",
+      "file": "tiles/rock_m13_v0.png",
+      "terrain": "rock",
+      "cornerMask": 13,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        320,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 96,
+      "name": "rock_m13_v1",
+      "file": "tiles/rock_m13_v1.png",
+      "terrain": "rock",
+      "cornerMask": 13,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        352,
+        224,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 97,
+      "name": "rock_m14_v0",
+      "file": "tiles/rock_m14_v0.png",
+      "terrain": "rock",
+      "cornerMask": 14,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        0,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 98,
+      "name": "rock_m14_v1",
+      "file": "tiles/rock_m14_v1.png",
+      "terrain": "rock",
+      "cornerMask": 14,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        32,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 99,
+      "name": "rock_m15_v0",
+      "file": "tiles/rock_m15_v0.png",
+      "terrain": "rock",
+      "cornerMask": 15,
+      "variant": 0,
+      "walkable": true,
+      "atlasRect": [
+        64,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 100,
+      "name": "rock_m15_v1",
+      "file": "tiles/rock_m15_v1.png",
+      "terrain": "rock",
+      "cornerMask": 15,
+      "variant": 1,
+      "walkable": true,
+      "atlasRect": [
+        96,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 101,
+      "name": "rock_m15_v2",
+      "file": "tiles/rock_m15_v2.png",
+      "terrain": "rock",
+      "cornerMask": 15,
+      "variant": 2,
+      "walkable": true,
+      "atlasRect": [
+        128,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 102,
+      "name": "rock_m15_v3",
+      "file": "tiles/rock_m15_v3.png",
+      "terrain": "rock",
+      "cornerMask": 15,
+      "variant": 3,
+      "walkable": true,
+      "atlasRect": [
+        160,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 103,
+      "name": "pond_m01_v0",
+      "file": "tiles/pond_m01_v0.png",
+      "terrain": "pond",
+      "cornerMask": 1,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        192,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 104,
+      "name": "pond_m01_v1",
+      "file": "tiles/pond_m01_v1.png",
+      "terrain": "pond",
+      "cornerMask": 1,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        224,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 105,
+      "name": "pond_m02_v0",
+      "file": "tiles/pond_m02_v0.png",
+      "terrain": "pond",
+      "cornerMask": 2,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        256,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 106,
+      "name": "pond_m02_v1",
+      "file": "tiles/pond_m02_v1.png",
+      "terrain": "pond",
+      "cornerMask": 2,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        288,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 107,
+      "name": "pond_m03_v0",
+      "file": "tiles/pond_m03_v0.png",
+      "terrain": "pond",
+      "cornerMask": 3,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        320,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 108,
+      "name": "pond_m03_v1",
+      "file": "tiles/pond_m03_v1.png",
+      "terrain": "pond",
+      "cornerMask": 3,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        352,
+        256,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 109,
+      "name": "pond_m04_v0",
+      "file": "tiles/pond_m04_v0.png",
+      "terrain": "pond",
+      "cornerMask": 4,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        0,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 110,
+      "name": "pond_m04_v1",
+      "file": "tiles/pond_m04_v1.png",
+      "terrain": "pond",
+      "cornerMask": 4,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        32,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 111,
+      "name": "pond_m05_v0",
+      "file": "tiles/pond_m05_v0.png",
+      "terrain": "pond",
+      "cornerMask": 5,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        64,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 112,
+      "name": "pond_m05_v1",
+      "file": "tiles/pond_m05_v1.png",
+      "terrain": "pond",
+      "cornerMask": 5,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        96,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 113,
+      "name": "pond_m06_v0",
+      "file": "tiles/pond_m06_v0.png",
+      "terrain": "pond",
+      "cornerMask": 6,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        128,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 114,
+      "name": "pond_m06_v1",
+      "file": "tiles/pond_m06_v1.png",
+      "terrain": "pond",
+      "cornerMask": 6,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        160,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 115,
+      "name": "pond_m07_v0",
+      "file": "tiles/pond_m07_v0.png",
+      "terrain": "pond",
+      "cornerMask": 7,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        192,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 116,
+      "name": "pond_m07_v1",
+      "file": "tiles/pond_m07_v1.png",
+      "terrain": "pond",
+      "cornerMask": 7,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        224,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 117,
+      "name": "pond_m08_v0",
+      "file": "tiles/pond_m08_v0.png",
+      "terrain": "pond",
+      "cornerMask": 8,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        256,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 118,
+      "name": "pond_m08_v1",
+      "file": "tiles/pond_m08_v1.png",
+      "terrain": "pond",
+      "cornerMask": 8,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        288,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 119,
+      "name": "pond_m09_v0",
+      "file": "tiles/pond_m09_v0.png",
+      "terrain": "pond",
+      "cornerMask": 9,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        320,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 120,
+      "name": "pond_m09_v1",
+      "file": "tiles/pond_m09_v1.png",
+      "terrain": "pond",
+      "cornerMask": 9,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        352,
+        288,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 121,
+      "name": "pond_m10_v0",
+      "file": "tiles/pond_m10_v0.png",
+      "terrain": "pond",
+      "cornerMask": 10,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        0,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 122,
+      "name": "pond_m10_v1",
+      "file": "tiles/pond_m10_v1.png",
+      "terrain": "pond",
+      "cornerMask": 10,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        32,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 123,
+      "name": "pond_m11_v0",
+      "file": "tiles/pond_m11_v0.png",
+      "terrain": "pond",
+      "cornerMask": 11,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        64,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 124,
+      "name": "pond_m11_v1",
+      "file": "tiles/pond_m11_v1.png",
+      "terrain": "pond",
+      "cornerMask": 11,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        96,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 125,
+      "name": "pond_m12_v0",
+      "file": "tiles/pond_m12_v0.png",
+      "terrain": "pond",
+      "cornerMask": 12,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        128,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 126,
+      "name": "pond_m12_v1",
+      "file": "tiles/pond_m12_v1.png",
+      "terrain": "pond",
+      "cornerMask": 12,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        160,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 127,
+      "name": "pond_m13_v0",
+      "file": "tiles/pond_m13_v0.png",
+      "terrain": "pond",
+      "cornerMask": 13,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        192,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 128,
+      "name": "pond_m13_v1",
+      "file": "tiles/pond_m13_v1.png",
+      "terrain": "pond",
+      "cornerMask": 13,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        224,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 129,
+      "name": "pond_m14_v0",
+      "file": "tiles/pond_m14_v0.png",
+      "terrain": "pond",
+      "cornerMask": 14,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        256,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 130,
+      "name": "pond_m14_v1",
+      "file": "tiles/pond_m14_v1.png",
+      "terrain": "pond",
+      "cornerMask": 14,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        288,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 131,
+      "name": "pond_m15_v0",
+      "file": "tiles/pond_m15_v0.png",
+      "terrain": "pond",
+      "cornerMask": 15,
+      "variant": 0,
+      "walkable": false,
+      "atlasRect": [
+        320,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 132,
+      "name": "pond_m15_v1",
+      "file": "tiles/pond_m15_v1.png",
+      "terrain": "pond",
+      "cornerMask": 15,
+      "variant": 1,
+      "walkable": false,
+      "atlasRect": [
+        352,
+        320,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 133,
+      "name": "pond_m15_v2",
+      "file": "tiles/pond_m15_v2.png",
+      "terrain": "pond",
+      "cornerMask": 15,
+      "variant": 2,
+      "walkable": false,
+      "atlasRect": [
+        0,
+        352,
+        32,
+        32
+      ]
+    },
+    {
+      "id": 134,
+      "name": "pond_m15_v3",
+      "file": "tiles/pond_m15_v3.png",
+      "terrain": "pond",
+      "cornerMask": 15,
+      "variant": 3,
+      "walkable": false,
+      "atlasRect": [
+        32,
+        352,
+        32,
+        32
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+PASS foliage lava
+PASS boss boss1 purple pixels 518
+PASS foliage abyss
+PASS boss bossThief purple pixels 518
+PASS foliage rainforest
+PASS boss boss2 purple pixels 518
+PASS stumps 43
+PASS 9 neutral multipliers, save restoration, fixed element and skill branch
+PASS bug
+PASS ant
+PASS frog
+PASS snail
+PASS shroom
+PASS thief
+PASS 48 facilities frames, interactions both layouts
+PASS same-element normal/elite/boss neutral, switch, retaliation, saved state and rollback
+PASS burst radius 72, follow effect without repeat impact, grass puddle affinity
+PASS both forest layouts, all six facilities reachable, movement collision and lobby rollback
+PASS 60 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS 120 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS rollback
+PASS Escape and R toggles, nested/card panels, number/Enter selection, focused HUD skills, WASD/ZXC/F/G, key fallback, repeat, blur, IME/modifier guard and real core movement with switching disabled

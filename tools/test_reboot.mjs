@@ -30,7 +30,7 @@ for(const f of Object.keys(FIELD_DEFS))for(const id of ["fire","water","grass"])
 console.log("PASS 15 field combinations and hit ICD");
 {
  const s=setup();s.el.field="abyss";s.el.id="water";s.el.charge=UATCH.cost;s.branch.ult="A";
- const a=enemy(1,38,8),b=enemy(2,70,8);s.en=[a,b];El.tick(s,{skill:[false,false,true]},1/60,()=>a,damage,no);
+ const a=enemy(1,38,8),b=enemy(2,81,8);s.en=[a,b];El.tick(s,{skill:[false,false,true]},1/60,()=>a,damage,no);
  assert(a.hp<1000);assert.equal(b.hp,1000);assert.equal(s.el.charge,0);assert(s.el.fx.some(f=>f.kind==="ultimate_area"&&f.x===s.p.x));
  const t=setup();t.branch.ult="B";t.el.charge=UATCH.cost;t.el.id="water";const e=enemy(3,80,8),o=enemy(4,82,8);t.en=[e,o];
  El.tick(t,{skill:[false,false,true]},1/60,()=>e,damage,no);assert.equal(e.hp,1000);assert.equal(t.el.orbs.length,1);

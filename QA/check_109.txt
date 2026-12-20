@@ -1,0 +1,22 @@
+PASS Escape and R toggles, nested/card panels, number/Enter selection, focused HUD skills, WASD/ZXC/F/G, key fallback, repeat, blur, IME/modifier guard and real core movement with switching disabled
+PASS 9 neutral multipliers, save restoration, fixed element and skill branch
+PASS bug
+PASS ant
+PASS frog
+PASS snail
+PASS shroom
+PASS thief
+PASS 48 facilities frames, interactions both layouts
+PASS same-element normal/elite/boss neutral, switch, retaliation, saved state and rollback
+PASS burst radius 72, follow effect without repeat impact, grass puddle affinity
+PASS both forest layouts, all six facilities reachable, movement collision and lobby rollback
+PASS 4 modes x 3 choices x 14 skins, save, startup, combat appearance
+PASS boss1 5 projectiles + FX
+PASS bossThief 3 projectiles + FX
+PASS boss2 3 projectiles + FX
+PASS ko 1920 1080
+PASS en 390 844
+PASS ja 844 390
+PASS 60 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS 120 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS rollback

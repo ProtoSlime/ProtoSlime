@@ -20,11 +20,11 @@ function frame(fill, light, shade, pressed = false) {
   const n = 12;
   return toURL(n, n, (x, y) => {
     const cx = Math.min(x, n - 1 - x), cy = Math.min(y, n - 1 - y);
-    if (cx + cy < 2) return 0;                               // 모서리 깎기
-    if (cx === 0 || cy === 0 || cx + cy === 2) return 1;     // 외곽선
-    if (!pressed && y >= n - 3) return shade;               // 아래 두께
-    if (pressed && y <= 2) return shade;
-    if (y === (pressed ? 3 : 1) || x === 1) return light;   // 하이라이트
+    if (cx + cy < 1) return 0;                               // 모서리 깎기
+    if (cx === 0 || cy === 0 || cx + cy === 1) return 1;     // 외곽선
+    if (!pressed && y >= n - 2) return shade;               // 아래 두께
+    if (pressed && y <= 1) return shade;
+    if (y === (pressed ? 2 : 1) || x === 1) return light;   // 하이라이트
     return fill;
   });
 }

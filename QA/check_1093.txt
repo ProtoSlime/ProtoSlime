@@ -1,0 +1,32 @@
+PASS bug base 2
+PASS beetle base 3
+PASS ant base 2
+PASS bat base 3
+PASS atlas, warnings, boss rotation and rollback
+PASS frog base 3
+PASS snail base 3
+PASS spitter base 5
+PASS thief base 1
+PASS shroom base 5
+PASS chest base 2
+PASS boss1 base 4
+PASS bossThief base 4
+PASS boss2 base 5
+PASS beetle elite 3
+PASS ant elite 3
+PASS snail elite 5
+PASS frog elite 4
+PASS shroom elite 8
+PASS thief elite 2
+PASS foliage lava
+PASS boss boss1 fire pixels 518
+PASS foliage abyss
+PASS boss bossThief water pixels 518
+PASS foliage rainforest
+PASS boss boss2 grass pixels 549
+PASS stumps 43
+PASS developer session, old unlock ignored, keyboard, toggle
+PASS JS syntax, test_107 / 108 / 109 / keys
+PASS Chromium desktop Korean, mobile emulated English portrait and Japanese landscape
+FAIL legacy test_elements:24, test_elite:31, test_reboot:13, test_resources:8, test_tactical:10 reproduced on unmodified 1.092
+NOT TESTED physical iOS, Android, Unity

@@ -23,12 +23,15 @@ with sync_playwright() as pw:
   click("#slimeBtn")
   assert p.locator("#slimeDim").is_visible()
   before=p.evaluate("__goo.state.lv.shot")
+  click('[data-element-slot="shot"]')
+  assert p.locator("#detailDim").is_visible()
   click('[data-dev-skill="shot"][data-dev-branch="B"]')
   assert p.evaluate("__goo.state.branch.shot")=="B"
   assert p.evaluate("__goo.state.lv.shot")==before+1
   assert p.evaluate("__goo.state.stones")==60-([5,10,16,24,34][before])
   assert p.evaluate("__goo.state.cardProgress")==0
   assert p.locator('[data-dev-skill="shot"][data-dev-branch="A"]').count()==0
+  click("#detailDim [data-close]")
   p.evaluate("__goo.openDim('setDim')")
   assert p.locator("#setDim").evaluate("(e)=>+getComputedStyle(e).zIndex")>p.locator("#slimeDim").evaluate("(e)=>+getComputedStyle(e).zIndex")
   click("#resumeBtn")

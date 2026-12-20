@@ -17,7 +17,7 @@ with sync_playwright() as pw:
   assert not p.locator("body").evaluate("(e)=>e.classList.contains('ab-icons')")
   if not m:p.screenshot(path='../title102.png')
   p.evaluate("__goo.goLobby()");p.wait_for_timeout(1200)
-  assert p.evaluate("""()=>{let s=__goo.state;const L=__M.data.LOBBY_V2;return [L,L.port].some(l=>l.w===s.lobby.w&&l.h===s.lobby.h&&l.objs.every(o=>s.lobby.objs.some(a=>a.id===o.id&&a.x===o.x&&a.y===o.y)||!s.lobby.objs.some(a=>a.id===o.id))) }""")
+  assert p.evaluate("""()=>{let s=__goo.state;const L=__M.data.FOREST_HUB;return [L,L.port].some(l=>l.w===s.lobby.w&&l.h===s.lobby.h&&l.objs.every(o=>s.lobby.objs.some(a=>a.id===o.id&&a.x===o.x&&a.y===o.y)||!s.lobby.objs.some(a=>a.id===o.id))) }""")
   assert p.evaluate("localStorage.getItem('proto.meta')")=="OLD"
   p.evaluate("__goo.closeDim(true)");p.wait_for_timeout(180)
   if not m:p.screenshot(path='../lobby102.png')
@@ -35,6 +35,7 @@ with sync_playwright() as pw:
   assert p.evaluate("__goo.state.freeStones")
   p.evaluate("__goo.openDim('slimeDim')");p.wait_for_timeout(300)
   before=p.evaluate("__goo.state.lv.shot")
+  slot=p.locator('[data-element-slot="shot"]');(slot.tap if m else slot.click)();p.wait_for_timeout(300)
   up=p.locator('[data-dev-skill="shot"][data-dev-branch="A"]')
   assert up.count()==1
   up.scroll_into_view_if_needed();p.wait_for_timeout(300)
@@ -42,7 +43,7 @@ with sync_playwright() as pw:
   assert p.evaluate("__goo.state.branch.shot")=="A"
   assert p.locator('[data-dev-skill="shot"][data-dev-branch="B"]').count()==0
   assert p.evaluate("__goo.state.lv.shot")==before+1
-  p.evaluate("__goo.closeDim(true)")
+  p.evaluate("__goo.closeDim(true);__goo.closeDim(true)")
   p.evaluate("()=>{const s=__goo.state;s.p.inv=999;s.spawnT=s.eliteT=999;s.en=[]}")
   for el in ['fire','water','grass']:
    p.evaluate("(el)=>{__goo.state.el.id=el}",el);p.wait_for_timeout(200)
