@@ -28,4 +28,11 @@ for(const [i,id] of ["fire","water","grass"].entries()){const s=createGame(3);pi
 // ricochet never heads to player
 {const s=game();s.offer=[{...BUILD_CARDS.find(c=>c.id==="reflux95"),kind:"build",fx:{}}];pickCard(s,0);s.en=[mk(s,1,40)];fire(s,1);
  for(let i=0;i<200;i++){tick(s);for(const b of s.shots)if(b.home)assert.fail("no ricochet target but shot homed");}}
-console.log("PASS 1.13 combat: shot A/B, dash A/B, burst A/B, tier cards, ricochet");
+// tutorial monsters: weak, harmless, boss clock frozen; burst step fills gauge and brings 4 elites that two hits finish
+{const s=createGame(5);pickCard(s,1);s.p.inv=0;s.en=[];s.tut113="kill";const t0=s.stageT,hp=s.p.hp;
+ for(let i=0;i<120*20;i++)tick(s);
+ assert.equal(s.stageT,t0,"boss clock frozen");assert(s.en.length>=3&&s.en.every(e=>e.tut113),"tutorial dummies");assert.equal(s.p.hp,hp,"dummies harmless");
+ s.tut113="ult";tick(s);assert(s.el.charge>=100);const el=s.en.filter(e=>e.tut113&&e.eliteSpawn);assert.equal(el.length,4);
+ s.lv.ult=0;s.branch.ult="A";const k=[];k[2]=true;tick(s,k);run(s,80);assert(el.every(e=>e.dead||e.hp<=0),"burst clears elites");
+ s.tut113=null;run(s,10);assert(s.stageT>t0);}
+console.log("PASS 1.13 combat: shot A/B, dash A/B, burst A/B, tier cards, ricochet, tutorial spawns");

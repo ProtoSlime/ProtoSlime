@@ -698,15 +698,15 @@ const GUIDE_EV = { kill: "kill", absorb: "absorb", manaPick: "mana", stageClear:
 // ── (1.13) 첫 판 튜토리얼(원소 모드): 조작 가이드와 같은 키 그림 · PC는 키, 모바일은 실제 버튼을 깜빡여 가리킴 · 해내면 다음 단계
 // 처음 3판 동안(끝내면 끝) · 저장 proto10.tut · 설정 > 조작 가이드 > 튜토리얼 다시 하기
 const KC = (...k) => k.map(x => `<span class="kc">${x}</span>`).join("");
-const TUT = [
-  { k: "move", t: "슬라임을 움직여 보세요", pc: `<div class="kb"><span>W</span><span>A</span><span>S</span><span>D</span></div>`, mo: KC("드래그") + "<span>화면 왼쪽 아무 곳이나 끌기</span>" },
-  { k: "kill", t: "원소탄으로 적을 처치해요 · 가까운 적을 자동으로 노려요", pc: KC("E", "엔터", "좌클릭"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => SKB[1] },
-  { k: "dash", t: "대시로 순식간에 피해요 · 대시하는 순간 적 탄에 닿으면 흡수해 반격", pc: KC("Space"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => SKB[0] },
-  { k: "absorb", t: "적이 남긴 웅덩이를 밟아 원소폭발 게이지를 채워요", pc: "", mo: "", hl: () => SKB[2] },
-  { k: "card", t: "강화석이 모이면 카드가 떠요 · 한 장 골라요", pc: KC("1", "2", "3") + "<span>또는 클릭</span>", mo: "<span>카드를 눌러 골라요</span>" },
-  { k: "up", t: "강화 창에서 강화석으로 기술을 직접 키워요", pc: KC("R"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => $("slimeBtn") },
-  { k: "ult", t: "게이지가 차면 원소폭발! 강력한 2연타", pc: KC("Shift"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => SKB[2] },
-  { k: "boss", t: "보스 공격 직전 흰 화살표가 뜨면 그 순간 대시로 카운터", pc: KC("Space"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => SKB[0] },
+const TUT = [   // (1.13) 한 줄 · 짧게(화면을 가리지 않게)
+  { k: "move", t: "이동", pc: `<span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span>`, mo: "<span>왼쪽 화면 끌기</span>" },
+  { k: "kill", t: "적 처치", pc: KC("E", "클릭"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[1] },
+  { k: "dash", t: "대시 · 적 탄에 닿으면 흡수", pc: KC("Space"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[0] },
+  { k: "absorb", t: "웅덩이 밟아 폭발 게이지 충전", pc: "", mo: "" },
+  { k: "card", t: "카드 고르기", pc: KC("1", "2", "3"), mo: "" },
+  { k: "up", t: "강화 창 열기", pc: KC("R"), mo: "<span>빛나는 버튼</span>", hl: () => $("slimeBtn") },
+  { k: "ult", t: "원소폭발!", pc: KC("Shift"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[2] },
+  { k: "boss", t: "흰 화살표가 뜨면 대시로 카운터", pc: KC("Space"), mo: "", hl: () => SKB[0] },
 ];
 const TUT_EV = { kill: "kill", dash: "dash", absorb: "absorb", ultimate: "ult", stageClear: "boss" };
 let tutDone = {}, tutForce = false; try { tutDone = JSON.parse(localStorage.getItem("proto10.tut")) || {}; tutForce = localStorage.getItem("proto10.tutForce") === "1"; } catch {}
@@ -723,13 +723,15 @@ function tutShow() {
   const el = $("tut");
   const on = scene === "game" && s && s.el && !s.el.pending && s.mode === "play" && (tutForce || meta.total.runs < 3);
   const q = on ? TUT.find(q => !tutDone[q.k]) : null;
+  if (s && s.el) s.tut113 = q && !s.boss ? q.k : null;              // 코어: 튜토리얼 전용 몬스터·보스 시계 정지
+  document.body.classList.toggle("tut", !!q);
   const hl = q && coarse && q.hl ? q.hl() : null;
   if (hl !== tutHl) { tutHl?.classList.remove("tut-hl"); tutHl = hl; hl?.classList.add("tut-hl"); }
   const key = q ? q.k + (coarse ? "m" : "p") : "";
   if (key === tutKey) return; tutKey = key;
   if (!q) { el.hidden = true; return; }
   const keys = coarse ? q.mo : q.pc;
-  el.innerHTML = `<div class="th"><i>${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${q.t}</b><button class="jelly px pink" id="tutSkip">건너뛰기</button></div>${keys ? `<div class="tk">${keys}</div>` : ""}`;
+  el.innerHTML = `<i class="tn">${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${q.t}</b>${keys ? `<span class="tk">${keys}</span>` : ""}<button class="jelly tskip" id="tutSkip" aria-label="건너뛰기">✕</button>`;
   el.hidden = false; el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
   jelly($("tutSkip"), () => { for (const q of TUT) tutDone[q.k] = 1; tutForce = false; tutSave(); tutShow(); }, "click");
 }
@@ -1459,10 +1461,10 @@ const RES_TX = { jelly: ["젤리", "#36cf8c"], stones: ["강화석", "#4aa8ff"],
 let fTxT = 0, fTxN = 0;
 function forageText(e) {                                             // 획득 자원·수량을 머리 위에 표시(식물은 자원 이름 → 실제 보상)
   const now = performance.now(); fTxN = now - fTxT < 600 ? fTxN + 1 : 0; fTxT = now; e = { ...e, y: e.y - fTxN * 9 };   // 연달아 얻으면 위로 쌓아 겹치지 않게
-  const src = e.src || {}, K = src.kind === "plant" ? FORAGE.plants.kinds[src.plant] : null, pre = K ? `${K.res} → ` : src.kind === "chest" ? ({ common: "", rare: "희귀 ", legend: "전설 " })[src.rar] : "";
-  if (e.res === "relic") { const R = FORAGE.relics.find(r => r.id === e.id) || {}; pop(e.x, e.y, `유물: ${R.name}`, "#9a6ff0", "big"); toast(`희귀 유물 · ${R.name} — ${R.desc}`); sfx.play("relic"); return; }
-  if (e.res === "buff") { const B = FORAGE.buffs[e.buff]; pop(e.x, e.y, `${pre}${B.name} ${B.desc} +${e.n}% (${e.t}초)`, PAL[B.col]); sfx.play("buff"); return; }
-  if (e.res === "heal") { pop(e.x, e.y, e.full ? `${pre}하트 가득` : `${pre}하트 +${e.n}${e.tmp ? ` · 임시 하트 +${e.tmp}` : ""}`.replace("하트 +0 · ", ""), "#ff4d7d"); return; }
+  const pre = "";   // (1.13) 짧게: 얻은 것 +수량만(마나석 +1 · 체력 +1)
+  if (e.res === "relic") { const R = FORAGE.relics.find(r => r.id === e.id) || {}; pop(e.x, e.y, R.desc, "#9a6ff0", "big"); toast(`희귀 유물 · ${R.name} — ${R.desc}`); sfx.play("relic"); return; }
+  if (e.res === "buff") { const B = FORAGE.buffs[e.buff]; pop(e.x, e.y, `${B.desc} +${e.n}%`, PAL[B.col]); sfx.play("buff"); return; }
+  if (e.res === "heal") { pop(e.x, e.y, e.full ? "체력 가득" : e.n > 0 ? `체력 +${e.n}` : `임시 체력 +${e.tmp}`, "#ff4d7d"); return; }
   const R = RES_TX[e.res]; if (R) pop(e.x, e.y, `${pre}${R[0]} +${e.n}`, R[1]);
   if (e.res === "stones") hud(true);
 }
@@ -1539,7 +1541,7 @@ function handle(e) {
     case "hurt": sfx.play("hurt"); if (e.tmp) { const H = $("hearts"); H.classList.remove("shake"); void H.offsetWidth; H.classList.add("shake"); } break;   // 하트 칸은 syncHearts가 맞춤
     case "knight": sfx.play("slam"); pop(s.p.x, s.p.y - 24, "기사의 일격!", "#e8d8f5", "big"); break;
     case "revive": sfx.play("heal"); buildHearts(); pop(e.x, e.y - 20, "다시 말랑!", "#b4f25c", "big"); break;
-    case "manaPick": sfx.play("manaPick"); pop(e.x, e.y - 14, `+${e.n} 마나석`, "#a8ecff"); break;
+    case "manaPick": sfx.play("manaPick"); pop(e.x, e.y - 14, `마나석 +${e.n}`, "#a8ecff"); break;
     case "tmpHeart": sfx.play("heal"); if (!e.quiet) pop(e.x, e.y - 8, "+1 임시", "#ffb02e"); break;
     case "heal": sfx.play("heal"); if (e.item) pop(e.x, e.y - 8, "+1", "#ff4d7d"); break;
     case "stone": sfx.play("stone"); bump(RES); kick($("slimeBtn"), 0.12); break;

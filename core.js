@@ -309,7 +309,7 @@ function hurtPlayer(s, n) {
 }
 
 // Same element creatures are neutral until directly or indirectly hurt by the player.
-export const peacefulCreature=(s,e)=>!!(CFG.peacefulElements&&s.el&&e.affinity===s.el.id&&!e.provoked&&e.kind!=="chest");
+export const peacefulCreature=(s,e)=>!!(e.tut113&&s.tut113||CFG.peacefulElements&&s.el&&e.affinity===s.el.id&&!e.provoked&&e.kind!=="chest");
 const peacefulAttack=(s,a)=>!!(CFG.peacefulElements&&s.el&&!a.boom&&!a.provoked&&
   (a.affinity||({red:"fire",blue:"water",yellow:"grass"})[a.col])===s.el.id);
 function neutralStep(s,e,K,dt,rooted) {
@@ -953,6 +953,26 @@ function spawnEnemy(s, kind, x, y, eliteSpawn=false) {
   const fresh=s.en[s.en.length-1];
   fresh.style=(fresh.id>>1)&1;
   fresh.specialNext=!BOSS_DEFS[kind] && (kind==="shroom"||fresh.id%2===0);
+}
+// (1.13) 튜토리얼 전용 몬스터: 약하고 공격하지 않는 연습 상대 3마리 유지 · 원소폭발 단계는 게이지를 채우고 정예 4마리를 바짝 붙임
+function tutStep113(s, dt) {
+  const p = s.p, near = (r, a) => ({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r });
+  if (s.tut113 === "ult") {
+    if (!s.tutUlt113) {
+      s.tutUlt113 = true; s.el.charge = Math.max(s.el.charge, UC.cost); s.ev.push({ type: "ultReady" });
+      const hp = Math.round(El.cast(s, "ult").damage * 2.6);
+      for (let i = 0; i < 4; i++) { const c = near(34, i * Math.PI / 2 + .4); spawnElite(s, c.x, c.y); const e = s.en[s.en.length - 1]; e.tut113 = true; e.hp = e.max = hp; }
+      s.ev.push({ type: "elite" });
+    }
+    return;
+  }
+  const live = s.en.filter(e => e.tut113 && !e.dead).length;
+  if (live < 3 && (s.tutT113 = (s.tutT113 ?? 0) - dt) <= 0) {
+    s.tutT113 = 0.7;
+    const c = near(85, rand(s) * Math.PI * 2), T = pickSpawn(s);
+    spawnEnemy(s, T.kind === "chest" ? "bug" : T.kind, c.x, c.y);
+    const e = s.en[s.en.length - 1]; e.tut113 = true; e.hp = e.max = Math.max(4, Math.round(El.cast(s, "shot").damage * 1.8));
+  }
 }
 function spawnElite(s,x,y) {
   const kinds=ELITE_SPAWN_KINDS;
@@ -1741,7 +1761,7 @@ export function step(s, inp, dt) {
     }
     if (!neutral && s.king && dist(e, s.king) < K.r + 10 && e.atkCd <= 0) { e.atkCd = K.atkCd; s.king.hp--; s.ev.push({ type: "kingHit", x: s.king.x, y: s.king.y }); }
     if (!e.air && ENEMIES[e.kind].tier !== "boss") obstPush(s, e, ENEMIES[e.kind].r);   // (0.6) 바이옴 장애물(보스·공중은 무시)
-    if (dist(e, p) > SPN.despawn) Object.assign(e, ringPos(s), { kb: null });   // 멀어진 적은 주변으로 재배치
+    if (dist(e, p) > SPN.despawn) { if (ENEMIES[e.kind].ai === "flee") { e.dead = true; s.ev.push({ type: "escape", name: ENEMIES[e.kind].name }); } else Object.assign(e, ringPos(s), { kb: null }); }   // 멀어진 적은 주변으로 재배치 · (1.13) 도망 상자는 순간이동 대신 도망 성공(튀어 돌아오던 버그)
   }
   if (miniDead) s.minis = s.minis.filter(m => !m.dead);              // 적마다 배열 새로 만들던 것 → 틱당 한 번
 
@@ -1901,12 +1921,13 @@ export function step(s, inp, dt) {
 
   // 웨이브 단계: dur가 지나면 보스 등장(일반 스폰은 줄어듦)
   if (s.mode !== "play") return;                                    // 클리어·사망 직후엔 다음 보스를 부르지 않음
-  s.stageT += dt;
+  const tutOn = !!(s.el && s.tut113 && s.tut113 !== "boss" && !s.boss);   // (1.13) 튜토리얼 중: 보스 시계 멈춤 · 전용 몬스터만
+  if (tutOn) tutStep113(s, dt); else s.stageT += dt;
   { const SE = STAGE_EVENTS[s.stage]; if (SE && (CFG.goldenSlime||SE.kind!=="gslime") && s.gm !== "rush" && !(s.evDone || (s.evDone = {}))[s.stage] && !s.boss && s.stageT >= stageDur(s) * SE.at) {   // (0.912) 1·2단계 작은 사건
     s.evDone[s.stage] = 1; const P = ringPos(s); spawnEnemy(s, SE.kind, s.p.x + (P.x - s.p.x) * 0.55, s.p.y + (P.y - s.p.y) * 0.55); s.ev.push({ type: "stageEvent", title: SE.msg[0], sub: SE.msg[1] }); } }
   if (!s.boss && s.stageT >= stageDur(s)) spawnBoss(s);
   // 스폰: 무리 구성 + 시간에 따라 빨라짐
-  if (!s.boss && (s.spawnT -= dt) <= 0) {                          // 보스전엔 일반 스폰 없음(보스가 부르는 정예만)
+  if (!tutOn && !s.boss && (s.spawnT -= dt) <= 0) {                          // 보스전엔 일반 스폰 없음(보스가 부르는 정예만)
     const STG = STAGES[s.stage];                                     // 단계별 스폰 배수(초반 단계는 느리고 적게)
     const tactical=!!(s.el&&CFG.tacticalWaves);
     s.spawnT = (tactical?TW.interval[s.stage]:Math.max(SPN.minEvery, SPN.every - s.t * SPN.ramp)) * DIFFS[s.diff].spawn * (s.boss ? SPN.bossSpawnMul : 1) * (STG.spawnMul || 1) / (1 + (s.curse ? s.curse.spawn : 0));   // 저주: 끝없는 무리
@@ -1923,7 +1944,7 @@ export function step(s, inp, dt) {
       }
     }
   }
-  if (!s.boss && (s.eliteT -= dt) <= 0 && (!s.el||!CFG.tacticalWaves||s.en.length<TW.cap[s.stage])) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnElite(s,c.x,c.y); s.ev.push({ type: "elite" }); }
+  if (!tutOn && !s.boss && (s.eliteT -= dt) <= 0 && (!s.el||!CFG.tacticalWaves||s.en.length<TW.cap[s.stage])) { s.eliteT = DIFFS[s.diff].elite; const c = ringPos(s); spawnElite(s,c.x,c.y); s.ev.push({ type: "elite" }); }
   if (s.booms.length) { const B = s.booms.splice(0, 8); for (const b of B) { aoe(s, b.x, b.y, b.r || 16, b.dmg || 6, 0, 0, b.src || "burnboom"); if (!b.src) s.ev.push({ type: "boom", x: b.x, y: b.y, fire: true }); } s.booms.length = 0; }
   if (s.later.length) laterStep(s);
   offer99(s);
