@@ -100,6 +100,7 @@ export function buildAtlas() {
     const indices=new Map();
     for(const [name,d] of Object.entries({...BOSS_ART,...((CFG.elements && CFG.elementMobs)?MOB_FRAMES:{}),...(CFG.eliteMobs?ELITE_FRAMES:{}),...(CFG.rebootUi?REBOOT_FRAMES:Object.fromEntries(Object.entries(REBOOT_FRAMES).filter(([name])=>/^(boss_|fx_(fire|water|grass)_|element_|affinity_|sanct_|ab_)/.test(name))))})) {
       const lut=[0,...d.pal.map(color=>{
+        if(/^bp_grass_|^fx_grass_|^atk_.*_grass/.test(name))color=({"#ffea36":"#c6f56b","#aff008":"#7fd847"})[color]||color;   // (1.13) 풀 원소 탄·효과의 노랑 → 초록
         if(!indices.has(color)) indices.set(color,PALETTE.length+EXT.push(color)-1);
         return indices.get(color);
       })];

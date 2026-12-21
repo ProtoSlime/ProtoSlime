@@ -5,7 +5,7 @@ import { STAMPS112, CLEAR_PRIZES, BOSS_DEFS, REACTION_LABELS, ELEMENTS, SKILL_DE
 import { stampKeys, prizeProgress, loadMeta, mods, settle, settlePart, buyPerk, nodeState, resetForks, curseFx, curseLv, cycleCurse, skillBoss, skillOpen, skinOpen, perkLv, perkCost, rewardText, hasHonor, skinPrice, buySkin, buyUnlock, shopToday, refreshShop, buyHat, dayKey, unlockAll } from "./meta.js";
 import { buildAtlas } from "./atlas.js";
 import { forageInit } from "./forage.js";
-import { manualElementUpgrade, elementUpgradeCost, recommendCard, restoreElements, createGame, step, equip, unequip, upgrade, upgradeCost, skillMax, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, gooAwake, lobbyRoom, forkChoose, forkBuy, forkCost, stageDur } from "./core.js";
+import { manualElementUpgrade, elementUpgradeCost, recommendCard, recommendCards, restoreElements, createGame, step, equip, unequip, upgrade, upgradeCost, skillMax, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, gooAwake, lobbyRoom, forkChoose, forkBuy, forkCost, stageDur } from "./core.js";
 import { createRenderer } from "./render.js";
 import { createInput, keyCode, editableKeyTarget } from "./input.js";
 import { installPixelUI, blobURL } from "./pixelui.js";
@@ -118,7 +118,7 @@ input.ui.onSkillKey = i => {
 const UI_ALIASES={heart:"heart_full",heartE:"heart_empty",heartT:"heart_temp",stone:"upgrade_stone",mana:"mana_stone",jelly:"jelly",uiGear:"settings",uiClose:"close",uiSound:"sound",uiMute:"mute",uiKey:"keyboard",uiPhone:"mobile",uiGlobe:"language",icoSpd:"speed",icoAtk:"atk",uiArrow:"target_arrow",slimeUp:"charge",uiPause:"pause",icoCd:"cooldown",forkShop:"shop",forkEvent:"luck",forkHunt:"atk"};
 function icon(id, k = 4) {
   if(CFG.rebootUi&&UI_ALIASES[id]&&atlas.rects["ab_ui_"+UI_ALIASES[id]])id="ab_ui_"+UI_ALIASES[id];                                           // (0.902) CFG.pngUi: PNG 아이콘(ui_*)이 있으면 그것을, 원래 크기와 같게 보이도록 배율 조정
-  const u = !CFG.rebootUi && CFG.pngUi && !id.startsWith("heart") && !["icoShot", "icoDevour", "icoAcid", "icoSlam"].includes(id) && atlas.rects["ui_" + id],   /* (0.904) 하트 · (0.911) 물방울탄·포식·산성·내려찍기 아이콘은 옛 도트 유지(돌진·분열·점액 폭탄만 새 그림) */ o = atlas.rects[id], r = u || o, c = document.createElement("canvas");
+  const u = !CFG.rebootUi && CFG.pngUi && !id.startsWith("heart") && !["icoShot", "icoDevour", "icoAcid", "icoSlam", "stone"].includes(id) && atlas.rects["ui_" + id],   /* (1.13) 강화석 = 바닥에 떨어지는 푸른 강화석 그림으로 통일 */   /* (0.904) 하트 · (0.911) 물방울탄·포식·산성·내려찍기 아이콘은 옛 도트 유지(돌진·분열·점액 폭탄만 새 그림) */ o = atlas.rects[id], r = u || o, c = document.createElement("canvas");
   if (u) k = o ? Math.max(1, Math.round(k * o.w / u.w)) : 2;
   if (!r) return ""; c.width = r.w * k; c.height = r.h * k;
   const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(atlas.canvas, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
@@ -271,9 +271,9 @@ let hat = null; try { hat = HATS[localStorage.getItem("goo10.hat")] ? localStora
 const hatOk = (k, sk) => !!HATS[k] && (!HATS[k].only || HATS[k].only.includes(sk));
 const hatOn = () => (hat && hatOk(hat, skin) ? hat : null);   // 스킨에 맞지 않는 모자는 안 씀
 // (1.13) 전투 원소 = 슬라임 외형(연못 스킨 무시) · 그 외형에 안 맞는 모자는 벗음
-const elementSkin = () => { if (!s || !s.el || !CFG.playerElements || !SKINS[s.el.id]) return; s.skin = s.el.id; if (s.hat && !hatOk(s.hat, s.skin)) s.hat = null; redraw = true; };
+const elementSkin = () => { if (!s || !s.el || !CFG.playerElements || !SKINS[s.el.id]) return; s.skin = s.el.id; redraw = true; };   // 치장은 연못 스킨 기준 그대로 유지
 const SCENE_BG = { title: "#3b2d4f", lobby: "#163d2c", game: "#5bbd3c" };   // 화면 밖(주소창·홈 바 아래 등)이 보여도 흰 면 대신 장면 색
-function setScene(n) { input.clear(); scene = n; fit(); document.body.classList.remove("tri","classic-element-picker"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
+function setScene(n) { input.clear(); scene = n; fit(); document.body.classList.remove("tri","classic-element-picker"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); if (n !== "game") delete document.body.dataset.el; { const bb = $("bossbar"); if (bb) { bb.hidden = true; bb._phase = undefined; } }   /* (1.13) 보스전 중 로비로 나가도 체력바가 남던 버그 */ document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
 function iris(mid) {                                                 // 원형 전환: 화면 도트 해상도 캔버스에 계단진 원을 그림(픽셀 원칙, 부드러운 마스크 대신)
   if (busy) return; busy = true; input.clear(); sfx.play("warp");
@@ -695,16 +695,57 @@ const GUIDE = [
 let guideDone = {}; try { guideDone = JSON.parse(localStorage.getItem("proto10.guide")) || {}; } catch {}
 let guideMsg = "", guideMove = 0;
 const GUIDE_EV = { kill: "kill", absorb: "absorb", manaPick: "mana", stageClear: "boss" };
+// ── (1.13) 첫 판 튜토리얼(원소 모드): 조작 가이드와 같은 키 그림 · PC는 키, 모바일은 실제 버튼을 깜빡여 가리킴 · 해내면 다음 단계
+// 처음 3판 동안(끝내면 끝) · 저장 proto10.tut · 설정 > 조작 가이드 > 튜토리얼 다시 하기
+const KC = (...k) => k.map(x => `<span class="kc">${x}</span>`).join("");
+const TUT = [
+  { k: "move", t: "슬라임을 움직여 보세요", pc: `<div class="kb"><span>W</span><span>A</span><span>S</span><span>D</span></div>`, mo: KC("드래그") + "<span>화면 왼쪽 아무 곳이나 끌기</span>" },
+  { k: "kill", t: "원소탄으로 적을 처치해요 · 가까운 적을 자동으로 노려요", pc: KC("E", "엔터", "좌클릭"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => SKB[1] },
+  { k: "dash", t: "대시로 순식간에 피해요 · 대시하는 순간 적 탄에 닿으면 흡수해 반격", pc: KC("Space"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => SKB[0] },
+  { k: "absorb", t: "적이 남긴 웅덩이를 밟아 원소폭발 게이지를 채워요", pc: "", mo: "", hl: () => SKB[2] },
+  { k: "card", t: "강화석이 모이면 카드가 떠요 · 한 장 골라요", pc: KC("1", "2", "3") + "<span>또는 클릭</span>", mo: "<span>카드를 눌러 골라요</span>" },
+  { k: "up", t: "강화 창에서 강화석으로 기술을 직접 키워요", pc: KC("R"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => $("slimeBtn") },
+  { k: "ult", t: "게이지가 차면 원소폭발! 강력한 2연타", pc: KC("Shift"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => SKB[2] },
+  { k: "boss", t: "보스 공격 직전 흰 화살표가 뜨면 그 순간 대시로 카운터", pc: KC("Space"), mo: "<span>빛나는 버튼을 눌러요</span>", hl: () => SKB[0] },
+];
+const TUT_EV = { kill: "kill", dash: "dash", absorb: "absorb", ultimate: "ult", stageClear: "boss" };
+let tutDone = {}, tutForce = false; try { tutDone = JSON.parse(localStorage.getItem("proto10.tut")) || {}; tutForce = localStorage.getItem("proto10.tutForce") === "1"; } catch {}
+let tutKey = "", tutHl = null;
+const tutSave = () => { try { localStorage.setItem("proto10.tut", JSON.stringify(tutDone)); tutForce ? localStorage.setItem("proto10.tutForce", "1") : localStorage.removeItem("proto10.tutForce"); } catch {} };
+function tutMark(k) {
+  if (tutDone[k] || !TUT.some(q => q.k === k)) return;
+  const cur = TUT.find(q => !tutDone[q.k]); tutDone[k] = 1;
+  if (TUT.every(q => tutDone[q.k])) { tutForce = false; tutSave(); toast("튜토리얼 완료! 즐거운 모험 되세요"); sfx.play("upgrade"); }
+  else { tutSave(); if (cur && cur.k === k) sfx.play("comboMark"); }
+  tutShow();
+}
+function tutShow() {
+  const el = $("tut");
+  const on = scene === "game" && s && s.el && !s.el.pending && s.mode === "play" && (tutForce || meta.total.runs < 3);
+  const q = on ? TUT.find(q => !tutDone[q.k]) : null;
+  const hl = q && coarse && q.hl ? q.hl() : null;
+  if (hl !== tutHl) { tutHl?.classList.remove("tut-hl"); tutHl = hl; hl?.classList.add("tut-hl"); }
+  const key = q ? q.k + (coarse ? "m" : "p") : "";
+  if (key === tutKey) return; tutKey = key;
+  if (!q) { el.hidden = true; return; }
+  const keys = coarse ? q.mo : q.pc;
+  el.innerHTML = `<div class="th"><i>${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${q.t}</b><button class="jelly px pink" id="tutSkip">건너뛰기</button></div>${keys ? `<div class="tk">${keys}</div>` : ""}`;
+  el.hidden = false; el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
+  jelly($("tutSkip"), () => { for (const q of TUT) tutDone[q.k] = 1; tutForce = false; tutSave(); tutShow(); }, "click");
+}
+for (const b of $$(".tutAgain")) jelly(b, () => { tutDone = {}; tutForce = true; tutSave(); tutKey = ""; toast(scene === "game" ? "튜토리얼을 다시 시작해요" : "다음 판에서 튜토리얼을 다시 시작해요"); closeDim(); }, "click");
 function guideMark(k) { if (guideDone[k]) return; guideDone[k] = 1; try { localStorage.setItem("proto10.guide", JSON.stringify(guideDone)); } catch {} guideShow(); }
 function guideShow() {
-  const g = scene === "game" && s && s.mode === "play" && meta.total.runs < 1 ? GUIDE.find(q => !guideDone[q.k]) : null;
-  const gt=s?.el && ({kill:"원소탄 E · 좌클릭 또는 왼쪽 기술 버튼",absorb:"웅덩이를 밟아 원소폭발을 충전하세요",boss:"보스를 처치하면 다음 원소 필드로 이동해요"})[g?.k];
-  const m = g ? `<i class="gd">${GUIDE.indexOf(g) + 1}/${GUIDE.length}</i> ${gt||g.t}` : "";
+  const G = GUIDE;
+  const g = scene === "game" && s && !s.el && s.mode === "play" && meta.total.runs < 1 ? G.find(q => !guideDone[q.k]) : null;   // 원소 모드는 튜토리얼(tut)이 대신
+  const m = g ? `<i class="gd">${G.indexOf(g) + 1}/${G.length}</i> ${g.t}` : "";
   if (m === guideMsg) return; guideMsg = m; const t = $("tip");
   if (t._tip) return;                                                 // 다른 안내가 떠 있으면 끝난 뒤 표시
   if (m) { t.innerHTML = m; t.hidden = false; try { placeTip(); } catch {} t.style.animation = "none"; void t.offsetWidth; t.style.animation = ""; } else t.hidden = true;
 }
 function guideTick(dt) {
+  tutShow();
+  if (scene === "game" && s?.el && !tutDone.move && s.mode === "play" && Math.hypot(s.p.vx, s.p.vy) > 20 && (guideMove += dt) > 0.6) tutMark("move");
   if (scene !== "game" || !s) { if (guideMsg) guideShow(); return; }
   if (!guideDone.move && s.mode === "play" && Math.hypot(s.p.vx, s.p.vy) > 20 && (guideMove += dt) > 0.8) guideMark("move");
   guideShow();
@@ -728,7 +769,7 @@ const OPEN = $("openBtn");
 jelly(OPEN, () => { input.ui.eTap = true; }, null);   // 한 번 누르면 개봉 시작(꾹 눌러도 됨)
 OPEN.addEventListener("pointerdown", () => { input.ui.holdBtn = true; });
 for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) OPEN.addEventListener(ev, () => { input.ui.holdBtn = false; });
-const BOON_TX = { atk: "근력", spd: "미끄럼", haste: "번쩍" };
+const BOON_TX = { atk: "공격력", spd: "이동 속도", haste: "쿨타임" };
 let boonKey = "";
 function boonHud() {                                                 // 파밍 버프·유물 표시(바뀔 때만 다시 그림)
   const F = s.forage; if (!F) return;
@@ -779,7 +820,7 @@ if(CFG.elements) {
 function elementHud(force) {
   const a=s.el,m=$("elMeter"),f=El.field(s),r=El.reaction(s),key=s.skin+"/"+a.id+"/"+a.field;
   if(force||m._element!==key) {
-    m._element=key; m.style.setProperty("--elColor",PAL[CFG.playerElements&&a.id?ELEMENTS[a.id].pal[2]:SKINS[s.skin].idx[1]]);
+    m._element=key; if (a.id) document.body.dataset.el = a.id; else delete document.body.dataset.el; m.style.setProperty("--elColor",PAL[CFG.playerElements&&a.id?ELEMENTS[a.id].pal[2]:SKINS[s.skin].idx[1]]);
     $("fieldLine").innerHTML=`<span>${f?.name||STAGES[0].name}</span> · <span>${CFG.playerElements&&a.id?ELEMENTS[a.id].name+(r.name?" · "+r.name:""):SKINS[s.skin].name}</span>`;
     for(const b of $("elements").children) b.setAttribute("aria-pressed",String(b.dataset.element===a.id));
   }
@@ -806,8 +847,8 @@ function hud(force) {
   stageHud(force);
   const st = stoneTxt(); if (force || STONES._v !== st) { STONES._v = st; STONES.textContent = st; }
   const cp=$("cardProgress"),sep=!!(s.el&&CFG.manualUpgrades);
-  cp.hidden=!sep;
-  if(sep){const v=`${tr("다음 카드")} ${Math.min(s.cardProgress??s.stones,cardCost(s))}/${cardCost(s)}`;if(cp._v!==v){cp._v=v;cp.textContent=v;}}
+  cp.hidden=true;   // (1.13) 다음 카드까지 남은 강화석 표시 제거
+  if(false){const v=`${tr("다음 카드")} ${Math.min(s.cardProgress??s.stones,cardCost(s))}/${cardCost(s)}`;if(cp._v!==v){cp._v=v;cp.textContent=v;}}
   if(s.el) elementHud(force);
   const need = gooNeed(s); if (force || GOOB._need !== need) { GOOB._need = need; $("goo").style.setProperty("--need", need / GOO.max * 100 + "%"); }   // 흰 눈금 = 발동 기준(카드로 낮아짐)
   const aw = gooAwake(s);                                             // (0.5) 각성 색: 게이지에 ★ · 바뀌면 설명 말풍선
@@ -870,7 +911,7 @@ function openDim(id) {
     n.textContent=(scene==="game"?s.el:triMode)?n.dataset.tri:n._old;
   }
   el.hidden = false; input.pause(true); input.clear(); document.activeElement?.blur?.(); sfx.play("open");
-  if (id === "slimeDim") drawPicker(true);
+  if (id === "slimeDim") { drawPicker(true); tutMark("up"); }
   if (id === "setDim") { drawSettings(); $("setTitle").textContent = scene === "game" ? "일시정지" : "설정"; if (scene === "game") saveRun(); }
   if (id === "guideDim") selectTab(coarse ? "mo" : "pc", true);
   if (id === "hatchDim") drawHatch();
@@ -959,19 +1000,19 @@ function drawCards() {
     $("cards").innerHTML=s.offer.map((c,i)=>slotHtml(`<button class="jelly px ${c.fr} card" data-card="${i}"><span class="ci round ${c.fr}"><img src="${ICO["element_"+c.element]}" alt=""></span><b>${c.name}</b><small>${c.desc}</small><kbd>${i+1}</kbd></button>`)).join("");
     wireSlots($("cards"),i=>choose(i));return;
   }
-  const rec = recommend(s.offer);
+  const rec = recommendCards(s, s.offer);
   $("cardTitle").textContent = s.offer.boss ? "보스 보상! 전설 카드" : "강화 카드!";
   $("cardDim").querySelector(".sub").textContent = s.offer.boss ? "전설 1장 확정 · 한 장을 골라요" : (s.el&&CFG.manualUpgrades?"한 장을 골라요 · 강화석을 얻으면 카드 진행도 증가":"한 장을 골라요 · 강화석이 모일 때마다 나와요");
   $("cards").innerHTML = s.offer.map((c, i) => {
     const R = CARDS.rarity[c.rarity] || CARDS.rarity.common, tag = c.kind==="build"?tr("공격 전환"):c.kind === "skill" ? "기술" : c.kind === "goo" ? "웅덩이" : c.syn ? "시너지" : "패시브";
-    return slotHtml(`<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${AB[c.rarity]?`<img class="rarity-art" src="${AB[c.rarity]}" alt="">`:""}${R.name} · ${tag}</span><span class="ci round mint"><img src="${s.el?ICO["element_"+s.el.id]:(CFG.rebootUi&&AB[(({magnet:"magnet",gulp:"charge",deepGulp:"charge",gooShield:"defense",tough:"defense",golden:"recovery",undying:"recovery"})[c.id])])||ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${CFG.live97.evolution&&s.bossKills>0&&c.kind==="build"?"★ ":""}${tr(c.name)}</b><small>${tr(c.desc)}${c.kind==="build"&&c.syn?" · "+tr(c.combo)+(c.bonus96?" + "+tr(c.bonus96):""):""}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}${i === rec ? `<span class="rec">추천</span>` : ""}<kbd>${i + 1}</kbd></button>`);
+    return slotHtml(`<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${AB[c.rarity]?`<img class="rarity-art" src="${AB[c.rarity]}" alt="">`:""}${R.name} · ${tag}</span><span class="ci round mint"><img src="${s.el?ICO["element_"+s.el.id]:(CFG.rebootUi&&AB[(({magnet:"magnet",gulp:"charge",deepGulp:"charge",gooShield:"defense",tough:"defense",golden:"recovery",undying:"recovery"})[c.id])])||ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${CFG.live97.evolution&&s.bossKills>0&&c.kind==="build"?"★ ":""}${tr(c.name)}</b><small>${tr(c.desc)}${c.kind==="build"&&c.syn?" · "+tr(c.combo)+(c.bonus96?" + "+tr(c.bonus96):""):""}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}${rec.includes(i) ? `<span class="rec">추천</span>` : ""}<kbd>${i + 1}</kbd></button>`);
   }).join("");
   wireSlots($("cards"), i => choose(i));                             // (0.8) 카드 누름 = 고르기만 · 아래 '선택' 버튼 = 확정
   $$("[data-card]").forEach((b, i) => { b.style.animationDelay = i * 0.06 + "s"; });   // 등장은 CSS 애니메이션만(카드 3장 JS 스프링 동시 구동 = 모바일 끊김 원인)
 }
 function choose(i) {
   if (!s || !s.offer || !open.includes("cardDim")) return;
-  const c = s.offer[i]; if (!c) return; guideMark("card");                              // (수정) 카드가 2장 이하일 때 3번 키 → TypeError
+  const c = s.offer[i]; if (!c) return; guideMark("card"); if (c.kind !== "element") tutMark("card");                              // (수정) 카드가 2장 이하일 때 3번 키 → TypeError
   if(!pickCard(s,i)){const boss=!!s.offer.boss;s.offer=s.offer.filter(c=>c.kind!=="skill"||!s.el||El.cards(s).some(k=>k.skill===c.skill&&k.branch===c.branch));if(!s.offer.length){s.offer=null;closeDim(true);}else{s.offer.boss=boss;drawCards();}return;} sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
   if(s.offer?.[0]?.kind==="evolve"){flush();saveRun();drawCards();return;}
   closeDim(true); flush(); hud(true); if(c.kind==="element"){elementSkin();drawPicker(true);} saveRun();
@@ -1348,9 +1389,9 @@ function drawFork(view, res) {
       else drawFork(r.kind, r); });
     jelly($("forkSkip"), () => closeDim(), "click");
   } else if (view === "shop") {
-    $("forkTitle").textContent = FORK.shop.name; $("forkSub").textContent = `강화석 ${s.stones}개` + bonus;
+    $("forkTitle").textContent = FORK.shop.name; $("forkSub").textContent = `보유 강화석 ${s.stones}개 · 품목마다 한 번` + bonus;
     const items = FORK.shop.items, keep = C._sel;
-    C.innerHTML = items.map(it => { const c = forkCost(s, it), ok = s.stones >= c; return slotHtml(forkCard(ok ? "butter" : "dim", `강화석 ${c}개`, BUY_ICO[it.id], s.el&&it.id==="goo"?"원소폭발 충전":it.name, ok ? "고른 뒤 선택을 누르면 사요" : "강화석이 모자라요")); }).join("");
+    C.innerHTML = items.map(it => { const c = forkCost(s, it), got = !!s.forkBought?.[it.id], ok = !got && s.stones >= c; return slotHtml(forkCard(ok ? "butter" : "dim", got ? "구매 완료" : `강화석 ${c}개`, BUY_ICO[it.id], s.el&&it.id==="goo"?"원소폭발 충전":it.name, got ? "이번 방문에서 이미 샀어요" : ok ? "고른 뒤 선택을 누르면 사요" : "강화석이 모자라요")); }).join("");
     F.innerHTML = `<button class="jelly px mint" id="forkDone">떠나기</button>`;
     wireSlots(C, i => { if (forkBuy(s, items[i].id)) { sfx.play("stone"); hud(true); buildHearts(); drawFork("shop"); } else { sfx.play("locked"); kick(C.querySelectorAll(".card")[i], 0.35); } });
     if (keep >= 0) selectSlot(C, keep);
@@ -1437,7 +1478,7 @@ function flush() {                                                   // 이벤�
   if (!s || !s.ev.length) return;
   const ev = s.ev.slice(); s.ev.length = 0;
   if (scene === "game") { try { juice.handle(ev, s); } catch (err) { (window.__logErr || (() => {}))("연출: " + (err && err.stack || err)); } }
-  for (const e of ev) { if (GUIDE_EV[e.type]) guideMark(GUIDE_EV[e.type]); try { handle(e); } catch (err) { (window.__logErr || (() => {}))(`이벤트 ${e.type}: ` + String(err && err.stack || err).split("\n").slice(0, 3).join("\n")); } }
+  for (const e of ev) { if (GUIDE_EV[e.type]) guideMark(GUIDE_EV[e.type]); if (TUT_EV[e.type]) tutMark(TUT_EV[e.type]); try { handle(e); } catch (err) { (window.__logErr || (() => {}))(`이벤트 ${e.type}: ` + String(err && err.stack || err).split("\n").slice(0, 3).join("\n")); } }
 }
 function handle(e) {
   render.onEvent(e, s);

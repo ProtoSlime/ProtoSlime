@@ -92,7 +92,7 @@ export function cooldown(s,id) {
 export function cast(s,id) {
   const element=s.el.id, K=SKILL_DEFS[id], B=SKILL_BRANCHES[id], branch=s.branch[id],b=B[branch]||{}, R=reaction(s);
   const level=Math.max(0,s.lv[id]-1);
-  return {id,element,branch,field:s.el.field,damage:K.dmg*(CFG.elementTuning.stagePower[s.stage]||1)*(b.power||1)*(1+level*B.per)*(R.power||1),
+  return {id,element,branch,field:s.el.field,damage:K.dmg*(CFG.elementTuning.stagePower[s.stage]||1)*(b.power||1)*(1+level*B.per+(s.pow113?.[id]||0))*(R.power||1),
     radius:(b.radius??K.radius??0)*(R.area||1),turn:(CFG.playerElements?K[element].turn||0:0)+(R.turn||0)};
 }
 export function elementalDamage(s,c,e,n,damage,kx=0,ky=0,src="reaction",mark=false){

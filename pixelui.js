@@ -1,6 +1,6 @@
 // UI 픽셀 아트 생성기: 팔레트 16색만으로 9-슬라이스 테두리·원형 버튼 이미지를 만들어 CSS 변수로 등록.
 // 나중에 실제 UI 이미지가 오면 같은 CSS 변수 이름으로 교체. Unity: 9-slice Sprite (Border) / UI Image
-import { PALETTE } from "./data.js";
+import { PALETTE, ELEMENTS } from "./data.js";
 
 const K = 3;   // UI 픽셀 배율(고정: 화면 해상도와 무관)
 function toURL(w, h, fn) {
@@ -67,6 +67,7 @@ export function installPixelUI() {
     root.setProperty(`--frp-${k}`, frame(f, l, s, true));
     root.setProperty(`--ci-${k}`, circle(28, f, l, s));
   }
+  for (const [id, E] of Object.entries(ELEMENTS)) root.setProperty(`--ci-el-${id}`, circle(28, E.pal[2], E.pal[1], E.pal[3]));   // (1.13) 원소색 기술 버튼
   root.setProperty("--px-empty", emptySlot());
   root.setProperty("--px-lock", lockIcon());
   root.setProperty("--ci-joy", circle(32, 13, 12, 14));

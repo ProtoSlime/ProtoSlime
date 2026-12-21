@@ -1,5 +1,5 @@
 import {exploreStep,bountyKill,clearSites,siteHit} from "./explore.js";
-import {COMBAT_FEEL as FEEL,ELEMENTS as CAP_ELEMENTS,SKINS as SKIN_DEFS} from "./data.js";
+import {COMBAT_FEEL as FEEL,ELEMENTS as CAP_ELEMENTS,SKINS as SKIN_DEFS,TIER113,SCALE113} from "./data.js";
 import {bossStep,bossChoice} from "./bosses.js";
 import {grantStones,pullPickup,oreOverlap,separatePlant} from "./resources.js";
 import {EVOLUTION99 as E99,STYLE96,PAIRS96,BUILD_CARDS,BUILD_RULES as BR,BOSS_COMBAT as BC,SIGNATURES,EXTRA_ATTACKS,CREATURE_MOVES as MOVES,REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES as TW,PICKUP_TUNING as PICK} from "./data.js";
@@ -498,7 +498,7 @@ function killMini(s, m) {                                            // 분열�
 
 // 동시 공격 제한: 예고·돌진 중인 일반 적이 maxAtk 이상이면 다음 공격을 잠깐 미룸(여러 마리가 한꺼번에 덮쳐 어지럽던 문제)
 function atkFree(s, e) {
-  if (ENEMIES[e.kind].tier === "boss" || s.atkN < (s.el&&CFG.tacticalWaves?TW.maxAttack[s.stage]:(STAGES[s.stage].maxAtk ?? SPN.maxAtk))) { s.atkN++; return true; }
+  if (ENEMIES[e.kind].tier === "boss" || s.atkN < (s.el&&CFG.tacticalWaves?TW.maxAttack[s.stage]+(DIFFS[s.diff].attack||0):(STAGES[s.stage].maxAtk ?? SPN.maxAtk))) { s.atkN++; return true; }
   e.cd = 0.25 + rand(s) * 0.35; return false;
 }
 // ---------- 점액 나무 끝 노드: 점액 발자국(돌진한 자리에 장판) ----------
@@ -549,7 +549,7 @@ function variantStep(s,e,t,d,elite,dt){
       }
     }
     if(a.speed)s.ev.push({type:"eshoot",x:e.x,y:e.y});
-    delete e.alt;
+    const done=e.alt.mode;delete e.alt;
     e.st=boss?"rest":"walk";
     e.tm=boss?(tuned(s)?FEEL.bossRecovery:.55):0;
     e.cd=a.cd||0;
@@ -557,7 +557,13 @@ function variantStep(s,e,t,d,elite,dt){
       e.restStart=e.tm;
       s.ev.push({type:"bossLand",affinity,x:e.x,y:e.y,name:boss.name,cast:true});
     }
-    if(boss&&tuned(s))s.ev.push({type:"opening",x:e.x,y:e.y});
+    if(boss&&tuned(s)&&!(CFG.chain113&&!e.chained113&&(done==="ring"||done==="slam")))s.ev.push({type:"opening",x:e.x,y:e.y});
+    // (1.13) 연계: 보스 장판 두 개(바깥 고리 ↔ 몸 주변 내려찍기)는 끝나자마자 반대쪽이 바로 이어짐 · 정예는 절반 확률로 곧장 한 번 더
+    if(CFG.chain113&&s.gm==="normal"&&!e.chained113){
+      if(boss&&(done==="ring"||done==="slam")){e.chain113=done==="ring"?"slam":"ring";e.st="walk";e.tm=0;e.cd=0;e.slamReady=0;e.chained113=true;return true;}
+      if(elite&&DIFFS[s.diff].grow&&rand(s)<SCALE113.eliteChain){e.cd=.12;e.specialNext=true;e.chained113=true;return true;}
+    }
+    e.chained113=false;
     return true;
   }
   if(e.st!=="walk"||e.cd>0||d>(boss?131:a.range)||!inView(s,e))return false;
@@ -575,7 +581,7 @@ function variantStep(s,e,t,d,elite,dt){
   if(boss){
     delete e.volley;
     e.castMotion=choice==="slam"?0:1;
-    e.lastCast=choice;
+    e.lastCast=choice;delete e.chain113;
     if(choice==="slam")e.slamReady=s.t+BC.slam.cd;
     else if(choice)e.turn=(e.turn||0)+1;
   }
@@ -657,7 +663,7 @@ function variantStep(s,e,t,d,elite,dt){
   e.sequence=(e.sequence||0)+1;
   e.specialNext=false;
   if(elite)e.eliteActive=true;
-  Object.assign(e,{st:"tele",tm:a.tele,dx,dy,tx:t.x,ty:t.y,dodged:false});
+  Object.assign(e,{st:"tele",tm:a.tele*(e.chained113?(DIFFS[s.diff].chain||.6):1),dx,dy,tx:t.x,ty:t.y,dodged:false});
   return true;
 }
 const AI = {
@@ -843,7 +849,7 @@ function bossDown(s, e) {
 const forkMul = s => 1 + (s.cursePt || 0) * FORK.curseStep;
 export const forkCost = (s, it) => Math.max(1, Math.round(it.cost / forkMul(s)));
 export function forkChoose(s, kind) {
-  if (!s.fork) return null; s.fork = false;
+  if (!s.fork) return null; s.fork = false; s.forkBought = {};   // (1.13) 상인: 방문마다 품목당 1회
   if (kind === "elite") {
     const E = FORK.elite; s.hunt = { left: E.n, jelly: Math.round(E.jelly * forkMul(s)) };
     for (let i = 0; i < E.n; i++) { const c = ringPos(s); spawnElite(s,c.x,c.y); s.en[s.en.length - 1].hunt = true; }
@@ -864,9 +870,9 @@ export function forkChoose(s, kind) {
 }
 export function forkBuy(s, id) {
   const it = FORK.shop.items.find(q => q.id === id); if (!it) return false;
-  const c = forkCost(s, it), p = s.p; if (s.stones < c) return false;
+  const c = forkCost(s, it), p = s.p; if (s.stones < c || s.forkBought?.[id]) return false;
   if (id === "heal" && p.hp >= p.max) return false;
-  s.stones -= c;
+  s.stones -= c; (s.forkBought ??= {})[id] = true;
   if (id === "heal") { p.hp = Math.min(p.max, p.hp + 2); s.ev.push({ type: "heal", hp: p.hp }); }
   else if (id === "legend") s.bossOffer = true;
   else if(s.el && id==="goo") El.charge(s,UC.shop);
@@ -933,10 +939,13 @@ function pickSpawn(s) {                                             // 현재 �
   return L[0];
 }
 
+// (1.13) 플레이어가 쌓은 강화 수: 기술 레벨 합 + 기술 외 카드 수
+const growth113 = s => Object.values(s.lv || {}).reduce((a, v) => a + (v || 0), 0) + Object.entries(s.cards || {}).reduce((a, [k, v]) => a + (k.startsWith("el:") ? 0 : v || 0), 0);
 function spawnEnemy(s, kind, x, y, eliteSpawn=false) {
   const K = ENEMIES[kind];
+  const grow = CFG.scale113 && s.el && DIFFS[s.diff].grow && kind !== "chest" ? 1 + growth113(s) * (K.tier === "boss" ? SCALE113.boss : SCALE113.per) : 1;
   const base = eliteSpawn ? ENEMIES.beetle : K;
-  const cu = s.curse || CURSE0, hp = Math.round((s.el && K.tier==="boss" ? (tuned(s)?FEEL.bossHealth[s.stage]:REBOOT.bossHp[s.stage]) : base.hp*(s.el&&K.tier==="normal"&&!eliteSpawn&&kind!=="chest"?(CFG.tacticalWaves?TW.normalHp:REBOOT.normalHp):s.el&&CFG.tacticalWaves&&eliteSpawn?TW.eliteHp:1)) * DIFFS[s.diff].hp * (K.tier === "boss" ? 1 + cu.bossHp : (1 + (s.t / SPN.hpRamp) ** 2) * (1 + cu.enHp)) * loopMul(s, K.tier === "boss"));   // 저주: 적·보스 체력   // 시간이 갈수록 단단해짐(초반은 완만) · 보스는 고정
+  const cu = s.curse || CURSE0, hp = Math.round((s.el && K.tier==="boss" ? (tuned(s)?FEEL.bossHealth[s.stage]:REBOOT.bossHp[s.stage]) : base.hp*(s.el&&K.tier==="normal"&&!eliteSpawn&&kind!=="chest"?(CFG.tacticalWaves?TW.normalHp:REBOOT.normalHp):s.el&&CFG.tacticalWaves&&eliteSpawn?TW.eliteHp:1)) * DIFFS[s.diff].hp * (K.tier === "boss" ? 1 + cu.bossHp : (1 + (s.t / SPN.hpRamp) ** 2) * (1 + cu.enHp)) * loopMul(s, K.tier === "boss") * grow);   // 저주: 적·보스 체력   // 시간이 갈수록 단단해짐(초반은 완만) · 보스는 고정
   s.en.push({ id: s.nid++, kind, x, y, hp, max: hp, st: "walk", tm: 0, cd: rand(s), dx: 0, dy: 0, kb: null, burnT: 0, burnAcc: 0,
               eliteSpawn, col: eliteSpawn || K.tier === "elite" || (K.tier === "boss" && !K.colored) ? "wild" : pickColor(s, x, y), slowT: 0, slowK: 1, acidT: 0, atkCd: 0, tcd: 0, chain: 0, hurtT: 0, anim: rand(s) * 10,
               lunge: s.t > SPN.lungeAfter || kind !== "bug", size: 1, dead: false });
@@ -1956,7 +1965,51 @@ export function cardList(s) {                                        // 지금 �
 }
 // 카드 3장: 등급을 먼저 뽑고(CARDS.tier) 그 등급 카드 중 가중치로 고름. 그 등급이 비면 남은 등급끼리 다시 비율 맞춤.
 // boss = 보스 처치 보상: 전설 1장 확정 + 나머지는 CARDS.tierBoss(전설 포함)
+// (1.13) 등급 공유 풀: 슬롯마다 등급을 먼저 굴리고, 그 등급으로 나올 수 있는 모든 카드 중 하나를 그 등급 수치로 제시
+const T113_SCALE = ["atk", "rate", "spd", "magnet", "goo", "decay", "maxHp", "heal"], T113_INT = ["maxHp", "heal"];
+const t113Fixed = c => c.kind !== "skill" && (TIER113.fixed.includes(c.id) || !Object.keys(c.fx || {}).some(k => T113_SCALE.includes(k)));
+const t113Ok = (c, t) => !t113Fixed(c) || TIER113.order.indexOf(t) >= TIER113.order.indexOf(c.rarity);
+const pct = v => Math.round(v * 100);
+function t113Desc(fx) {
+  const L = { atk: v => `모든 피해 +${pct(v)}%`, rate: v => `모든 쿨타임 ${pct(v)}% 빨리 참`, spd: v => `이동 속도 +${pct(v)}%`, magnet: v => `강화석·웅덩이 흡수 범위 +${pct(v)}%`,
+    goo: v => `웅덩이 충전 +${pct(v)}%`, decay: v => `게이지 ${pct(v)}% 천천히 줄어듦`, maxHp: v => `최대 하트 +${v}`, heal: v => v >= 99 ? "하트 모두 회복" : `하트 ${v} 회복` };
+  return Object.entries(fx).filter(([k]) => L[k]).map(([k, v]) => L[k](v)).join(" · ");
+}
+export function tierCard(s, c, t) {
+  const m = TIER113.mul;
+  if (c.kind === "skill") {
+    const bonus = (m[t] - 1) * SKILL_BRANCHES[c.skill].per;
+    return { ...c, rarity: t, pow113: bonus, desc: c.desc + (bonus > 0 ? ` · 추가 위력 +${pct(bonus)}%` : "") };
+  }
+  if (t113Fixed(c)) return { ...c, rarity: t };
+  const k = m[t] / (m[c.rarity] || 1), fx = {};
+  for (const [key, v] of Object.entries(c.fx)) fx[key] = !T113_SCALE.includes(key) || (key === "heal" && v >= 99) ? v : T113_INT.includes(key) ? Math.max(1, Math.round(v * k)) : Math.round(v * k * 100) / 100;
+  return { ...c, rarity: t, fx, desc: t113Desc(fx) };
+}
+function rollOffer113(s, boss) {
+  const L = cardList(s).filter(c => c.kind !== "build"), pick = [], T = boss ? CARDS.tierBoss : CARDS.tier;
+  const tiers = Object.keys(T);
+  const roll = () => { let r = rand(s) * tiers.reduce((a, t) => a + T[t], 0); for (const t of tiers) if ((r -= T[t]) < 0) return t; return tiers[tiers.length - 1]; };
+  const take = (c, t) => { L.splice(L.indexOf(c), 1); pick.push(tierCard(s, c, t)); if (c.branch) for (let k = L.length - 1; k >= 0; k--) if (L[k].skill === c.skill && L[k].branch) L.splice(k, 1); };
+  const branches = L.filter(c => c.branch);
+  if (!boss && branches.length) {                                     // 분기 선택은 두 장 같은 등급으로(고르는 건 방향만)
+    const first = branches[Math.floor(rand(s) * branches.length)], t = roll();
+    for (const c of branches.filter(c => c.skill === first.skill)) { L.splice(L.indexOf(c), 1); pick.push(tierCard(s, c, t)); }
+    for (let k = L.length - 1; k >= 0; k--) if (L[k].branch) L.splice(k, 1);
+  }
+  for (let guard = 0; pick.length < 3 && L.length && guard < 30; guard++) {
+    const t = boss && !pick.some(c => c.rarity === "legend") ? "legend" : roll();
+    const C = L.filter(c => t113Ok(c, t) && !(c.branch && pick.some(p => p.skill === c.skill)));
+    if (!C.length) continue;
+    const w = c => c.kind === "skill" ? 1.4 : 1;
+    let r = rand(s) * C.reduce((a, c) => a + w(c), 0), c = C[C.length - 1];
+    for (const q of C) if ((r -= w(q)) < 0) { c = q; break; }
+    take(c, t);
+  }
+  return pick;
+}
 function rollOffer(s, boss = false) {
+  if (CFG.tierPool113 && s.el) return withBuild(s, boss, rollOffer113(s, boss));
   const L = cardList(s).filter(c => boss || c.rarity !== "legend"), pick = [], T = boss ? CARDS.tierBoss : CARDS.tier;
   const take = c => { L.splice(L.indexOf(c), 1); pick.push(c); if (c.branch) for (let k = L.length - 1; k >= 0; k--) if (L[k].skill === c.skill && L[k].branch) L.splice(k, 1); };   // 분기 카드는 한 장만
   const fromTier = t => { const C = L.filter(c => c.rarity === t); let r = rand(s) * C.reduce((a, c) => a + c.w, 0); for (const c of C) if ((r -= c.w) < 0) return c; return C[C.length - 1]; };
@@ -1977,6 +2030,9 @@ function rollOffer(s, boss = false) {
     for (const k of tiers) if ((r -= T[k]) < 0) { t = k; break; }
     take(fromTier(t));
   }
+  return withBuild(s, boss, pick);
+}
+function withBuild(s, boss, pick) {
   if(CFG.buildCards&&s.el&&!boss&&s.picks%2===1){
     let index=s.picks===1?pick.length-1:-1;
     for(let j=pick.length-1;index<0&&j>=0;j--)if(pick[j].kind!=="skill"&&!pick[j].fx?.heal)index=j;
@@ -2024,7 +2080,7 @@ export function pickCard(s, i) {
   if(s.el && c.kind==="skill" && (s.lv[c.skill]>=SKILL_BRANCHES[c.skill].max || (c.branch && s.branch[c.skill]) || (!c.branch && !s.branch[c.skill]))) return false;
   if(c.kind==="build"&&(!s.el||s.cards[c.id]||BUILD_CARDS.filter(q=>s.cards[q.id]).length>=BR.cap))return false;
   s.offer = null; s.cards[c.id] = cardN(s, c.id) + 1;
-  if (c.kind === "skill") { if (c.branch) s.branch[c.skill] = c.branch; s.lv[c.skill]++; s.ev.push({ type: "upgrade", id: c.skill, lv: s.lv[c.skill] }); }
+  if (c.kind === "skill") { if (c.branch) s.branch[c.skill] = c.branch; s.lv[c.skill]++; if (c.pow113) (s.pow113 ??= {})[c.skill] = (s.pow113[c.skill] || 0) + c.pow113; s.ev.push({ type: "upgrade", id: c.skill, lv: s.lv[c.skill] }); }
   else for (const k in c.fx) {
     const v = c.fx[k], p = s.p;
     if (k === "maxHp") { p.max = Math.min(CFG.items.maxHearts, p.max + v); p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "maxHp" }); }
@@ -2081,7 +2137,34 @@ export function stepLobby(s, inp, dt) {
   if ((n && n.id) !== s.near) { s.near = n ? n.id : null; s.ev.push({ type: "near", id: s.near }); }
 }
 
+// (1.13) 추천: 실제 수치 기준 점수 · 최고점과 TIER113.near 안이면 함께 추천(최대 2장)
+function score113(s,c) {
+  const R=TIER113.rec,m=TIER113.mul[c.rarity]||1,p=s.p;
+  if(c.kind==="element")return 0;
+  if(c.kind==="skill")return (c.branch?R.branch:R.skill)*.33*m;
+  if(c.kind==="build")return R.build*(c.syn?1.35:1);
+  let v=0;
+  for(const [k,x] of Object.entries(c.fx||{})){
+    if(k==="heal"){const miss=p.max-p.hp;v+=R.heal*Math.min(x,miss)*(p.hp<=p.max/2?2:1);}
+    else if(k==="maxHp")v+=R.maxHp*x*(p.max>=CFG.items.maxHearts?0:1);
+    else v+=(R[k]??4)*(R[k]!=null&&k!=="revive"&&k!=="fillGoo"&&k!=="splash"?x:1);
+  }
+  return v;
+}
+export function recommendCards(s,offer) {
+  if(!(CFG.tierPool113&&s.el)){const r=recommendCard(s,offer);return r>=0?[r]:[];}
+  if(!offer?.length||offer.some(c=>c.kind==="element"||c.kind==="evolve"))return [];
+  const sc=offer.map(c=>score113(s,c)),top=Math.max(...sc);
+  const out=[];
+  for(const [v,i] of sc.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0])){
+    if(v<top-TIER113.near||out.length>=2)break;
+    const c=offer[i];if(c.branch&&out.some(j=>offer[j].branch&&offer[j].skill===c.skill))continue;   // 같은 기술의 두 분기는 하나만(방향 선택은 취향)
+    out.push(i);
+  }
+  return out;
+}
 export function recommendCard(s,offer) {
+  if(CFG.tierPool113&&s.el){const r=recommendCards(s,offer);if(r.length)return r[0];}
   let best=-1,score=-1;
   for(let i=0;i<offer.length;i++) {
     const c=offer[i];

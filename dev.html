@@ -236,6 +236,15 @@ body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 .diffs button small{word-break:keep-all}
 html:not([lang=ko]) .diffs button small{word-break:normal;overflow-wrap:anywhere;max-width:20ch}   /* (0.912) 영어·일본어: 설명이 버튼 밖으로 넘치지 않게 줄바꿈 */
 body.dimopen #banner,body.dimopen #tip{visibility:hidden}
+/* (1.13) 첫 판 튜토리얼: 조작 가이드의 키 그림 그대로 · 한 번에 한 동작 · 해내면 다음 */
+#tut{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 6px);transform:translateX(-50%);z-index:4;display:grid;gap:6px;justify-items:center;text-align:center;
+  max-width:min(440px,calc(100% - 24px));padding:4px 10px;font-size:12px;font-family:var(--g11);line-height:1.4;border:8px solid transparent;border-image:var(--fr-cream) 12 fill / 8px;pointer-events:none;animation:hjc0 .35s cubic-bezier(.2,1.8,.4,1)}
+#tut[hidden]{display:none}body.dimopen #tut{visibility:hidden}body.boss #tut{top:calc(max(10px,env(safe-area-inset-top)) + 62px)}
+#tut .th{display:flex;gap:8px;align-items:center}#tut .th i{font-style:normal;padding:0 4px;background:#3fd06c;color:#fff7ec}
+#tut .tk{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center}#tut .tk .kc{min-width:32px;height:32px;font-size:12px}#tut .tk .kb{grid-template-columns:repeat(3,32px);grid-template-rows:repeat(2,32px)}#tut .tk .kb span{min-width:32px;height:32px}
+#tut .ok{color:#2f9e55}#tut button{pointer-events:auto;font-size:12px;font-family:var(--g11);padding:0 8px;height:26px;line-height:1;white-space:nowrap}
+.tut-hl{animation:tutHl .7s steps(2) infinite!important}@keyframes tutHl{0%{filter:brightness(1.45) drop-shadow(0 0 0 #fff36b)}100%{filter:brightness(1) drop-shadow(0 0 0 transparent)}}
+@media (max-width:719px){#tut{top:calc(max(10px,env(safe-area-inset-top)) + 112px)}body.boss #tut{top:calc(max(10px,env(safe-area-inset-top)) + 216px)}}
 .starts .locked img{opacity:.35;filter:grayscale(1)}
 @media (pointer:coarse){.starts button{width:64px;height:64px}.starts img{width:28px;height:28px}.diffs button{height:72px}}
 /* 새 기술 버튼: 커졌다 줄어듦 → 누를 때까지 통통 + 화살표 (scale·translate 속성 = 말캉 transform과 겹치지 않음) */
@@ -507,6 +516,7 @@ body.scene-title #ov p,body.scene-title #kor{display:none}
 body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
 /* 화면 크기와 관계없이 인터페이스 비율 유지: --ui = 짧은 변 480px 기준 배율(0.75~1.5, 0.125 단위) */
 #hud,#side,#trio,#jellyHud,#openBtn,#startBtn,#actBtn,#banner,#combo,#tip,#bossbar,.dim>.panel,.diffwrap,.cardwrap,#jtoast{zoom:var(--ui,1)}.updl li,.mtxt small,.hint{word-break:keep-all}
+#chargeLine{display:none!important}   /* (1.13) 원소폭발 %는 버튼 게이지로 충분 */
 #elMeter[hidden],#elements[hidden],#ruleset[hidden],#elBook[hidden],.tri #goo,.tri:not(.classic-element-picker) #elBook~*{display:none!important}
 #ruleset{display:flex;gap:8px}
 #ruleset button{padding:4px 14px;min-height:40px;font:16px var(--g14)}
@@ -522,6 +532,12 @@ body.rot #stage{min-width:1px;min-height:1px}#cv{display:block}
 #elements button[aria-pressed=true]{top:-5px;outline:3px solid #fff7ec;box-shadow:0 4px var(--ink),inset 0 -5px var(--accent)}
 #elements img{width:32px;height:32px;margin:-3px 0;image-rendering:pixelated}
 #elements kbd{font:inherit;position:absolute;left:3px;top:2px}
+/* (1.13) 기술 버튼 = 지금 원소 색 · 안의 초록 아이콘은 원소 색으로 돌리고 어둡게(버튼과 대비) */
+body[data-el=fire] #trio .sk{background-image:var(--ci-el-fire)}body[data-el=water] #trio .sk{background-image:var(--ci-el-water)}body[data-el=grass] #trio .sk{background-image:var(--ci-el-grass)}
+body[data-el=fire] #trio .sk:not(:nth-child(3)) img{filter:hue-rotate(-105deg) saturate(1.4) brightness(.62)}
+body[data-el=water] #trio .sk:not(:nth-child(3)) img{filter:hue-rotate(95deg) saturate(1.3) brightness(.6)}
+body[data-el=grass] #trio .sk:not(:nth-child(3)) img{filter:saturate(1.2) brightness(.58)}
+body[data-el] #trio .sk:nth-child(3) img{filter:brightness(.8) contrast(1.15)}
 .tri .sk.charged{filter:drop-shadow(0 0 3px #fff7ec) drop-shadow(0 0 5px #ffad32)}
 #elBook{display:grid;gap:10px;font:15px/1.45 var(--g14);text-align:left}
 #elBook .el-context{display:flex;align-items:center;justify-content:center;gap:6px;font:13px var(--g11)}
@@ -596,6 +612,7 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
   <div id="joy"><i></i></div>
   <div id="hud"><div id="hearts"></div><div id="res" class="px"><img id="stoneIco" alt="강화석"><span id="stones">0</span><small id="cardProgress" hidden></small><span id="atk" hidden></span></div><div id="goo" role="button" aria-label="웅덩이 색 게이지 (누르면 설명)"></div><button id="elMeter" class="jelly" hidden><span id="fieldLine"></span><span id="chargeLine"><b id="chargeBar"></b><strong id="chargeText"></strong></span></button><div id="stageLbl"></div><div id="boons"></div></div>
   <div id="tip" hidden></div>
+  <div id="tut" hidden></div>
   <div id="jtoast" hidden></div>
   <div id="side">
     <button id="setBtn" class="jelly px lilac ibtn" aria-label="설정 (Esc)"><img id="gearIco" alt=""><kbd class="hk">Esc</kbd></button>
@@ -666,6 +683,7 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
       <p class="note siteHelp" hidden>제단과 토벌 깃발 근처에서 F키나 화면 버튼을 누르세요. 보스가 나타나면 토벌은 끝나요.</p>
       <p class="note combatHelp" hidden>강화탄은 2.4초 안에 발사하세요. 일반 모드에서는 보스의 금색 막대가 보일 때 직접 공격이 32% 강해져요.</p>
       <p class="note" data-tri="웅덩이를 밟아 원소폭발을 충전하세요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 게이지를 누르면 설명.</p>
+      <button class="jelly px butter wide tutAgain">튜토리얼 다시 하기</button>
       <p class="note" data-tri="공격 예고를 보고 대시로 피하세요">빈 칸의 키를 누르면 강화 창이 열려요. 누르고 있으면 준비될 때마다 사용돼요. 숫자 1~7 = 연출 켜고 끄기(디버그).</p>
     </div>
     <div class="pane" data-pane="mo" hidden>
@@ -678,6 +696,7 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
         <span class="kc">상호작용</span><span>로비에서 오브젝트 가까이 가면 나타나요</span>
       </div>
       <p class="note">기술은 화면 안의 가장 가까운 적을 자동으로 노려요.</p>
+      <button class="jelly px butter wide tutAgain">튜토리얼 다시 하기</button>
       <p class="note combatHelp" hidden>흰 화살표가 모이면 대시로 반격하세요. 대시 시작 0.1초 안에 탄을 튕기면 다음 한 발도 강해져요.</p>
       <p class="note siteHelp" hidden>결정은 공격하거나 돌진해서 깨세요. 금빛 웅덩이는 하트와 원소폭발 게이지를 채워요.</p>
       <p class="note siteHelp" hidden>제단과 토벌 깃발 근처에서 F키나 화면 버튼을 누르세요. 보스가 나타나면 토벌은 끝나요.</p>

@@ -1582,7 +1582,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
         const id="bp_"+b.affinity+"_shot"+(Math.floor(s.t*10)%4);
         if(R[id]){bossStamp(id,b.x,b.y,Math.atan2(b.vy,b.vx),15,2/3);continue;}
       }
-      const [f] = (GOO.colors[b.col] || GOO.colors.red).pal; if(b.shape==="star"){
+      const [f] = s.el&&(b.affinity==="grass"||b.col==="yellow") ? [ELEMENTS.grass.pal[2]] : (GOO.colors[b.col] || GOO.colors.red).pal; if(b.shape==="star"){   // (1.13) 풀 원소 탄 = 초록
         const a=(frame>>2)%2;
         px(b.x-2,b.y-2,1,5,5);
         for(const side of [-1,1]){px(b.x+side*3,b.y+side*a*2,1);px(b.x-side*a*2,b.y+side*3,1);}

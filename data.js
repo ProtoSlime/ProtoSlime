@@ -34,7 +34,7 @@ const BG_PALETTE = ["#00000000","#3b2d4f","#b02f6e","#ff4d7d","#3f63f0","#4aa8ff
 // - 색: PALETTE 번호만 사용(팔레트 밖 hex 금지) · 확대는 정수배만
 export const CFG = {
   combat109:true,
-  rebootUi:false, skillIcons:true, legacyLobby:true, forestLobby:false, peacefulElements:false, playerElements:true, switchElements:false, matchups:false, overheadElements:false, creatureMoves:true, livingWorld:true, classicElementPicker:true, legacyFieldArt:false, patterns112:true, stamps112:true, explore111:true,absorb110:true,burstForm110:true,choice99:true, live97:{"burst":true,"fields":true,"evolution":true,"balance":true,"duration":0.8,"step":0.4,"first":1.5,"tick":1.5,"fire":0.82,"water":0.46,"grass":0.5,"fieldCd":3,"lavaDps":6,"current":0.45,"root":0.75}, styles96:true,phase96:true,combos96:true,buildCards:true, clearPrizes:true, combat1094:true, autoChest:true, attackVariety:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
+  rebootUi:false, skillIcons:true, legacyLobby:true, forestLobby:false, peacefulElements:false, playerElements:true, switchElements:false, matchups:false, overheadElements:false, creatureMoves:true, livingWorld:true, classicElementPicker:true, legacyFieldArt:false, patterns112:true, stamps112:true, tierPool113:true, scale113:true, chain113:true, explore111:true,absorb110:true,burstForm110:true,choice99:true, live97:{"burst":true,"fields":true,"evolution":true,"balance":true,"duration":0.8,"step":0.4,"first":1.5,"tick":1.5,"fire":0.82,"water":0.46,"grass":0.5,"fieldCd":3,"lavaDps":6,"current":0.45,"root":0.75}, styles96:true,phase96:true,combos96:true,buildCards:true, clearPrizes:true, combat1094:true, autoChest:true, attackVariety:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
   species: true, lobbyV: 2, fork: true, modes: true, pngArt: true, pngLobby: true, pngSlime: false, pngTiles: false, pngObst: true, pngUi: true, pngFx: true, brightMap: true, bossTint: true, spawnTint: true, killRings: false, minionCrown: false,   // (0.903) PNG 슬라임·바닥 타일은 옛 도트로 되돌림(스위치만 남김)   // (0.7) 롤백 스위치: species=false → 시작 슬라임 끔(모두 기본) · lobbyV=1 → 0.6 로비(배치·그림·부화장 없음)
   tick: 1 / 60,
   lobbyDash: { spd: 190, t: 0.1, cd: 0.4 },   // (0.9) 로비 돌진 거리 짧게(40 → 19)   // (0.8) 로비에선 돌진만 사용(Space / 버튼) · 속도·시간·쿨타임
@@ -63,9 +63,9 @@ export const CFG = {
 
 // 난이도: 워프 게이트에서 선택. 기준 = 보통
 export const DIFFS = {
-  easy:   { name: "쉬움",   desc: "적 체력 70% · 적이 천천히 늘어남 · 하트 +2", hp: 0.7, spawn: 1.35, hearts: 2, elite: 60 },
-  normal: { name: "보통",   desc: "기준 난이도",                                 hp: 1,   spawn: 1,    hearts: 0, elite: 45 },
-  hard:   { name: "어려움", desc: "적 체력 140% · 적이 빨리 늘어남 · 정예 자주", hp: 1.4, spawn: 0.75, hearts: 0, elite: 30 },
+  easy:   { name: "쉬움",   desc: "적 체력 70% · 적이 천천히 늘어남 · 하트 +2", hp: 0.7, spawn: 1.35, hearts: 2, elite: 60, chain: 0.8 },
+  normal: { name: "보통",   desc: "기준 난이도",                                 hp: 1,   spawn: 1,    hearts: 0, elite: 45, chain: 0.6 },
+  hard:   { name: "어려움", desc: "적 체력 160% · 성장할수록 적도 단단해짐 · 정예 자주·연속 공격", hp: 1.6, spawn: 0.72, hearts: 0, elite: 18, chain: 0.45, grow: true, attack: 1 },   // (1.13) 어려움만 상향
 };
 // 슬라임 전용 팔레트: 스킨마다 본체 3색(밝은 면 · 몸 · 그늘). 배경색(라임·그린·틸·모래 등)과 겹치지 않게 별도 인덱스.
 // 스프라이트 원본은 8·9·10을 쓰고 아틀라스 단계에서 스킨 색으로 교체. Unity: SkinDef(Color[3])
@@ -109,6 +109,9 @@ export const UPDATE = {ver:"1.13",label:"release",notes:[
   "원소를 고르면 슬라임도 그 원소 모습으로 · 연못 치장 탭 개선",
   "역류 → 튕김탄: 탄이 근처 적에게 튕겨 감 · 대시 효과 위치 조정",
   "원소폭발: 2회 강타로 위력 대폭 상승",
+  "첫 판 튜토리얼 · 로비에 보스 체력바가 남던 버그 수정",
+  "강화 카드: 모든 등급이 같은 카드 풀 · 등급은 수치 · 추천 2장까지",
+  "어려움 강화 · 보스 장판 연계 · 원소색 기술 버튼 · 상인 품목당 1회",
   "난이도별 탄막과 원소 승리 도장",
   "원소 결정 · 숨은 상자 · 희귀 웅덩이 · 제단과 정예 토벌",
   "탄환 흡수와 반격 · 원소폭발 변신",
@@ -196,9 +199,9 @@ export const EXPLORE={
 };
 export const FORAGE = {
   buffs: {                                                   // 임시 버프 종류(값 = 등급 배수 1일 때)
-    atk:   { name: "점액 근력",  desc: "공격력", v: 0.2,  col: 3 },
-    spd:   { name: "미끄럼 젤",  desc: "이동 속도", v: 0.15, col: 5 },
-    haste: { name: "번쩍 젤",    desc: "쿨타임 회복", v: 0.2,  col: 7 },
+    atk:   { name: "공격력 강화",  desc: "공격력", v: 0.2,  col: 3 },
+    spd:   { name: "이동 속도 강화",  desc: "이동 속도", v: 0.15, col: 5 },
+    haste: { name: "쿨타임 가속",    desc: "쿨타임 회복", v: 0.2,  col: 7 },
   },
   relics: [                                                  // 희귀 유물(판 동안 · 같은 유물은 한 번만)
     { id: "core",   name: "고대 점액 핵", desc: "공격력 +12%",      fx: { atk: 0.12 } },
@@ -915,7 +918,7 @@ function tones(...colors) {
 export const ELEMENTS = {
   fire: { name:"불", key:"Z", col:"red", pal:tones("783248","fff2a0","ff8555","da4545","ffcf47") },
   water:{ name:"물", key:"X", col:"blue", pal:tones("304379","c8ffff","49cafa","437ae7","fcffff") },
-  grass:{ name:"풀", key:"C", col:"yellow", pal:tones("235344","e4ff99","76d14a","2a9957","ffed62") }
+  grass:{ name:"풀", key:"C", col:"yellow", pal:tones("235344","e4ff99","76d14a","2a9957","c6f56b") }   // (1.13) 강조색도 초록(노란 탄 버그)
 };
 // Reuse the existing sprite palettes without shifting saved palette indices.
 for(const [id,name] of Object.entries({fire:"불 슬라임",water:"물 슬라임",grass:"풀 슬라임"})){
@@ -1001,7 +1004,7 @@ export const SKILL_BRANCHES = {
     A:{name:"대시 · 올가미",desc:"관통한 적을 잠시 속박",root:0.95,power:1.1},
     B:{name:"대시 · 늪",desc:"관통한 적 주변까지 둔화",slow:0.42,time:2.4,radius:26,power:1.16}},
   ult:{max:5,per:0.23,haste:0,upgrade:"원소폭발 피해 증가",
-    A:{name:"원소폭발 · 파도",desc:"슬라임 주변 72도트에 원소 피해",radius:72,power:1.2},
+    A:{name:"원소폭발 · 파도",desc:"슬라임 주변 넓은 범위에 원소 피해 2연타",radius:72,power:1.2},
     B:{name:"원소폭발 · 쐐기",desc:"적을 추적하는 거대한 원소 구체",radius:0,power:2.35}}
 };
 export const ULTIMATE_CONFIG = {max:100,cost:100,pool:9,kill:1.8,hit:1.3,bossHit:4,counter:20,counterIcd:1.5,hitIcd:0.23,inv:1.05,shop:45};
@@ -1066,6 +1069,13 @@ export const ELITE_ATTACKS = {
 };
 export const ELITE_SPAWN_KINDS=["beetle","ant","snail","frog","shroom","thief"];
 export const CARD_RECOMMEND_RARITY={common:0,rare:2,epic:4,legend:6};
+// (1.13) 등급 공유 카드 풀: 모든 카드가 모든 등급으로 나오고 등급이 수치만 정함(CFG.tierPool113)
+// mul = 등급 배율(카드 원래 등급의 수치가 그 등급 배율과 같게 환산) · fixed = 수치가 없는 카드는 원래 등급 이상에서만
+// skill = 기술 카드 추가 위력(레벨당 위력 × (배율-1)) · near = 추천 동점 범위(점수 차가 이 안이면 함께 추천)
+// (1.13) 성장 비례 체력: 강화(기술 레벨 + 패시브 카드) 1개마다 일반·정예 +6%, 보스 +4% · 공격 연계(chain113)
+export const SCALE113={per:0.05,boss:0.035,eliteChain:0.5};   // 어려움(DIFFS.hard.grow)에서만
+export const TIER113={order:["common","rare","epic","legend"],mul:{common:1,rare:1.5,epic:2.2,legend:3.2},fixed:["undying","golden","prismGoo","snack"],near:1.2,
+  rec:{atk:30,rate:30,spd:14,maxHp:5,heal:1.6,magnet:3,goo:6,decay:3,revive:10,fillGoo:3,splash:1,skill:9,branch:12,build:8}};
 
 // 1.0 reboot tuning and encounter definitions.
 export const TACTICAL_WAVES = {
