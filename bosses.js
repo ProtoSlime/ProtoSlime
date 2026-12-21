@@ -1,4 +1,4 @@
-import {SALVO112,PHASE96,BOSS_COMBAT as BC,BOSS_DEFS,CFG,COMBAT_FEEL} from "./data.js";
+import {RUSH113,SALVO112,PHASE96,BOSS_COMBAT as BC,BOSS_DEFS,CFG,COMBAT_FEEL} from "./data.js";
 export function bossPattern(e) {return e.volley||BOSS_DEFS[e.kind]?.patterns[e.piPattern||0];}
 export function bossFrame(e) {
  const b=BOSS_DEFS[e.kind];if(!b)return null;
@@ -69,6 +69,21 @@ export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
  }
  if(e.st==="rest"){if(e.tm<=0){e.st="walk";e.cd=CFG.combat1094?(BC[s.diff]||BC.normal).gap*(e.hp<e.max*.5?.72:1):e.hp<e.max*.5?1.05:1.55;}return;}
  e.x+=(tgt.x-e.x)/Math.max(d,0.01)*sp*dt;e.y+=(tgt.y-e.y)/Math.max(d,0.01)*sp*dt;
+ // (1.13) 멀리서 견제만 하면: 투사체 + 장거리 돌진으로 거리를 좁힘
+ if(CFG.chain113&&s.gm==="normal"&&s.el){
+  e.farT=d>RUSH113.far?(e.farT||0)+dt:0;
+  if(e.farT>RUSH113.wait&&s.t>=(e.rushAt||0)){
+   e.farT=0;e.rushAt=s.t+RUSH113.cd;
+   const a=Math.atan2(tgt.y-e.y,tgt.x-e.x),col=({fire:"red",water:"blue",grass:"yellow"})[B.affinity];
+   for(let i=0;i<RUSH113.shots;i++){const q=a+(i-(RUSH113.shots-1)/2)*RUSH113.spread;s.eshots.push({x:e.x,y:e.y,vx:Math.cos(q)*RUSH113.speed,vy:Math.sin(q)*RUSH113.speed,shape:"bossBolt",phase:i*.93,r:4,life:1.6,dmg:1,col,affinity:B.affinity,provoked:true,owner:e.id});}
+   const ci=B.patterns.findIndex(p=>p.mode==="charge");
+   e.castMotion=ci<0?0:ci;e.piPattern=e.castMotion;
+   e.volley={id:"rush113",mode:"charge",reach:Math.min(RUSH113.reach,Math.max(40,d-12)),width:14,tele:RUSH113.tele};
+   e.dx=(tgt.x-e.x)/Math.max(d,.01);e.dy=(tgt.y-e.y)/Math.max(d,.01);e.tx=tgt.x;e.ty=tgt.y;e.st="tele";e.tm=RUSH113.tele;e.dodged=false;
+   s.ev.push({type:"eshoot",x:e.x,y:e.y});
+   return;
+  }
+ }
  if(e.cd<=0&&d<(CFG.combat1094?132:115)){
   const choice=bossChoice(s,e,d);
   if(choice&&choice!=="slam")e.turn=(e.turn||0)+1;

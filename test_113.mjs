@@ -35,4 +35,9 @@ for(const [i,id] of ["fire","water","grass"].entries()){const s=createGame(3);pi
  s.tut113="ult";tick(s);assert(s.el.charge>=100);const el=s.en.filter(e=>e.tut113&&e.eliteSpawn);assert.equal(el.length,4);
  s.lv.ult=0;s.branch.ult="A";const k=[];k[2]=true;tick(s,k);run(s,80);assert(el.every(e=>e.dead||e.hp<=0),"burst clears elites");
  s.tut113=null;run(s,10);assert(s.stageT>t0);}
-console.log("PASS 1.13 combat: shot A/B, dash A/B, burst A/B, tier cards, ricochet, tutorial spawns");
+// boss rush: staying far makes the boss shoot and charge in
+{const s=createGame(12);pickCard(s,1);s.spawnT=s.eliteT=999;s.ores=[];s.p.inv=999;
+ const e={...mk(s,333,200),kind:"boss2",affinity:"grass",cd:9};s.en=[e];s.boss=e.id;let rush=false,shot=false;
+ for(let i=0;i<300;i++){s.p.x-=0.9;tick(s);rush||=e.volley?.id==="rush113";shot||=s.eshots.length>=3;}
+ assert(rush&&shot,"boss rush");}
+console.log("PASS 1.13 combat: shot A/B, dash A/B, burst A/B, tier cards, ricochet, tutorial spawns, boss rush");

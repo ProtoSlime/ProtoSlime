@@ -16,7 +16,7 @@ import {loadMeta} from '../js/meta.js';
 import {restoreElements} from '../js/core.js';
 const choices=new Set();
 for(let i=0;i<100;i++){
- const s=createGame(i);pickCard(s,i%3);s.cardProgress=4;tick(s);
+ const s=createGame(i);pickCard(s,i%3);s.cardProgress=4;s.stones=4;tick(s);
  assert.equal(s.offer.length,3);assert.equal(s.offer[2].kind,'build');choices.add(s.offer[2].id);
  assert(pickCard(s,2));
 }

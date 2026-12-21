@@ -1347,7 +1347,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
         const top=e.y-2;
         if(e.flame) mote(e.flame.element||"fire",e.x+3,top-2,frame>>2);
         if(e.ice>0) {px(e.x-3,top,5,7,1);px(e.x,top-3,12,1,7);}
-        else if(e.rootT>0) {px(e.x-4,e.y,10,9,2);px(e.x-3,e.y-2,8,2,3);}
+        else if(e.rootT>0) {const q=ELEMENTS[s.el.id]?.pal;px(e.x-4,e.y,q?q[3]:10,9,2);px(e.x-3,e.y-2,q?q[2]:8,2,3);}   // (1.13) 속박 = 원소색
         if(CFG.overheadElements && e.fieldScale>1 && s.el.field) {const c=FIELD_DEFS[s.el.field].theme.patchDark;px(e.x-2,top-5,1,5,3);px(e.x-1,top-6,1,3,5);px(e.x-1,top-5,c,3,3);px(e.x-1,top-5,12);}
       }
       if (st.blame && st.blame.id === e.id && (frame >> 2) % 2) ring(e.x, e.y - 2, (K.r + 5) * (e.size || 1), 3, 0.7, true);   // (0.91) 나를 때린 적: 붉은 고리 깜빡임
@@ -1387,8 +1387,8 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       enStatus(e, K, lift, frame);
       if (st.emitFrame && e.burnT > 0 && (frame + e.id) % 6 === 0) burst(e.x + rnd(-3, 3), e.y - 2, 1, [3, 7], 6, 0.3, -50);       // 화상 불씨
       if (e.rootT > 0) {                                                       // 속박: 점액 고치(줄무늬 = 반투명)
-        const r = ENEMIES[e.kind].r + 2; disc(e.x, e.y, r, 8, 9, 0.9, true); px(e.x - r + 2, e.y - r + 2, 12);
-        if (e.rootT < 0.3 && frame % 2) disc(e.x, e.y, r + 1, 12, 8, 0.9, true);
+        const r = ENEMIES[e.kind].r + 2, q = s.el && ELEMENTS[s.el.id]?.pal; disc(e.x, e.y, r, q ? q[1] : 8, q ? q[2] : 9, 0.9, true); px(e.x - r + 2, e.y - r + 2, 12);
+        if (e.rootT < 0.3 && frame % 2) disc(e.x, e.y, r + 1, 12, q ? q[2] : 8, 0.9, true);
       }
     }
     // 미니 / 킹 슬라임

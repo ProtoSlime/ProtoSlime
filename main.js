@@ -129,6 +129,7 @@ const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "
   ...Object.values(SKILLS).map(k => k.icon), ...META.perks.map(P => P.ico), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)].map(id => [id, icon(id)]));
 const AB = CFG.rebootUi?Object.fromEntries(Object.keys(atlas.rects).filter(k=>k.startsWith("ab_ui_")&&!k.endsWith("W")).map(k=>[k.slice(6),icon(k,2)])):{};
 const actionIcon=(skill,element,branch)=>{
+  { const k="ab_skill_"+element+"_"+(skill==="ult"?"burst":skill)+"_"+String(branch||"base").toLowerCase(); if(element&&ICO[k])return ICO[k]; }   // (1.13) 원소별 기술 아이콘(원소색 버튼과 같은 색 계열)
   if(skill!=="ult")return ICO[SKILL_DEFS[skill].icon];
   return ICO["action_ult@"+element]||ICO.icoGlob;
 
@@ -273,7 +274,7 @@ const hatOn = () => (hat && hatOk(hat, skin) ? hat : null);   // 스킨에 맞�
 // (1.13) 전투 원소 = 슬라임 외형(연못 스킨 무시) · 그 외형에 안 맞는 모자는 벗음
 const elementSkin = () => { if (!s || !s.el || !CFG.playerElements || !SKINS[s.el.id]) return; s.skin = s.el.id; redraw = true; };   // 치장은 연못 스킨 기준 그대로 유지
 const SCENE_BG = { title: "#3b2d4f", lobby: "#163d2c", game: "#5bbd3c" };   // 화면 밖(주소창·홈 바 아래 등)이 보여도 흰 면 대신 장면 색
-function setScene(n) { input.clear(); scene = n; fit(); document.body.classList.remove("tri","classic-element-picker"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); if (n !== "game") delete document.body.dataset.el; { const bb = $("bossbar"); if (bb) { bb.hidden = true; bb._phase = undefined; } }   /* (1.13) 보스전 중 로비로 나가도 체력바가 남던 버그 */ document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
+function setScene(n) { input.clear(); scene = n; fit(); document.body.classList.remove("tri","classic-element-picker"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; { const tp = $("tip"); if (tp) { tp.hidden = true; tp._tip = false; } }   /* (1.13) 로비 말풍선이 전투로 넘어오지 않게 */ document.body.classList.remove("boss"); if (n !== "game") delete document.body.dataset.el; { const bb = $("bossbar"); if (bb) { bb.hidden = true; bb._phase = undefined; } }   /* (1.13) 보스전 중 로비로 나가도 체력바가 남던 버그 */ document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
 function iris(mid) {                                                 // 원형 전환: 화면 도트 해상도 캔버스에 계단진 원을 그림(픽셀 원칙, 부드러운 마스크 대신)
   if (busy) return; busy = true; input.clear(); sfx.play("warp");
@@ -381,7 +382,7 @@ const skillCd = id => {
 // 개발자 메뉴와 무료 강화는 현재 페이지에서만 활성화
 let dev=false, devUnlocked=false;
 const devVis = () => { for (const id of ["devBtn", "devAllBtn", "devLogBtn"]) $(id).classList.toggle("hide", !devUnlocked); $("devLogN").textContent = (window.__errLog || []).length; };
-const stoneTxt = () => s.el&&CFG.manualUpgrades?String(s.stones):`${s.stones}/${cardCost(s)}`;               // 다음 카드까지(모이면 카드 3장 중 1장)
+const stoneTxt = () => s.el?String(s.stones):`${s.stones}/${cardCost(s)}`;               // 다음 카드까지(모이면 카드 3장 중 1장)
 function toggleDeveloper(){
   devUnlocked=!devUnlocked;
   dev=false;
@@ -704,7 +705,6 @@ const TUT = [   // (1.13) 한 줄 · 짧게(화면을 가리지 않게)
   { k: "dash", t: "대시 · 적 탄에 닿으면 흡수", pc: KC("Space"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[0] },
   { k: "absorb", t: "웅덩이 밟아 폭발 게이지 충전", pc: "", mo: "" },
   { k: "card", t: "카드 고르기", pc: KC("1", "2", "3"), mo: "" },
-  { k: "up", t: "강화 창 열기", pc: KC("R"), mo: "<span>빛나는 버튼</span>", hl: () => $("slimeBtn") },
   { k: "ult", t: "원소폭발!", pc: KC("Shift"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[2] },
   { k: "boss", t: "흰 화살표가 뜨면 대시로 카운터", pc: KC("Space"), mo: "", hl: () => SKB[0] },
 ];
@@ -721,7 +721,7 @@ function tutMark(k) {
 }
 function tutShow() {
   const el = $("tut");
-  const on = scene === "game" && s && s.el && !s.el.pending && s.mode === "play" && (tutForce || meta.total.runs < 3);
+  const on = scene === "game" && s && s.el && !s.el.pending && s.mode === "play" && (tutForce || meta.total.runs < 3);   // 처음 3판(다시 하기로 언제든)
   const q = on ? TUT.find(q => !tutDone[q.k]) : null;
   if (s && s.el) s.tut113 = q && !s.boss ? q.k : null;              // 코어: 튜토리얼 전용 몬스터·보스 시계 정지
   document.body.classList.toggle("tut", !!q);
@@ -731,7 +731,7 @@ function tutShow() {
   if (key === tutKey) return; tutKey = key;
   if (!q) { el.hidden = true; return; }
   const keys = coarse ? q.mo : q.pc;
-  el.innerHTML = `<i class="tn">${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${q.t}</b>${keys ? `<span class="tk">${keys}</span>` : ""}<button class="jelly tskip" id="tutSkip" aria-label="건너뛰기">✕</button>`;
+  el.innerHTML = `<i class="tn">${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${q.t}</b>${keys ? `<span class="tk">${keys}</span>` : ""}<button class="jelly tskip" id="tutSkip">건너뛰기</button>`;
   el.hidden = false; el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
   jelly($("tutSkip"), () => { for (const q of TUT) tutDone[q.k] = 1; tutForce = false; tutSave(); tutShow(); }, "click");
 }
@@ -815,7 +815,7 @@ if(CFG.elements) {
     jelly(b,null,null);
     b.addEventListener("pointerdown",()=>{if(!input.ui.paused && s?.el) input.ui.element=id;});
   }
-  jelly($("elMeter"),()=>openDim("slimeDim"));
+  jelly($("elMeter"),()=>{ if (CFG.manualUpgrades || s?.freeStones) openDim("slimeDim"); });   // (1.13) 강화 창 제거(개발자 무료 강화만)
   
   
 }
@@ -840,6 +840,7 @@ function elementHud(force) {
 }
 function hud(force) {
   if (!s || !STAGES[s.stage]) return;
+  document.body.classList.toggle("dev-free", !!(s.freeStones || CFG.manualUpgrades));
   syncHearts();
   siteHud();
   const on = !!s.chestNear; if (force || OPEN._on !== on) { OPEN._on = on; OPEN.classList.toggle("on", on); if (on) kick(OPEN, 0.3); else input.ui.holdBtn = false; }
@@ -1004,13 +1005,19 @@ function drawCards() {
   }
   const rec = recommendCards(s, s.offer);
   $("cardTitle").textContent = s.offer.boss ? "보스 보상! 전설 카드" : "강화 카드!";
-  $("cardDim").querySelector(".sub").textContent = s.offer.boss ? "전설 1장 확정 · 한 장을 골라요" : (s.el&&CFG.manualUpgrades?"한 장을 골라요 · 강화석을 얻으면 카드 진행도 증가":"한 장을 골라요 · 강화석이 모일 때마다 나와요");
+  $("cardDim").querySelector(".sub").textContent = s.offer.boss ? "전설 1장 확정 · 한 장을 골라요" : (s.el&&CFG.manualUpgrades?"한 장을 골라요":"한 장을 골라요 · 강화석이 모일 때마다 나와요");
   $("cards").innerHTML = s.offer.map((c, i) => {
     const R = CARDS.rarity[c.rarity] || CARDS.rarity.common, tag = c.kind==="build"?tr("공격 전환"):c.kind === "skill" ? "기술" : c.kind === "goo" ? "웅덩이" : c.syn ? "시너지" : "패시브";
-    return slotHtml(`<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${AB[c.rarity]?`<img class="rarity-art" src="${AB[c.rarity]}" alt="">`:""}${R.name} · ${tag}</span><span class="ci round mint"><img src="${s.el?ICO["element_"+s.el.id]:(CFG.rebootUi&&AB[(({magnet:"magnet",gulp:"charge",deepGulp:"charge",gooShield:"defense",tough:"defense",golden:"recovery",undying:"recovery"})[c.id])])||ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${CFG.live97.evolution&&s.bossKills>0&&c.kind==="build"?"★ ":""}${tr(c.name)}</b><small>${tr(c.desc)}${c.kind==="build"&&c.syn?" · "+tr(c.combo)+(c.bonus96?" + "+tr(c.bonus96):""):""}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}${rec.includes(i) ? `<span class="rec">추천</span>` : ""}<kbd>${i + 1}</kbd></button>`);
+    return slotHtml(`<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${AB[c.rarity]?`<img class="rarity-art" src="${AB[c.rarity]}" alt="">`:""}${R.name} · ${tag}</span><span class="ci round mint"><img src="${s.el?cardIco113(c):(CFG.rebootUi&&AB[(({magnet:"magnet",gulp:"charge",deepGulp:"charge",gooShield:"defense",tough:"defense",golden:"recovery",undying:"recovery"})[c.id])])||ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${CFG.live97.evolution&&s.bossKills>0&&c.kind==="build"?"★ ":""}${tr(c.name)}</b><small>${tr(c.desc)}${c.kind==="build"&&c.syn?" · "+tr(c.combo)+(c.bonus96?" + "+tr(c.bonus96):""):""}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}${rec.includes(i) ? `<span class="rec">추천</span>` : ""}<kbd>${i + 1}</kbd></button>`);
   }).join("");
   wireSlots($("cards"), i => choose(i));                             // (0.8) 카드 누름 = 고르기만 · 아래 '선택' 버튼 = 확정
   $$("[data-card]").forEach((b, i) => { b.style.animationDelay = i * 0.06 + "s"; });   // 등장은 CSS 애니메이션만(카드 3장 JS 스프링 동시 구동 = 모바일 끊김 원인)
+}
+// (1.13) 카드 그림: 기술 카드는 그 기술·분기 아이콘, 패시브는 효과 아이콘(전부 같은 원소 그림이라 구분이 안 되던 것)
+function cardIco113(c) {
+  const el = s.el.id;
+  if (c.kind === "skill") { const k = "ab_skill_" + el + "_" + (c.skill === "ult" ? "burst" : c.skill) + "_" + (c.branch || s.branch[c.skill] || "base").toLowerCase(); if (ICO[k]) return ICO[k]; }
+  return (c.kind !== "skill" && c.kind !== "element" && ICO[c.icon]) || ICO["element_" + el];
 }
 function choose(i) {
   if (!s || !s.offer || !open.includes("cardDim")) return;
@@ -1042,7 +1049,7 @@ function routeKey(e) {
   if (!$("rotDim").hidden) return;
   if (code === "KeyR" && scene === "game" && ov.hidden && (!top || top === "slimeDim")) {
     consume();
-    if (!e.repeat) { if (top) closeDim(); else { kick($("slimeBtn"), 0.3); openDim("slimeDim"); } }
+    if (!e.repeat) { if (top) closeDim(); else if (!(typeof s !== "undefined" && s?.el && !CFG.manualUpgrades && !s.freeStones)) { kick($("slimeBtn"), 0.3); openDim("slimeDim"); } }
     return;
   }
   const root = top === "cardDim" ? $("cards") : top === "forkDim" ? $("forkCards") : null;

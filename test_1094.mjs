@@ -51,14 +51,14 @@ for(const kind of ['boss1','bossThief','boss2']){
   for(let i=0;i<220&&!s.epools.length;i++)tick(s);
   assert(s.epools.length&&s.epools.every(q=>q.affinity===id&&q.bossCast));
  }
- for(const distance of [24,47,49,100,113]){
+ for(const distance of [24,55,66,100,118]){   // 1.13: 고리 안쪽 60
   const [s,e]=setup(kind);e.turn=5;e.x=s.p.x+distance;tick(s);
   assert.equal(e.alt.mode,distance===24?'slam':'ring');
   s.p.inv=0;
   const hp=s.p.hp;
   for(let i=0;i<180&&e.alt;i++)tick(s);
   assert.equal(s.epools[0].affinity,id);
-  assert.equal(hp-s.p.hp,[24,49,100].includes(distance)?1:0,kind+distance);
+  assert.equal(hp-s.p.hp,[24,66,100].includes(distance)?1:0,kind+distance);
  }
  console.log('PASS',kind,'muzzle, frames, counts, colored landing, slam and annulus');
 }

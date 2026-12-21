@@ -138,6 +138,7 @@ export function restoreElements(s) {
     offer99(s);
   }
   if(s.el&&CFG.manualUpgrades)s.cardProgress=Math.max(0,Number.isFinite(s.cardProgress)?s.cardProgress:s.stones||0);
+  else if(s.el&&Number.isFinite(s.cardProgress)){s.stones=Math.max(0,Math.min(s.stones||0,s.cardProgress));delete s.cardProgress;}   // (1.13) 예전 저장: 카드 진행도를 강화석 하나로 합침(쌓인 강화석이 카드로 쏟아지지 않게)
   if(!CFG.goldenSlime)s.en=s.en.filter(e=>e.kind!=="gslime");
 }
 export const has = (s, id) => s.slots.includes(id);
@@ -1956,7 +1957,7 @@ export function step(s, inp, dt) {
 }
 
 // ---------- 판 안 카드: 강화석 → 3장 중 1장 (기술 강화 · 패시브 · 웅덩이 색 · 시너지) ----------
-export const cardCost = s => { const C = CARDS.cost, n = s.picks < C.length ? C[s.picks] : C[C.length - 1] + (s.el?CFG.elementTuning.lateCost:2) * (s.picks - C.length + 1); return s.curse && s.curse.cardCost ? Math.ceil(n * (1 + s.curse.cardCost)) : n; };   // 저주: 탐욕의 값
+export const cardCost = s => { const C = CARDS.cost, n = CFG.tierPool113 && s.el && !CFG.manualUpgrades ? Math.round(TIER113.cost.base + TIER113.cost.step * s.picks) : s.picks < C.length ? C[s.picks] : C[C.length - 1] + (s.el?CFG.elementTuning.lateCost:2) * (s.picks - C.length + 1); /* (1.13) 강화 창 없이 카드로만 → 카드 자주 */ return s.curse && s.curse.cardCost ? Math.ceil(n * (1 + s.curse.cardCost)) : n; };   // 저주: 탐욕의 값
 const cardN = (s, id) => s.cards[id] || 0;
 function reqOk(s, R) {
   if (!R) return true;
@@ -2027,6 +2028,8 @@ function rollOffer113(s, boss) {
     for (const q of C) if ((r -= w(q)) < 0) { c = q; break; }
     take(c, t);
   }
+  // (1.13) 강화 창이 없어졌으니 기술 강화가 밀리지 않게: 기술 카드가 하나도 없으면 한 장을 기술 카드로
+  if (!boss && !pick.some(c => c.kind === "skill")) { const S = L.filter(c => c.kind === "skill" && !c.branch); if (S.length && pick.length) { const c = S[Math.floor(rand(s) * S.length)]; pick[0] = tierCard(s, c, pick[0].rarity); } }
   return pick;
 }
 function rollOffer(s, boss = false) {

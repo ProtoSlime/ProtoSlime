@@ -20,7 +20,8 @@ for(let i=0;i<100;i++){
 }
 console.log('PASS 100 layouts');
 {
- const s=game();const a=site(s,'altar');near(s,a);const before=s.stones;
+ const s=game();s.picks=50;const a=site(s,'altar');   // 1.13: 강화석 즉시 카드로 쓰이지 않게
+near(s,a);const before=s.stones;
  s.p.hp=1;tick(s,{interact:true});assert.equal(s.p.hp,1);assert(site(s,'altar'));
  s.p.hp=3;tick(s,{interact:true});tick(s,{interact:true});
  assert.equal(s.p.hp,2);assert.equal(s.stones,before+X.stones);assert(!site(s,'altar'));
