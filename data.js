@@ -105,7 +105,9 @@ export const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-export const UPDATE = {ver:"1.16",label:"release",notes:[
+export const UPDATE = {ver:"1.18",label:"release",notes:[
+  "점액 분신 → 점액 충격파 · 보스가 화면 밖이면 돌진 후 연속 탄막 · 화면 정보 간소화 · ㅋ 글자 수정",
+  "새 버전이 올라오면 자동으로 최신 파일을 불러옴",
   "보스 공격 간격이 난이도별로 달라짐(어려움은 쉬지 않고 연속) · 기술 아이콘 색감 진하게",
   "화면 주사율 자동 인식(90·120·144Hz는 그만큼 출력) · 기술 버튼 그리기 최적화",
   "슬라임 강화 창 대신 강화 카드가 더 자주 · 강화석 하나로 통일",
@@ -230,7 +232,7 @@ export const FORAGE = {
     buffTime: { common: 20, rare: 30, legend: 45 }, buffMul: { common: 1, rare: 1.25, legend: 1.5 },
   },
   plants: {
-    max: 12, every: 7, reach: 10, ring: [90, 260], keepDist: 1100, rareChance: 0.08, rareMul: 2,   // 동시 최대 · 새 식물 간격 · 화면 밖 고리에 생성
+    max: 12, every: 7, reach: 10, ring: [90, 260], keepDist: 1100, rareChance: 0,   /* (1.13) 왕관 달린 희귀 식물 없음 */ rareMul: 2,   // 동시 최대 · 새 식물 간격 · 화면 밖 고리에 생성
     kinds: {   // w = 생성 가중치 · regrow = 채집 뒤 같은 자리 재생성(초)
       mushroom: { name: "푸른 버섯", res: "마나 포자", w: 34, regrow: 45, give: { stones: 1 },     col: [5, 4, 12] },
       flower:   { name: "붉은 꽃",   res: "생명 정수", w: 24, regrow: 60, give: { heal: 1 },       col: [3, 2, 12] },
@@ -664,12 +666,12 @@ export const EVOLUTION99={
   ],
   "mirror95": [
     [
-      "쌍둥이",
-      "돌진할 때 분신 둘이 각각 3회 공격"
+      "넓은 충격파",
+      "충격파 반경 1.5배"
     ],
     [
-      "따라쟁이",
-      "돌진 후 3초간 분신이 내 사격을 복사"
+      "여진",
+      "0.35초 뒤 같은 자리에 충격파 한 번 더"
     ]
   ],
   "fan95": [
@@ -704,14 +706,14 @@ export const EVOLUTION99={
   ]
 }};
 export const BUILD_RULES={
-  cap:3,shots:36,shard:.45,angle:.58,recall:.55,bounceRange:96,clone:.55,period:.38,cloneCount:3,
+  cap:3,shots:36,shard:.45,angle:.58,recall:.55,bounceRange:96,clone:.55,period:.38,cloneCount:3,wave:34,wavePower:.9,
   volley:.48,interval:3,feed:1.45,burst:.72,spokes:8
 };
 export const BUILD_CARDS=[
  {id:"cleave95",evolved:"첫 적중 시 세 갈래로 분열",name:"분열 탄환",desc:"첫 적중 시 두 갈래로 분열",pair:"reflux95",combo:"파편도 튕겨 나감"},
  {id:"reflux95",evolved:"튕긴 탄이 적 5명 연쇄 타격",name:"튕김탄",desc:"적중하거나 사거리가 끝나면 근처 적에게 튕겨 감",pair:"cleave95",combo:"파편도 튕겨 나감"},
- {id:"mirror95",evolved:"돌진 출발점에 5회 공격하는 분신 생성",name:"점액 분신",desc:"대시 출발점에 세 번 쏘는 분신 생성",pair:"fan95",combo:"분신도 마지막에 부채꼴 발사"},
- {id:"fan95",evolved:"공격 2회마다 양옆에 탄 추가",name:"세 갈래",desc:"세 번째 공격마다 양옆에 탄 추가",pair:"mirror95",combo:"분신도 마지막에 부채꼴 발사"},
+ {id:"mirror95",evolved:"대시가 끝나면 더 강한 원소 충격파",name:"점액 충격파",desc:"대시가 끝난 자리에 원소 충격파",pair:"fan95",combo:"충격파 때 네 방향 탄 발사"},
+ {id:"fan95",evolved:"공격 2회마다 양옆에 탄 추가",name:"세 갈래",desc:"세 번째 공격마다 양옆에 탄 추가",pair:"mirror95",combo:"충격파 때 네 방향 탄 발사"},
  {id:"feast95",evolved:"흡수 후 적 4명을 관통하는 거대 탄",name:"포식탄",desc:"웅덩이 흡수 후 거대 관통탄 발사",pair:"nova95",combo:"원소폭발 추가탄도 관통"},
  {id:"nova95",evolved:"원소폭발 시 12방향 발사",name:"별똥비",desc:"원소폭발 시 여덟 방향으로 탄 발사",pair:"feast95",combo:"원소폭발 추가탄도 관통"}
 ];
@@ -938,7 +940,7 @@ export const STYLE96={
 };
 export const PAIRS96={
  cleave95:["fan95","측면 탄도 분열"],
- mirror95:["nova95","분신도 별똥비 발사"],
+ mirror95:["nova95","원소폭발 때 충격파도 터짐"],
  reflux95:["feast95","포식탄이 튕겨 맞히면 충전 +8"]
 };
 export const PHASE96={
@@ -1080,7 +1082,7 @@ export const CARD_RECOMMEND_RARITY={common:0,rare:2,epic:4,legend:6};
 // skill = 기술 카드 추가 위력(레벨당 위력 × (배율-1)) · near = 추천 동점 범위(점수 차가 이 안이면 함께 추천)
 // (1.13) 성장 비례 체력: 강화(기술 레벨 + 패시브 카드) 1개마다 일반·정예 +6%, 보스 +4% · 공격 연계(chain113)
 // (1.13) 거리 벌리기 방지: 보스가 멀어진 채 wait초가 지나면 투사체를 쏘며 장거리 돌진(쿨타임 cd)
-export const RUSH113={far:118,wait:1.1,cd:5.5,reach:150,tele:.55,shots:3,spread:.22,speed:105};
+export const RUSH113={far:118,wait:.6,cd:4.5,reach:240,tele:.5,shots:3,spread:.22,speed:105,follow:2};   // 화면 밖·멀면: 몸통 돌진으로 붙은 뒤 탄막 follow번을 쉬지 않고 연속
 export const SCALE113={per:0.05,boss:0.035,eliteChain:0.5};   // 어려움(DIFFS.hard.grow)에서만
 export const TIER113={cost:{base:2,step:.7},order:["common","rare","epic","legend"],mul:{common:1,rare:1.5,epic:2.2,legend:3.2},fixed:["undying","golden","prismGoo","snack"],near:1.2,
   rec:{atk:30,rate:30,spd:14,maxHp:5,heal:1.6,magnet:3,goo:6,decay:3,revive:10,fillGoo:3,splash:1,skill:9,branch:12,build:8}};

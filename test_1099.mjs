@@ -45,10 +45,9 @@ for(const branch of ["A","B"]){
   assert.equal(s.p.hp,s.p.max-(a?1:0));
  }
  {
-  const [s,e]=evo("mirror95",branch);fire(s,0);let n=0;
-  for(let i=0;i<220;i++){tick(s);n+=s.shots.length;s.shots=[]}
-  assert.equal(n,a?6:0);
-  if(!a){fire(s);assert(s.shots.some(b=>b.secondary==="copy"))}
+  const [s,e]=evo("mirror95",branch);e.x=s.p.x+30;e.y=s.p.y;fire(s,0);let hits=0,old=e.hp;   // 1.13: A 넓은 충격파 · B 여진(두 번)
+  for(let i=0;i<120;i++){tick(s);if(e.hp!==old){hits++;old=e.hp;}}
+  assert(hits>=(a?1:2));
  }
  {
   const [s,e]=evo("fan95",branch);e.x+=60;fire(s);fire(s);wait(s,33);

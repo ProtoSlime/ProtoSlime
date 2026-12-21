@@ -688,6 +688,16 @@ $$("[data-buy]").forEach(b => jelly(b, () => { const k = b.dataset.buy; if (buyH
 }
 jelly($("shopRef"), () => { if (refreshShop(meta)) { saveMeta(); sfx.play("slotOpen"); drawShop(); } else { sfx.play("locked"); toast(`마나석 ${SHOP.refresh}개가 필요해요`); } }, null);
 $("verTxt").textContent = `${UPDATE.label} ${UPDATE.ver}`;
+// (1.17) 최신 버전 자동 확인: 서버의 index.html을 캐시 없이 받아 버전이 다르면 새 버전으로 다시 불러옴(폰·홈 화면 앱이 예전 파일을 붙잡는 문제)
+async function checkLatest() {
+  if (!/^https?:/.test(location.protocol)) return;
+  try {
+    const url = location.origin + location.pathname, txt = await (await fetch(url + "?t=" + Date.now(), { cache: "no-store" })).text();
+    const v = (txt.match(/ver:"([0-9.]+)"/) || [])[1];
+    if (v && v !== UPDATE.ver && sessionStorage.getItem("proto.reloadFor") !== v) { sessionStorage.setItem("proto.reloadFor", v); saveRun?.(); location.replace(url + "?v=" + v); }
+  } catch {}
+}
+checkLatest(); document.addEventListener("visibilitychange", () => { if (!document.hidden && scene !== "game") checkLatest(); });
 jellyHud();
 // 디버그 토스트(연출 토글 표시)
 let toastT = 0;
@@ -1385,6 +1395,8 @@ function stageHud(force) {
   const left = Math.max(0, Math.ceil(stageDur(s) - s.stageT)), rw = nextReward();
   const txt = (s.boss ? "보스전" : `보스 <i>${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</i>`) + (rw ? ` <img src="${ICO[SKILLS[rw].icon]}" alt="보상 ${SKILLS[rw].name}">` : "");
   if (force || STAGE._v !== txt) { STAGE._v = txt; STAGE.innerHTML = txt; STAGE.classList.toggle("soon", !s.boss && left <= 10); }
+  if (s.el) { const RI = $("resInfo"), it = `<span>${El.field(s)?.name || STAGES[0].name}</span>` + (s.boss ? "<span>보스전</span>" : `<span>보스</span><i>${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</i>`);
+    if (force || RI._v !== it) { RI._v = it; RI.innerHTML = it; RI.classList.toggle("soon", !s.boss && left <= 10); } }
   const b = s.boss && s.en.find(e => e.id === s.boss);
   if (b) {
     if (BOSSBAR.hidden||BOSSBAR._phase!==!!b.awake96) { BOSSBAR._phase=!!b.awake96; BOSSBAR.hidden = false; document.body.classList.add("boss"); const def=BOSS_DEFS[b.kind],pic=$("bossFace");
@@ -1579,7 +1591,7 @@ function handle(e) {
     case "knight": sfx.play("slam"); pop(s.p.x, s.p.y - 24, "기사의 일격!", "#e8d8f5", "big"); break;
     case "revive": sfx.play("heal"); buildHearts(); pop(e.x, e.y - 20, "다시 말랑!", "#b4f25c", "big"); break;
     case "manaPick": sfx.play("manaPick"); pop(e.x, e.y - 14, `마나석 +${e.n}`, "#a8ecff"); break;
-    case "tmpHeart": sfx.play("heal"); if (!e.quiet) pop(e.x, e.y - 8, "+1 임시", "#ffb02e"); break;
+    case "tmpHeart": sfx.play("heal"); if (!e.quiet) pop(e.x, e.y - 8, "임시 체력 +1", "#ffb02e"); break;
     case "heal": sfx.play("heal"); if (e.item) pop(e.x, e.y - 8, "+1", "#ff4d7d"); break;
     case "stone": sfx.play("stone"); bump(RES); kick($("slimeBtn"), 0.12); break;
     case "upgrade": sfx.play("upgrade"); kick($("slimeBtn"), 0.3); break;

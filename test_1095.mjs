@@ -40,10 +40,10 @@ const fire=(s,i=1)=>{s.cd.shot=s.cd.dash=0;const skill=[];skill[i]=true;step(s,{
  equip(s,'fan95');equip(s,'mirror95');
  for(let i=0;i<3;i++)fire(s);
  assert.equal(s.shots.length,5);
- s.shots=[];fire(s,0);assert(s.el.clone);
+ s.shots=[];fire(s,0);   // 1.13: 점액 충격파 + 세 갈래 → 대시 끝에 4방향 탄
  let n=0;
- for(let i=0;i<200;i++){tick(s);n+=s.shots.length;s.shots=[];}
- assert.equal(n,5);assert(!s.el.clone);
+ for(let i=0;i<60;i++){tick(s);n=Math.max(n,s.shots.filter(b=>b.secondary==="fan").length);}
+ assert.equal(n,4);assert(!s.el.clone);
 }
 {
  const [s,e]=setup('snail');equip(s,'feast95');equip(s,'nova95');

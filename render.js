@@ -949,11 +949,9 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     const F = s.forage; if (!F) return; const p = s.p, reach = FORAGE.chest.reach;
     for (const q of F.plants) {                                     // 점액 식물(채집 전·중·후)
       if (q.state === "gone" || !visible(q.x,q.y,40)) continue;
-      const name = `plant_${q.kind}${q.rare ? "_rare" : ""}`, st0 = q.state;
+      const name = `plant_${q.kind}`, st0 = q.state;   // (1.13) 희귀(왕관) 모습 없이 일반 식물만
       if (st0 !== "vanish") disc(q.x, q.y + 1, 5, 37, 37, 0.34);
-      if (q.rare) glow(q.x, q.y - 7, 10, FORAGE.plants.kinds[q.kind].col[0], 0.14 + 0.05 * Math.sin(s.t * 3 + q.id));
       foot(animId(name, st0, q.t), q.x, q.y);
-      if (q.rare && st0 === "idle" && (frame + q.id * 9) % 36 < 4) px(q.x + 4, q.y - 15, 12, 2, 2);   // 희귀 반짝
     }
     for (const c of F.chests) {
       if(!visible(c.x,c.y,44)) continue;                                     // 고대 유물 상자
@@ -1415,14 +1413,6 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     for (const k of st.sucks) { const t = k.t / 0.14, b0 = ENEMIES[k.kind].frames[0] + "S"; squish(R[`${b0}@${k.col}`] ? `${b0}@${k.col}` : b0, k.x + (p.x - k.x) * t, k.y + (p.y - k.y) * t + 2, 1 - t, 1 - t * 0.6, -4, -6); }
 
     // 슬라임
-    if(s.el?.clone&&CFG.buildCards){
-      const clone=s.el.clone;
-      ctx.save();ctx.globalAlpha=.72;
-      if(clone.twin)squish("slime@"+(R["slime@"+s.skin]?s.skin:"base"),clone.twin.x,clone.twin.y+2,.8,.8,-8,-13);
-      squish("slime@"+(R["slime@"+s.skin]?s.skin:"base"),clone.x,clone.y+2,.8,.8,-8,-13);
-      ctx.restore();
-      for(let i=0;i<clone.left;i++)px(clone.x-4+i*3,clone.y-12,12,2,2);
-    }
     const gk = R["slimeG@" + s.skin] ? "@" + s.skin : "@base";                // 돌진 잔상 = 지금 스킨 색
     if (s.splitT <= 0) for (const g of st.ghosts) if(Math.hypot(g.x-p.x,g.y-p.y)>19*p.size)squish((g.life > 0.08 ? "slimeG" : "slimeG2") + gk, g.x, g.y + 3, g.sx * p.size, g.sy * p.size, -8, -13);
     if(s.el&&p.dashT>0&&p.castDash){

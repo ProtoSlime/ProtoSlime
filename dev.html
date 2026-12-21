@@ -170,6 +170,11 @@ body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 #hearts.shake{animation:hs .3s}@keyframes hs{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 #res{display:flex;gap:6px;align-items:center;padding:2px 8px 2px 4px;font-size:12px;font-family:var(--g11)}
 #res img{width:18px;height:18px}
+/* (1.13) HUD 간소화: 원소 모드는 강화석 · 지대 · 보스 시간을 한 상자로(지대·보스 상자 숨김) */
+#resInfo{display:none}body.tri #resInfo{display:flex;gap:6px;align-items:center;white-space:nowrap;padding-left:6px;border-left:2px solid #3b2d4f33}#resInfo i{font-style:normal;color:#b02f6e}#resInfo.soon i{animation:hs .5s steps(2) infinite}
+body.tri #elMeter,body.tri #stageLbl{display:none!important}
+body.tri #boons b{box-shadow:none;border:6px solid transparent;border-image:var(--fr-cream) 12 fill / 6px;border-left-width:6px;padding:0 4px;position:relative}body.tri #boons b::before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:3px;background:var(--bc,#ffd55a)}
+@media (max-width:719px){body.tri #combo{left:auto;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 96px);text-align:right;font-size:16px}}
 #atk{color:#b02f6e;margin-left:6px}
 #devBtn[aria-pressed=true]{border-image-source:var(--fr-pink)}
 .bump{animation:hj .35s cubic-bezier(.2,1.8,.4,1)}
@@ -248,7 +253,7 @@ body.dimopen #banner,body.dimopen #tip{visibility:hidden}
 #tut .tskip{pointer-events:auto;font-size:12px;font-family:var(--g11);padding:4px 7px;line-height:1;background:#e64d7d;border:0;box-shadow:0 2px #8c2a52;color:#fff7ec;cursor:pointer}
 .tut-hl{animation:tutHl .7s steps(2) infinite!important}@keyframes tutHl{0%{filter:brightness(1.45) drop-shadow(0 0 0 #fff36b)}100%{filter:brightness(1) drop-shadow(0 0 0 transparent)}}
 body.boss #tut{top:calc(max(10px,env(safe-area-inset-top)) + 62px)}
-@media (max-width:719px){#tut{top:calc(max(10px,env(safe-area-inset-top)) + 176px)}body.boss #tut{top:calc(max(10px,env(safe-area-inset-top)) + 222px)}}
+@media (max-width:719px){#tut,body.boss #tut{top:calc(max(10px,env(safe-area-inset-top)) + 108px)}}
 .starts .locked img{opacity:.35;filter:grayscale(1)}
 @media (pointer:coarse){.starts button{width:64px;height:64px}.starts img{width:28px;height:28px}.diffs button{height:72px}}
 /* 새 기술 버튼: 커졌다 줄어듦 → 누를 때까지 통통 + 화살표 (scale·translate 속성 = 말캉 transform과 겹치지 않음) */
@@ -612,7 +617,7 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
   <canvas id="cv"></canvas>
   <div id="fx"></div>
   <div id="joy"><i></i></div>
-  <div id="hud"><div id="hearts"></div><div id="res" class="px"><img id="stoneIco" alt="강화석"><span id="stones">0</span><small id="cardProgress" hidden></small><span id="atk" hidden></span></div><div id="goo" role="button" aria-label="웅덩이 색 게이지 (누르면 설명)"></div><button id="elMeter" class="jelly" hidden><span id="fieldLine"></span><span id="chargeLine"><b id="chargeBar"></b><strong id="chargeText"></strong></span></button><div id="stageLbl"></div><div id="boons"></div></div>
+  <div id="hud"><div id="hearts"></div><div id="res" class="px"><img id="stoneIco" alt="강화석"><span id="stones">0</span><span id="resInfo"></span><small id="cardProgress" hidden></small><span id="atk" hidden></span></div><div id="goo" role="button" aria-label="웅덩이 색 게이지 (누르면 설명)"></div><button id="elMeter" class="jelly" hidden><span id="fieldLine"></span><span id="chargeLine"><b id="chargeBar"></b><strong id="chargeText"></strong></span></button><div id="stageLbl"></div><div id="boons"></div></div>
   <div id="tip" hidden></div>
   <div id="tut" hidden></div>
   <div id="jtoast" hidden></div>

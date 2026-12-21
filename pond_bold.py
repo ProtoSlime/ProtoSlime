@@ -23,12 +23,12 @@ def component(c,w,h):
   for n,ch in enumerate(pairs[c]):
    for j,b in enumerate(component(ch,(w-1)//2,h)):rows[j]|=b<<(n*((w+2)//2))
  elif c in "ㄱㄴㄷㅁㅋㅌㄹㅂㅍ":
-  if c in "ㄹㅌㅂ":t=min(t,max(1,(h-2)//3))
+  if c in "ㄹㅌㅂㅋ":t=min(t,max(1,(h-2)//3))   # (1.18) ㅋ 가운데 획이 위 획과 붙어 ㄱ처럼 보이던 것
   if c!="ㄴ" and c!="ㅂ":bar(0)
   if c not in "ㄱㅋ":bar(h-t)
   if c in "ㄷㄴㅁㅂㅌ":stem(0)
   if c in "ㄱㅋㅁㅂ":stem(w-u)
-  if c in "ㅋㅌㅂㄹ":bar((h-t)//2)
+  if c in "ㅋㅌㅂㄹ":bar(min(h-t,max(t+2,(h-t)//2)) if c=="ㅋ" else (h-t)//2)   # (1.18) ㅋ 가운데 획은 위 획과 한 칸 띄움(작은 크기에서 ㄱ처럼 보이던 것)
   if c=="ㄹ":
    box(w-u,0,u,(h+t)//2);box(0,(h-t)//2,u,h)
   if c=="ㅍ":

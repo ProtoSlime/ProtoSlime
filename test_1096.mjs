@@ -39,8 +39,8 @@ function trial(id){
 }
 console.log("PASS fire detonation/trail, bounce + double dash limit, grass dash bloom");
 {
- const [s,e]=trial("water");equip(s,"mirror95");equip(s,"nova95");fire(s,0);s.el.charge=100;fire(s,2);
- assert.equal(s.shots.filter(b=>b.secondary==="echo").length,8);
+ const [s,e]=trial("water");equip(s,"mirror95");equip(s,"nova95");e.x=s.p.x+20;e.y=s.p.y;const hp=e.hp;s.el.charge=100;fire(s,2);
+ assert(e.hp<hp);   // 1.13: 원소폭발 + 충격파 조합
 }
 {
  const [s,e]=trial("water");equip(s,"reflux95");equip(s,"feast95");s.en=[{...e,hp:1e4,max:1e4,rootT:99,cd:999},{...e,id:e.id+1,y:e.y+30,hp:1e4,max:1e4,rootT:99,cd:999}];s.p.fed=true;fire(s);const b=s.shots.find(b=>b.fed);assert(b);const t2=s.en[1];b.home=true;b.target=t2.id;b.hitIds=[];b.hits=0;b.x=t2.x;b.y=t2.y;const q=s.el.charge;tick(s);

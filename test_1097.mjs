@@ -49,7 +49,7 @@ for(const key of ["cleave95","reflux95","mirror95","fan95","feast95","nova95"]){
  const [s,e]=setup("snail");e.rootT=10;e.cd=999;
  equip(s,key);s.bossKills=1;
  if(key==="mirror95"){
-  fire(s,0);let n=0;for(let i=0;i<300;i++){tick(s);n+=s.shots.length;s.shots=[]}assert.equal(n,5)
+  e.x=s.p.x+30;e.y=s.p.y;const hp=e.hp;fire(s,0);for(let i=0;i<60;i++)tick(s);assert(e.hp<hp)   // 1.13 충격파
  }else if(key==="nova95"){
   s.el.charge=100;fire(s,2);assert.equal(s.shots.filter(b=>b.secondary==="nova").length,12)
  }else if(key==="fan95"){fire(s);fire(s);assert.equal(s.shots.length,4)}

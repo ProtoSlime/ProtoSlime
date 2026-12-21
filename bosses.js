@@ -11,7 +11,8 @@ export function bossFrame(e) {
 }
 export function bossChoice(s,e,d){
  if(!CFG.combat1094||!BC[BOSS_DEFS[e.kind]?.affinity])return null;
- if(e.chain113)return e.chain113;   // (1.13) 장판 연계(시전 시작 때 지움)
+ if(e.chain113)return e.chain113;
+ if(e.followShots113>0)return "volley";   // (1.13) 돌진 뒤 연속 탄막   // (1.13) 장판 연계(시전 시작 때 지움)
  if(d<=BC.slam.range&&s.t>=(e.slamReady||0)&&e.lastCast!=="slam")return "slam";
  const cycle=(CFG.phase96&&e.awake96&&PHASE96[BOSS_DEFS[e.kind].affinity])||BC.cycle;
  return cycle[(e.turn||0)%cycle.length];
@@ -62,6 +63,8 @@ export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
       e.st="tele";e.tm=follow112;e.dodged=false;
       return;
     }
+    if(P.id==="rush113"){e.followShots113=RUSH113.follow;e.st="walk";e.cd=0;return;}   // 돌진 직후 쉬지 않고 탄막
+    if(e.followShots113>0&&P.mode==="projectile"){e.st="walk";e.cd=.05;return;}
     e.st="rest";
     e.tm=CFG.combat109&&s.gm==="normal"?bossRest(s):0.55;
     e.restStart=0;
@@ -72,14 +75,15 @@ export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
  e.x+=(tgt.x-e.x)/Math.max(d,0.01)*sp*dt;e.y+=(tgt.y-e.y)/Math.max(d,0.01)*sp*dt;
  // (1.13) 멀리서 견제만 하면: 투사체 + 장거리 돌진으로 거리를 좁힘
  if(CFG.chain113&&s.gm==="normal"&&s.el){
-  e.farT=d>RUSH113.far?(e.farT||0)+dt:0;
+  const off=s.view&&(Math.abs(e.x-s.view.x)>s.view.hw||Math.abs(e.y-s.view.y)>s.view.hh);
+  e.farT=d>RUSH113.far||off?(e.farT||0)+dt:0;
   if(e.farT>RUSH113.wait&&s.t>=(e.rushAt||0)){
    e.farT=0;e.rushAt=s.t+RUSH113.cd;
    const a=Math.atan2(tgt.y-e.y,tgt.x-e.x),col=({fire:"red",water:"blue",grass:"yellow"})[B.affinity];
    for(let i=0;i<RUSH113.shots;i++){const q=a+(i-(RUSH113.shots-1)/2)*RUSH113.spread;s.eshots.push({x:e.x,y:e.y,vx:Math.cos(q)*RUSH113.speed,vy:Math.sin(q)*RUSH113.speed,shape:"bossBolt",phase:i*.93,r:4,life:1.6,dmg:1,col,affinity:B.affinity,provoked:true,owner:e.id});}
    const ci=B.patterns.findIndex(p=>p.mode==="charge");
    e.castMotion=ci<0?0:ci;e.piPattern=e.castMotion;
-   e.volley={id:"rush113",mode:"charge",reach:Math.min(RUSH113.reach,Math.max(40,d-12)),width:14,tele:RUSH113.tele};
+   e.volley={id:"rush113",mode:"charge",reach:Math.min(RUSH113.reach,Math.max(40,d-6)),width:16,tele:RUSH113.tele};
    e.dx=(tgt.x-e.x)/Math.max(d,.01);e.dy=(tgt.y-e.y)/Math.max(d,.01);e.tx=tgt.x;e.ty=tgt.y;e.st="tele";e.tm=RUSH113.tele;e.dodged=false;
    s.ev.push({type:"eshoot",x:e.x,y:e.y});
    return;
@@ -87,6 +91,7 @@ export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
  }
  if(e.cd<=0&&d<(CFG.combat1094?132:115)){
   const choice=bossChoice(s,e,d);
+  if(e.followShots113>0)e.followShots113--;
   if(choice&&choice!=="slam")e.turn=(e.turn||0)+1;
   e.lastCast=choice;
   e.piPattern=choice?(choice==="native"?0:1):(e.pi||0)%B.patterns.length;

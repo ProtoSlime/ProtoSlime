@@ -1266,17 +1266,21 @@ function buildTick(s){
     if(--q.count<=0)delete s.el.rapid99;
     else q.next+=E99.rapidGap;
   }
-  const clone=s.el.clone;
-  if(!clone)return;
-  if(clone.field!==s.el.field||s.t>=clone.end){delete s.el.clone;return;}
-  if(s.t<clone.next||clone.left<=0)return;
-  const t=viewTarget(s,clone.x,clone.y);
-  if(!t)return;
-  const a=Math.atan2(t.y-clone.y,t.x-clone.x);
-  secondary(s,clone,a,BR.clone,"clone");
-  if(clone.twin)secondary(s,clone.twin,Math.atan2(t.y-clone.twin.y,t.x-clone.twin.x),BR.clone,"clone");
-  clone.left--;clone.next=s.t+BR.period;
-  if(!clone.left&&s.cards.fan95)wings(s,clone,a,BR.clone);
+  delete s.el.clone;                                                  // (1.13) 예전 저장의 분신 정리
+  const w=s.el.wave113;
+  if(w&&s.t>=w.at){delete s.el.wave113;if(w.field===s.el.field)shockAt(s,w.x,w.y,w.r,w.power,false);}
+}
+// (1.13) 점액 충격파: 대시가 끝난 자리에서 원소 충격파(구 점액 분신 대체 · 카드 id mirror95 유지)
+// 진화 A 넓은 충격파(반경 1.5배) · B 여진(0.35초 뒤 같은 자리 한 번 더) · 세 갈래와 조합: 충격파 때 4방향 탄
+function shock113(s){
+  const p=s.p,mode=path99(s,"mirror95"),r=BR.wave*(mode==="A"?1.5:1),power=BR.wavePower*(evolved97(s)?1.25:1);
+  shockAt(s,p.x,p.y,r,power,true);
+  if(mode==="B")s.el.wave113={x:p.x,y:p.y,r,power:power*.8,at:s.t+.35,field:s.el.field};
+}
+function shockAt(s,x,y,r,power,first){
+  const c=s.p.castDash||El.cast(s,"dash");
+  bloom96(s,c,{x,y},{r,power});
+  if(first&&s.cards.fan95)for(let i=0;i<4;i++)secondary(s,{x,y},i*Math.PI/2+Math.PI/4,BR.clone,"fan");
 }
 export function step(s, inp, dt) {
   if(s.el?.pending)return;
@@ -1287,7 +1291,7 @@ export function step(s, inp, dt) {
   if(s.el&&CFG.buildCards){
     buildTick(s);
     if(s.cards.nova95&&s.el.charge<previousCharge&&inp.skill?.[2]){
-      if(CFG.combos96&&s.el.clone)for(let i=0;i<BR.spokes;i++)secondary(s,s.el.clone,(i+.5)*Math.PI*2/BR.spokes,BR.burst*STYLE96.echo,"echo");
+      if(CFG.combos96&&s.cards.mirror95)shockAt(s,s.p.x,s.p.y,BR.wave,BR.wavePower,false);   // 별똥비 + 충격파 조합
       const spokes=BR.spokes+(evolved97(s)?4:0);
       for(let i=0;i<spokes;i++)secondary(s,s.p,Math.atan2(s.p.fy,s.p.fx)+i*Math.PI*2/spokes,BR.burst,"nova",0,s.cards.feast95?2:0);
     }
@@ -1330,14 +1334,6 @@ export function step(s, inp, dt) {
       if (best) { const d = dist(best, p) || 1; p.fx = (best.x - p.x) / d; p.fy = (best.y - p.y) / d; }
     }
     if (s.el) p.castDash=El.cast(s,"dash");
-    if(s.el&&CFG.buildCards&&s.cards.mirror95){
-      const clone=s.el.clone={x:p.x,y:p.y,field:s.el.field,next:s.t+.12,end:s.t+1.6+(evolved97(s)?2*BR.period:0),left:BR.cloneCount+(evolved97(s)?2:0)};
-      const mode=path99(s,"mirror95");
-      if(mode==="A"){
-        const x=E99.twinOffset*p.fy,y=-E99.twinOffset*p.fx;
-        clone.twin={x:p.x-x,y:p.y-y};clone.x+=x;clone.y+=y;clone.left=3;
-      }else if(mode==="B"){clone.left=0;clone.end=s.t+E99.copyTime;clone.copy=true;}
-    }
     if(CFG.combat109&&s.el){p.rewarded=false;p.reflected=false;p.dashStart=s.t;}
     p.dashT = surf?STYLE96.water.second:P.dashTime; p.trail96=0; p.buf = 0; p.dx = p.fx; p.dy = p.fy; p.hitIds = []; p.armor = DP.armor;
     if(CFG.styles96&&CFG.playerElements&&s.el?.id==="water")p.surfUntil=surf?0:s.t+STYLE96.water.window;
@@ -1357,6 +1353,7 @@ export function step(s, inp, dt) {
     p.x += p.dx * P.dashSpeed * dt; p.y += p.dy * P.dashSpeed * dt;
     if (p.dashT <= 0) {
       p.vx = p.dx * P.speed * P.dashCarry; p.vy = p.dy * P.speed * P.dashCarry; s.ev.push({ type: "dashEnd" });
+      if (s.el && CFG.buildCards && s.cards.mirror95) shock113(s);   // (1.13) 점액 충격파(구 점액 분신)
       if (s.mods.dashLand) { aoe(s, p.x, p.y, TRAIL.land.r, TRAIL.land.dmg * s.atkMul, 0, 0.5, "slam"); s.ev.push({ type: "fx", k: "rush", x: p.x, y: p.y, snd: "split" }); }   // (0.9) 말랑 착지
       p.inv = Math.max(p.inv, p.armor ? FE.armorIframes : FE.dashIframes);      // 돌진 직후 짧은 무적 → 박고 바로 맞지 않음
       if (DP && DP.wave) { aoe(s, p.x, p.y, DP.wave.r, DP.wave.dmg, DP.wave.slow || 0, 0.5, "dash"); s.ev.push({ type: "wave", x: p.x, y: p.y, r: DP.wave.r }); }
@@ -1410,12 +1407,6 @@ export function step(s, inp, dt) {
         else if(mode==="A")for(const d of [-2,-1,1,2])secondary(s,p,a+d*.24,E99.fanPower,"fan");
         else wings(s,p,a);
       }
-    }
-    const clone=s.el.clone;
-    if(clone?.copy&&path99(s,"mirror95")==="B"){
-      const angle=t?Math.atan2(t.y-clone.y,t.x-clone.x):a;
-      secondary(s,clone,angle,E99.copyPower,"copy");
-      if(p.fanIndex===0&&s.cards.fan95)wings(s,clone,angle,BR.clone);
     }
     s.shots.push({cast:c,primary:true,big:big||fed,fed,x:p.x,y:p.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:o.life*v/speed,r:fed?6:o.r,pierce:fed?(path99(s,"feast95")==="B"?Number.MAX_SAFE_INTEGER:evolved97(s)?4:2):0,hits:0,hitIds:[]});
     const counter110=releaseCapture(s,a);

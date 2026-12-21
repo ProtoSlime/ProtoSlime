@@ -168,3 +168,46 @@ render.js의 groundShadow는 기본 스프라이트의 하단 윤곽을 따라 1
 - 일반 모드에서 CFG.patterns112와 SALVO112가 보스 탄막을 제어한다. 쉬움은 기본 탄수에서 2발 감소(최소 3발), 간격 1.3배, 탄환 착탄 장판 없음. 보통은 1.11 유지. 어려움은 두 번째 예고 시작 시 다시 조준하며 0.56초 후 2발 줄인 탄막을 발사한다. 추가 탄은 착탄 장판을 만들지 않는다.
 - CFG.stamps112, STAMPS112, meta.stamps112 사용. 일반 모드 클리어 시 플레이 원소와 난이도 조합을 1회 기록한다. 스킨과 무관하다. 원소별 3종 완성 시 전용 치장, 9종 완성 시 별의 궤도 지급. 이전 저장에 원소별 승리 이력이 없어 소급하지 않는다.
 - test_1094는 1.11 롤백 동작 검사, test_112는 신규 패턴과 저장·지급 검사. test_ui_112.py는 도장 3개를 주입해 전당 표시·모자 장착·어려움 진입 검사. bot_112.jsonl은 난이도별 3원소 × 3숙련도 × 6시드다.
+
+## 1.13 ~ 1.16 · 튜토리얼·카드 통합·보스 연계·주사율 (2026-12-21)
+이 항목이 이전 안내보다 우선한다. 세이브 키는 유지(예전 저장은 자동 변환). 빌드 node tools/build.mjs, 회귀 테스트 node tools/test_all.mjs(현재 규칙 12개 묶음). test_resources·test_elements·test_elite·test_reboot·test_hub·test_tactical·test_108은 예전 규칙(수동 강화·원소 전환·중립 원소생물·@napi-rs/canvas) 전용이라 실패가 정상이며 test_all에서 제외했다.
+
+### 강화 구조 (data.js CFG·TIER113)
+- CFG.manualUpgrades=false: 슬라임 강화 창(R·강화 버튼) 제거. 강화는 카드로만. 강화석 하나로 통일(카드가 s.stones를 씀). 예전 저장의 cardProgress는 복원 시 강화석과 합쳐 삭제(core restore). 개발자 무료 강화(freeStones)일 때만 강화 창이 열림(body.dev-free).
+- CFG.tierPool113: 모든 카드가 모든 등급으로 나오고 등급은 수치만 정함. TIER113.mul(일반1·희귀1.5·영웅2.2·전설3.2)로 카드 원래 등급 대비 환산, fixed 목록(부활·황금 심장·삼원색·간식)과 수치 없는 카드는 원래 등급 이상에서만. 기술 카드는 등급에 따라 추가 위력 pow113(=(배율-1)×레벨당 위력, elements.cast에 더함). 설명은 core.t113Desc가 수치로 다시 씀(i18n RULES에 정규식 번역).
+- 카드 비용 TIER113.cost(2+0.7×picks). 기술 카드가 없는 제시는 첫 칸을 기술 카드로 교체. 추천 recommendCards: 실제 수치 점수(TIER113.rec), 최고점과 near(1.2) 안이면 최대 2장, 같은 기술의 두 분기는 하나만.
+- 상인: 방문마다 품목당 1회(s.forkBought).
+
+### 원소·외형·전투
+- 원소 카드 선택 시 s.skin=원소(연못에서 원소 스킨 제거, 저장된 원소 스킨은 base로). 치장은 연못 스킨 기준 유지. 연못 칸은 data-easy(탭 판정 관대), 유료 스킨은 두 번 눌러 구매.
+- 역류 → 튕김탄(id reflux95 유지): 플레이어로 돌아오지 않고 BUILD_RULES.bounceRange 안의 안 맞힌 적에게 튕김(core.bounceTarget). 진화 A 튕김 폭발, B 주탄 튕김 8회 적중마다 하트 1.
+- 원소폭발: CFG.live97 duration .8 · step .4 · first/tick 1.5 → 착지 1회 + 0.4초 뒤 1회, 범위 전체(elements.land97).
+- 보스 장판 연계(CFG.chain113): 고리(ring)↔내려찍기(slam)가 끝나자마자 반대쪽이 이어짐(e.chain113, bossChoice는 지우지 않고 시전 시작 때 삭제). 예고 배율 DIFFS.chain(쉬움1·보통.85·어려움.5). 안전 띠 BOSS_COMBAT slam.r 32 / ring.inner 60.
+- 보스 쉬는 시간 BOSS_COMBAT[diff].rest·gap(쉬움 1.0/1.0, 보통 .78/.69, 어려움 .14/.12) → bosses.bossRest.
+- 거리 벌리기 방지 RUSH113: 보스와 118 이상 1.1초 → 투사체 3발 + 장거리 돌진(e.volley id rush113), 5.5초 쿨타임.
+- 어려움만 상향: DIFFS.hard hp 1.6·spawn .72·elite 18·attack +1(동시 공격)·grow(강화 1개당 일반·정예 체력 +5%, 보스 +3.5%: SCALE113)·정예 50% 연속 공격. 쉬움·보통은 1.12 수치.
+- 도망 상자가 멀어지면 순간이동 대신 도망 성공(core despawn).
+- 풀 원소 탄·효과의 노랑을 초록으로(ELEMENTS.grass.pal[4], atlas의 bp_grass_/fx_grass_ 색 치환, render 탄 색).
+
+### 튜토리얼 (main.js TUT)
+- 원소 모드 첫 3판(또는 설정>조작 가이드>튜토리얼 다시 하기, proto10.tutForce). 7단계: 이동·원소탄·대시·웅덩이·카드·원소폭발·보스 카운터. 한 줄 알약 UI(#tut), 모바일은 해당 버튼 깜빡임(.tut-hl), 건너뛰기 버튼. 저장 proto10.tut.
+- 코어 연동 s.tut113(현재 단계): 보스 시계 정지, 일반 스폰 대신 약하고 공격하지 않는 연습 몬스터 3마리(peacefulCreature), 원소폭발 단계는 게이지 즉시 충전 + 2연타에 쓰러지는 정예 4마리(core.tutStep113).
+
+### 화면·UI
+- 기술 버튼: 원소색 원(--ci-el-*, pixelui), 아이콘은 원소별 기술 아이콘에 잉크 외곽선·채도를 미리 구움(main.outlined, CSS 필터 미사용). 강화석 아이콘은 바닥 강화석 그림. 카드 그림은 기술·분기/효과 아이콘(cardIco113).
+- 제거: 다음 카드까지 강화석, 원소폭발 % 줄. 채집 문구는 "마나석 +1"처럼 짧게. 근력·미끄럼 → 공격력·이동 속도. 일시정지 버튼 크림색, PC 단축키 표시는 버튼 아래.
+- 화면 주사율 인식: 60·75·90·120·144·165Hz 중 가까운 값으로 로직 스텝(main.fpsWatch, __goo.hz). 아이폰 사파리는 웹을 60Hz로 묶어 120 불가.
+- 모바일: manifest.webmanifest(fullscreen·landscape) 추가, 첫 터치에 전체화면+가로 고정 시도(안드로이드). 배포 시 manifest도 Pages에 올릴 것.
+- 버그: 로비 복귀 시 보스 체력바 잔존, 원소 선택 전 기술 아이콘 생성 오류 수정.
+
+### QA
+- node tools/test_all.mjs 전부 통과. test_113이 1.13 이후 기능(6분기·튕김탄·등급 카드·튜토리얼 스폰·보스 돌진)을 검사. 브라우저: CHROMIUM_BIN 지정 후 python tools/test_ui_112.py.
+- 봇(난이도×3원소×3숙련×6판): 클리어율 쉬움 93% · 보통 83% · 어려움 17%. 실기기(아이폰·120Hz)는 미검증.
+
+## 1.17 ~ 1.18
+- 자동 최신화(main.checkLatest): 켤 때·앱 복귀 시 서버 index.html을 캐시 없이 받아 ver가 다르면 ?v=버전으로 다시 불러옴(세션당 버전별 1회, 전투 중 제외).
+- 점액 분신(mirror95) → 점액 충격파: 대시가 끝난 자리에 원소 충격파(BUILD_RULES.wave 34·wavePower .9). 진화 A 반경 1.5배, B 0.35초 뒤 여진. 세 갈래와 조합 시 4방향 탄, 별똥비와 조합 시 원소폭발 때 충격파. 예전 저장의 s.el.clone은 자동 삭제.
+- RUSH113: 보스가 화면 밖이거나 118 이상 0.6초 → 플레이어 근처까지 몸통 돌진(피해) 후 탄막 2번을 쉬지 않고 연속(e.followShots113).
+- 희귀(왕관) 식물 제거(FORAGE.plants.rareChance 0, 그림도 일반만). 임시 하트 문구 "임시 체력 +1".
+- HUD(원소 모드): 강화석·지대·보스 시간을 한 상자(#resInfo)로, 지대/보스 상자 숨김. 버프 칩 정렬, 세로 화면 콤보는 오른쪽.
+- 글꼴: tools/pond_bold.py의 ㅋ 가운데 획을 위 획과 2칸 띄움(클·콤이 글·곰처럼 보이던 것) → assets/font/ProtoPondBold.woff 재생성(fontTools). 빌드 시 index.html에 내장.
