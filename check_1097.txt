@@ -1,0 +1,29 @@
+PASS syntax
+PASS payouts x3, partial, duplicate prevention, honors and records
+PASS auto open x3 while dashing
+PASS 10 new signatures
+PASS boss1 muzzle, frames, counts, colored landing, slam and annulus
+PASS bossThief muzzle, frames, counts, colored landing, slam and annulus
+PASS boss2 muzzle, frames, counts, colored landing, slam and annulus
+PASS dash 8 directions, 2 scales, draw order and clearance
+PASS animated shots and ground fire 4 4
+PASS animated shots and ground water 4 4
+PASS animated shots and ground grass 4 4
+PASS first offer 100 seeds, 6 cards
+PASS combinations, cap, save restoration and reset
+PASS cosmetics, migration, no duplicates
+PASS fire detonation/trail, bounce + double dash limit, grass dash bloom
+PASS three additional pair effects
+PASS phase II preview and launch boss1 9
+PASS phase II preview and launch bossThief 8
+PASS phase II preview and launch boss2 8
+PASS independent release switches off
+PASS 30 burst cases, area, lock, entry, exit, serialization, rollback, 30/60/120
+PASS 3 field bonuses, overlapping pools
+PASS 6 evolved card mechanics
+PASS ko 1920 1080
+PASS en 390 844
+PASS ja 844 390
+PASS hall, equipping hat, new card selection in Chromium
+PASS Shift A 1955.0000000000002 1938.6000000000006
+PASS Shift B 1912 1880

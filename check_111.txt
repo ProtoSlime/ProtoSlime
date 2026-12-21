@@ -1,0 +1,56 @@
+PASS syntax
+PASS 60 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS 120 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS rollback
+PASS payouts x3, partial, duplicate prevention, honors and records
+PASS auto open x3 while dashing
+PASS 10 new signatures
+PASS boss1 muzzle, frames, counts, colored landing, slam and annulus
+PASS bossThief muzzle, frames, counts, colored landing, slam and annulus
+PASS boss2 muzzle, frames, counts, colored landing, slam and annulus
+PASS dash 8 directions, 2 scales, draw order and clearance
+PASS animated shots and ground fire 4 4
+PASS animated shots and ground water 4 4
+PASS animated shots and ground grass 4 4
+PASS first offer 100 seeds, 6 cards
+PASS combinations, cap, save restoration and reset
+PASS cosmetics, migration, no duplicates
+PASS fire detonation/trail, bounce + double dash limit, grass dash bloom
+PASS three additional pair effects
+PASS phase II preview and launch boss1 9
+PASS phase II preview and launch bossThief 8
+PASS phase II preview and launch boss2 8
+PASS independent release switches off
+PASS 30 burst cases, area, lock, entry, exit, serialization, rollback, 30/60/120
+PASS 3 field bonuses, overlapping pools
+PASS 6 evolved card mechanics
+PASS six branches A
+PASS six branches B
+PASS boss reward, ordering, reset, rollback
+PASS 30 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS 60 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS 120 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS 100 layouts
+PASS altar cost, replay, pool, bounty, timed end, dash and shot, hidden chest, reset, rollback
+PASS atlas image and all sprite coordinates 1557
+PASS dash capture, counter and three forms ko 1920 1080
+PASS dash capture, counter and three forms en 390 844
+PASS dash capture, counter and three forms ja 844 390
+ko altar F
+제단
+♥ −1 → 강화석 +6
+ko hunt F
+정예 토벌
+젤리 +20 · 강화석 +5
+PASS exploration ko 1920 1080
+en altar Altar
+♥ −1 → Gems +6
+en hunt Hunt elite
+Jelly +20 · Gems +5
+PASS exploration en 390 844
+ja altar 祭壇
+♥ −1 → 強化石 +6
+ja hunt 精鋭討伐
+ゼリー +20 · 強化石 +5
+PASS exploration ja 844 390
+PASS exploration strings EN JA

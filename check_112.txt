@@ -1,0 +1,39 @@
+PASS syntax
+PASS 60 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS 120 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS rollback
+PASS payouts x3, partial, duplicate prevention, honors and records
+PASS auto open x3 while dashing
+PASS 10 new signatures
+PASS boss1 muzzle, frames, counts, colored landing, slam and annulus
+PASS bossThief muzzle, frames, counts, colored landing, slam and annulus
+PASS boss2 muzzle, frames, counts, colored landing, slam and annulus
+PASS dash 8 directions, 2 scales, draw order and clearance
+PASS animated shots and ground fire 4 4
+PASS animated shots and ground water 4 4
+PASS animated shots and ground grass 4 4
+PASS first offer 100 seeds, 6 cards
+PASS combinations, cap, save restoration and reset
+PASS cosmetics, migration, no duplicates
+PASS fire detonation/trail, bounce + double dash limit, grass dash bloom
+PASS three additional pair effects
+PASS phase II preview and launch boss1 9
+PASS phase II preview and launch bossThief 8
+PASS phase II preview and launch boss2 8
+PASS independent release switches off
+PASS 30 burst cases, area, lock, entry, exit, serialization, rollback, 30/60/120
+PASS 3 field bonuses, overlapping pools
+PASS 6 evolved card mechanics
+PASS six branches A
+PASS six branches B
+PASS boss reward, ordering, reset, rollback
+PASS 30 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS 60 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS 120 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS 100 layouts
+PASS altar cost, replay, pool, bounty, timed end, dash and shot, hidden chest, reset, rollback
+PASS 9 boss and difficulty combinations, locked follow-up paths, no third volley
+PASS old save, stamps, repeat clears, eligibility, 4 unique rewards and rollback
+PASS hall, hat and hard start ko
+PASS hall, hat and hard start en
+PASS hall, hat and hard start ja

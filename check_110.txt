@@ -1,0 +1,50 @@
+PASS syntax
+PASS 60 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS 120 Hz simulation: reflection limit, timeout, save, power, turn, counter, dodge
+PASS rollback
+PASS payouts x3, partial, duplicate prevention, honors and records
+PASS auto open x3 while dashing
+PASS 10 new signatures
+PASS boss1 muzzle, frames, counts, colored landing, slam and annulus
+PASS bossThief muzzle, frames, counts, colored landing, slam and annulus
+PASS boss2 muzzle, frames, counts, colored landing, slam and annulus
+PASS dash 8 directions, 2 scales, draw order and clearance
+PASS animated shots and ground fire 4 4
+PASS animated shots and ground water 4 4
+PASS animated shots and ground grass 4 4
+PASS first offer 100 seeds, 6 cards
+PASS combinations, cap, save restoration and reset
+PASS cosmetics, migration, no duplicates
+PASS fire detonation/trail, bounce + double dash limit, grass dash bloom
+PASS three additional pair effects
+PASS phase II preview and launch boss1 9
+PASS phase II preview and launch bossThief 8
+PASS phase II preview and launch boss2 8
+PASS independent release switches off
+PASS 30 burst cases, area, lock, entry, exit, serialization, rollback, 30/60/120
+PASS 3 field bonuses, overlapping pools
+PASS 6 evolved card mechanics
+PASS six branches A
+PASS six branches B
+PASS boss reward, ordering, reset, rollback
+PASS 30 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS 60 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS 120 Hz capture, limit, save, power, timeout, angle, stage, owner targeting and fallback
+PASS atlas image and all sprite coordinates 1557
+PASS ko 1920 1080
+PASS en 390 844
+PASS ja 844 390
+PASS Shift A 1955.0000000000002 1938.6000000000006
+PASS Shift B 1912 1880
+ko 세 갈래 · 카드 진화 ['부채 난사', '집중 연사']
+ko 별똥비 · 카드 진화 ['별 추적', '메아리']
+PASS ko 1920 1080
+en Triple Shot · Card evolution ['Wide fan', 'Burst fire']
+en Star Rain · Card evolution ['Star seeker', 'Echo burst']
+PASS en 390 844
+ja 三方向弾 · カード進化 ['扇射', '集中連射']
+ja 流星雨 · カード進化 ['追尾星', 'こだま']
+PASS ja 844 390
+PASS dash capture, counter and three forms ko 1920 1080
+PASS dash capture, counter and three forms en 390 844
+PASS dash capture, counter and three forms ja 844 390
