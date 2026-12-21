@@ -34,7 +34,7 @@ const BG_PALETTE = ["#00000000","#3b2d4f","#b02f6e","#ff4d7d","#3f63f0","#4aa8ff
 // - 색: PALETTE 번호만 사용(팔레트 밖 hex 금지) · 확대는 정수배만
 export const CFG = {
   combat109:true,
-  rebootUi:false, skillIcons:true, legacyLobby:true, forestLobby:false, peacefulElements:false, playerElements:true, switchElements:false, matchups:false, overheadElements:false, creatureMoves:true, livingWorld:true, classicElementPicker:true, legacyFieldArt:false, patterns112:true, stamps112:true, explore111:true,absorb110:true,burstForm110:true,choice99:true, live97:{"burst":true,"fields":true,"evolution":true,"balance":true,"duration":1.6,"step":0.2,"first":0.64,"tick":0.08,"fire":0.82,"water":0.46,"grass":0.5,"fieldCd":3,"lavaDps":6,"current":0.45,"root":0.75}, styles96:true,phase96:true,combos96:true,buildCards:true, clearPrizes:true, combat1094:true, autoChest:true, attackVariety:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
+  rebootUi:false, skillIcons:true, legacyLobby:true, forestLobby:false, peacefulElements:false, playerElements:true, switchElements:false, matchups:false, overheadElements:false, creatureMoves:true, livingWorld:true, classicElementPicker:true, legacyFieldArt:false, patterns112:true, stamps112:true, explore111:true,absorb110:true,burstForm110:true,choice99:true, live97:{"burst":true,"fields":true,"evolution":true,"balance":true,"duration":0.8,"step":0.4,"first":1.5,"tick":1.5,"fire":0.82,"water":0.46,"grass":0.5,"fieldCd":3,"lavaDps":6,"current":0.45,"root":0.75}, styles96:true,phase96:true,combos96:true,buildCards:true, clearPrizes:true, combat1094:true, autoChest:true, attackVariety:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
   species: true, lobbyV: 2, fork: true, modes: true, pngArt: true, pngLobby: true, pngSlime: false, pngTiles: false, pngObst: true, pngUi: true, pngFx: true, brightMap: true, bossTint: true, spawnTint: true, killRings: false, minionCrown: false,   // (0.903) PNG 슬라임·바닥 타일은 옛 도트로 되돌림(스위치만 남김)   // (0.7) 롤백 스위치: species=false → 시작 슬라임 끔(모두 기본) · lobbyV=1 → 0.6 로비(배치·그림·부화장 없음)
   tick: 1 / 60,
   lobbyDash: { spd: 190, t: 0.1, cd: 0.4 },   // (0.9) 로비 돌진 거리 짧게(40 → 19)   // (0.8) 로비에선 돌진만 사용(Space / 버튼) · 속도·시간·쿨타임
@@ -105,7 +105,10 @@ export const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-export const UPDATE = {ver:"1.12",label:"release",notes:[
+export const UPDATE = {ver:"1.13",label:"release",notes:[
+  "원소를 고르면 슬라임도 그 원소 모습으로 · 연못 치장 탭 개선",
+  "역류 → 튕김탄: 탄이 근처 적에게 튕겨 감 · 대시 효과 위치 조정",
+  "원소폭발: 2회 강타로 위력 대폭 상승",
   "난이도별 탄막과 원소 승리 도장",
   "원소 결정 · 숨은 상자 · 희귀 웅덩이 · 제단과 정예 토벌",
   "탄환 흡수와 반격 · 원소폭발 변신",
@@ -643,12 +646,12 @@ export const EVOLUTION99={
   ],
   "reflux95": [
     [
-      "귀환 폭발",
-      "복귀탄이 처음 맞힌 적 주변에 폭발"
+      "튕김 폭발",
+      "튕긴 탄이 처음 맞힌 적 주변에 폭발"
     ],
     [
-      "생명 회수",
-      "주탄 8발 회수마다 하트 1개 회복"
+      "생명 흡수",
+      "주탄이 8번 튕겨 맞힐 때마다 하트 1개 회복"
     ]
   ],
   "mirror95": [
@@ -693,12 +696,12 @@ export const EVOLUTION99={
   ]
 }};
 export const BUILD_RULES={
-  cap:3,shots:36,shard:.45,angle:.58,recall:.55,clone:.55,period:.38,cloneCount:3,
+  cap:3,shots:36,shard:.45,angle:.58,recall:.55,bounceRange:96,clone:.55,period:.38,cloneCount:3,
   volley:.48,interval:3,feed:1.45,burst:.72,spokes:8
 };
 export const BUILD_CARDS=[
- {id:"cleave95",evolved:"첫 적중 시 세 갈래로 분열",name:"분열 탄환",desc:"첫 적중 시 두 갈래로 분열",pair:"reflux95",combo:"파편도 되돌아옴"},
- {id:"reflux95",evolved:"복귀하는 탄이 적 5명 관통",name:"역류",desc:"적중하거나 사거리가 끝나면 탄이 돌아옴",pair:"cleave95",combo:"파편도 되돌아옴"},
+ {id:"cleave95",evolved:"첫 적중 시 세 갈래로 분열",name:"분열 탄환",desc:"첫 적중 시 두 갈래로 분열",pair:"reflux95",combo:"파편도 튕겨 나감"},
+ {id:"reflux95",evolved:"튕긴 탄이 적 5명 연쇄 타격",name:"튕김탄",desc:"적중하거나 사거리가 끝나면 근처 적에게 튕겨 감",pair:"cleave95",combo:"파편도 튕겨 나감"},
  {id:"mirror95",evolved:"돌진 출발점에 5회 공격하는 분신 생성",name:"점액 분신",desc:"대시 출발점에 세 번 쏘는 분신 생성",pair:"fan95",combo:"분신도 마지막에 부채꼴 발사"},
  {id:"fan95",evolved:"공격 2회마다 양옆에 탄 추가",name:"세 갈래",desc:"세 번째 공격마다 양옆에 탄 추가",pair:"mirror95",combo:"분신도 마지막에 부채꼴 발사"},
  {id:"feast95",evolved:"흡수 후 적 4명을 관통하는 거대 탄",name:"포식탄",desc:"웅덩이 흡수 후 거대 관통탄 발사",pair:"nova95",combo:"원소폭발 추가탄도 관통"},
@@ -928,7 +931,7 @@ export const STYLE96={
 export const PAIRS96={
  cleave95:["fan95","측면 탄도 분열"],
  mirror95:["nova95","분신도 별똥비 발사"],
- reflux95:["feast95","포식탄 회수 시 충전 +8"]
+ reflux95:["feast95","포식탄이 튕겨 맞히면 충전 +8"]
 };
 export const PHASE96={
  fire:["field","volley","ring","field","native"],

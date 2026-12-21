@@ -10,6 +10,8 @@
 <script>if (/^ko\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")) document.title = "프로토슬라임";</script>
 <link rel="icon" type="image/png" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 
 <script>
@@ -1051,7 +1053,7 @@ const BG_PALETTE = ["#00000000","#3b2d4f","#b02f6e","#ff4d7d","#3f63f0","#4aa8ff
 // - 색: PALETTE 번호만 사용(팔레트 밖 hex 금지) · 확대는 정수배만
 const CFG = {
   combat109:true,
-  rebootUi:false, skillIcons:true, legacyLobby:true, forestLobby:false, peacefulElements:false, playerElements:true, switchElements:false, matchups:false, overheadElements:false, creatureMoves:true, livingWorld:true, classicElementPicker:true, legacyFieldArt:false, patterns112:true, stamps112:true, explore111:true,absorb110:true,burstForm110:true,choice99:true, live97:{"burst":true,"fields":true,"evolution":true,"balance":true,"duration":1.6,"step":0.2,"first":0.64,"tick":0.08,"fire":0.82,"water":0.46,"grass":0.5,"fieldCd":3,"lavaDps":6,"current":0.45,"root":0.75}, styles96:true,phase96:true,combos96:true,buildCards:true, clearPrizes:true, combat1094:true, autoChest:true, attackVariety:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
+  rebootUi:false, skillIcons:true, legacyLobby:true, forestLobby:false, peacefulElements:false, playerElements:true, switchElements:false, matchups:false, overheadElements:false, creatureMoves:true, livingWorld:true, classicElementPicker:true, legacyFieldArt:false, patterns112:true, stamps112:true, explore111:true,absorb110:true,burstForm110:true,choice99:true, live97:{"burst":true,"fields":true,"evolution":true,"balance":true,"duration":0.8,"step":0.4,"first":1.5,"tick":1.5,"fire":0.82,"water":0.46,"grass":0.5,"fieldCd":3,"lavaDps":6,"current":0.45,"root":0.75}, styles96:true,phase96:true,combos96:true,buildCards:true, clearPrizes:true, combat1094:true, autoChest:true, attackVariety:true, goldenSlime:false, tacticalWaves:true, manualUpgrades:true, fastPickup:true, elements: true, elementMobs:true, eliteMobs:true, elementTuning: {stagePower:[1,1.08,1.16,1.30,1.45], lateCost:3,hitCap:2},
   species: true, lobbyV: 2, fork: true, modes: true, pngArt: true, pngLobby: true, pngSlime: false, pngTiles: false, pngObst: true, pngUi: true, pngFx: true, brightMap: true, bossTint: true, spawnTint: true, killRings: false, minionCrown: false,   // (0.903) PNG 슬라임·바닥 타일은 옛 도트로 되돌림(스위치만 남김)   // (0.7) 롤백 스위치: species=false → 시작 슬라임 끔(모두 기본) · lobbyV=1 → 0.6 로비(배치·그림·부화장 없음)
   tick: 1 / 60,
   lobbyDash: { spd: 190, t: 0.1, cd: 0.4 },   // (0.9) 로비 돌진 거리 짧게(40 → 19)   // (0.8) 로비에선 돌진만 사용(Space / 버튼) · 속도·시간·쿨타임
@@ -1122,7 +1124,10 @@ const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-const UPDATE = {ver:"1.12",label:"release",notes:[
+const UPDATE = {ver:"1.13",label:"release",notes:[
+  "원소를 고르면 슬라임도 그 원소 모습으로 · 연못 치장 탭 개선",
+  "역류 → 튕김탄: 탄이 근처 적에게 튕겨 감 · 대시 효과 위치 조정",
+  "원소폭발: 2회 강타로 위력 대폭 상승",
   "난이도별 탄막과 원소 승리 도장",
   "원소 결정 · 숨은 상자 · 희귀 웅덩이 · 제단과 정예 토벌",
   "탄환 흡수와 반격 · 원소폭발 변신",
@@ -1660,12 +1665,12 @@ const EVOLUTION99={
   ],
   "reflux95": [
     [
-      "귀환 폭발",
-      "복귀탄이 처음 맞힌 적 주변에 폭발"
+      "튕김 폭발",
+      "튕긴 탄이 처음 맞힌 적 주변에 폭발"
     ],
     [
-      "생명 회수",
-      "주탄 8발 회수마다 하트 1개 회복"
+      "생명 흡수",
+      "주탄이 8번 튕겨 맞힐 때마다 하트 1개 회복"
     ]
   ],
   "mirror95": [
@@ -1710,12 +1715,12 @@ const EVOLUTION99={
   ]
 }};
 const BUILD_RULES={
-  cap:3,shots:36,shard:.45,angle:.58,recall:.55,clone:.55,period:.38,cloneCount:3,
+  cap:3,shots:36,shard:.45,angle:.58,recall:.55,bounceRange:96,clone:.55,period:.38,cloneCount:3,
   volley:.48,interval:3,feed:1.45,burst:.72,spokes:8
 };
 const BUILD_CARDS=[
- {id:"cleave95",evolved:"첫 적중 시 세 갈래로 분열",name:"분열 탄환",desc:"첫 적중 시 두 갈래로 분열",pair:"reflux95",combo:"파편도 되돌아옴"},
- {id:"reflux95",evolved:"복귀하는 탄이 적 5명 관통",name:"역류",desc:"적중하거나 사거리가 끝나면 탄이 돌아옴",pair:"cleave95",combo:"파편도 되돌아옴"},
+ {id:"cleave95",evolved:"첫 적중 시 세 갈래로 분열",name:"분열 탄환",desc:"첫 적중 시 두 갈래로 분열",pair:"reflux95",combo:"파편도 튕겨 나감"},
+ {id:"reflux95",evolved:"튕긴 탄이 적 5명 연쇄 타격",name:"튕김탄",desc:"적중하거나 사거리가 끝나면 근처 적에게 튕겨 감",pair:"cleave95",combo:"파편도 튕겨 나감"},
  {id:"mirror95",evolved:"돌진 출발점에 5회 공격하는 분신 생성",name:"점액 분신",desc:"대시 출발점에 세 번 쏘는 분신 생성",pair:"fan95",combo:"분신도 마지막에 부채꼴 발사"},
  {id:"fan95",evolved:"공격 2회마다 양옆에 탄 추가",name:"세 갈래",desc:"세 번째 공격마다 양옆에 탄 추가",pair:"mirror95",combo:"분신도 마지막에 부채꼴 발사"},
  {id:"feast95",evolved:"흡수 후 적 4명을 관통하는 거대 탄",name:"포식탄",desc:"웅덩이 흡수 후 거대 관통탄 발사",pair:"nova95",combo:"원소폭발 추가탄도 관통"},
@@ -1945,7 +1950,7 @@ const STYLE96={
 const PAIRS96={
  cleave95:["fan95","측면 탄도 분열"],
  mirror95:["nova95","분신도 별똥비 발사"],
- reflux95:["feast95","포식탄 회수 시 충전 +8"]
+ reflux95:["feast95","포식탄이 튕겨 맞히면 충전 +8"]
 };
 const PHASE96={
  fire:["field","volley","ring","field","native"],
@@ -2746,6 +2751,7 @@ function land97(s,c,t,damage,knock,center){
   f.x=center.x;f.y=center.y;
   for(const o of lock?[t]:s.en)if(valid(o)&&(lock||distance(o,center)<=c.radius))f.seen["e"+o.id]=k.step;
   if(t)impact(s,c,t,damage,knock,k.first,0,0,center);
+  if(!lock)for(const o of [...s.en])if(o!==t&&valid(o)&&distance(o,center)<=c.radius)elementalDamage(s,c,o,c.damage*k.tick,damage,0,0,"ult",true);   // (1.13) 원소폭발 = 착지 1회 + 0.4초 뒤 1회, 범위 전체
 }
 
 function status(e,k,t) {
@@ -3172,7 +3178,7 @@ return { get clearSites() { return clearSites; }, get siteHit() { return siteHit
 })();
 __M.core = (() => {
 const {exploreStep,bountyKill,clearSites,siteHit} = __M.explore;
-const {COMBAT_FEEL: FEEL,ELEMENTS: CAP_ELEMENTS} = __M.data;
+const {COMBAT_FEEL: FEEL,ELEMENTS: CAP_ELEMENTS,SKINS: SKIN_DEFS} = __M.data;
 const {bossStep,bossChoice} = __M.bosses;
 const {grantStones,pullPickup,oreOverlap,separatePlant} = __M.resources;
 const {EVOLUTION99: E99,STYLE96,PAIRS96,BUILD_CARDS,BUILD_RULES: BR,BOSS_COMBAT: BC,SIGNATURES,EXTRA_ATTACKS,CREATURE_MOVES: MOVES,REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES: TW,PICKUP_TUNING: PICK} = __M.data;
@@ -3455,6 +3461,15 @@ function reflectShot(s,b,oldX,oldY) {
   cast.radius=0;
   cast.turn=0;
   s.shots.push({cast,returned:true,x:b.x,y:b.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:k.life,r:k.r,pierce:0,hits:0,hitIds:[]});
+}
+// (1.13) 튕김탄 대상: 아직 안 맞힌 가장 가까운 적(사거리 BR.bounceRange)
+function bounceTarget(s,b){
+  let best=null,bd=(BR.bounceRange||96)**2;
+  for(const e of s.en){
+    if(e.dead||e.st==="enter"||b.hitIds.includes(e.id)||peacefulCreature(s,e))continue;
+    const d=(e.x-b.x)**2+(e.y-b.y)**2; if(d<bd){bd=d;best=e;}
+  }
+  return best;
 }
 function hurtPlayer(s, n) {
   const p = s.p;
@@ -4565,16 +4580,12 @@ function step(s, inp, dt) {
     s.ev.push({ type: "shoot", dx: Math.cos(base), dy: Math.sin(base), big: false });
   }
   for (const b of s.shots) {
-    if(b.home){
-      const d=dist(p,b);
-      if(d<=5){
-        if(b.primary&&path99(s,"reflux95")==="B"){
-          s.el.caught99=((s.el.caught99||0)+1)%E99.healCount;
-          if(!s.el.caught99&&p.hp<p.max){p.hp++;s.ev.push({type:"heal",hp:p.hp});}
-        }
-        if(CFG.combos96&&b.fed)El.charge(s,STYLE96.refund);b.life=0;continue;}
-      const speed=SKILL_DEFS.shot.speed*1.25;
-      b.vx=(p.x-b.x)/d*speed;b.vy=(p.y-b.y)/d*speed;
+    if(b.home){                                                       // (1.13) 튕김탄: 플레이어 쪽으로 돌아오지 않고 근처 적에게 튕김
+      let t=b.target!=null&&s.en.find(e=>e.id===b.target&&!e.dead&&e.st!=="enter"&&!b.hitIds.includes(e.id));
+      if(!t){t=bounceTarget(s,b);b.target=t?t.id:null;}
+      if(!t){b.life=0;continue;}
+      const d=dist(t,b)||1,speed=SKILL_DEFS.shot.speed*1.25;
+      b.vx=(t.x-b.x)/d*speed;b.vy=(t.y-b.y)/d*speed;
     }else if(b.cast?.turn) {
       const t=viewTarget(s,b.x,b.y);
       if(t) {
@@ -4598,6 +4609,11 @@ function step(s, inp, dt) {
         else El.impact(s,b.cast,e,dmgEnemy,knock);
         if(!b.hits&&e.st!=="enter"&&b.cast.field===s.el?.field){
           if(b.home&&path99(s,"reflux95")==="A")bloom96(s,b.cast,e,E99.blast);
+          if(b.home&&b.primary&&path99(s,"reflux95")==="B"){
+            s.el.caught99=((s.el.caught99||0)+1)%E99.healCount;
+            if(!s.el.caught99&&p.hp<p.max){p.hp++;s.ev.push({type:"heal",hp:p.hp});}
+          }
+          if(b.home&&CFG.combos96&&b.fed)El.charge(s,STYLE96.refund);
           if(!b.home&&b.fed&&path99(s,"feast95")==="A")bloom96(s,b.cast,e,E99.feast);
           if(!b.home&&b.secondary==="shard"&&path99(s,"cleave95")==="B"){
             for(const side of [-1,1])secondary(s,b,Math.atan2(b.vy,b.vx)+side*BR.angle,E99.split,"chip",e.id);
@@ -4614,7 +4630,7 @@ function step(s, inp, dt) {
       else if (b.goo) gooShotHit(s, b, e);
       else if (b.acid) acidShotHit(s, b, e);
       else dmgEnemy(s, e, b.dmg * (b.hits >= 1 ? b.pierceMul : 1), b.vx / v * kn, b.vy / v * kn, b.spit ? "spit" : b.mini ? "split" : "shot");
-      b.hitIds.push(e.id); b.hits++;
+      b.hitIds.push(e.id); b.hits++; if (b.home) b.target = null;
       if (b.hits > b.pierce) { if (b.spit) spitLand(s, b); b.life = 0; b.hitE = true; break; }
     }
     if (b.life > 0) for (const o of s.ores) {                                  // 탄이 돌더미에 맞으면 캐고 소모
@@ -4623,8 +4639,9 @@ function step(s, inp, dt) {
       if (b.hits > b.pierce) b.life = 0; break;
     }
     if(b.life<=0&&CFG.buildCards&&s.cards.reflux95&&!b.home&&(b.primary||b.secondary==="shard")&&b.cast.field===s.el.field){
-      b.home=true;b.life=1.45;b.cast={...b.cast,damage:b.cast.damage*BR.recall,turn:0};
-      b.hitIds=[];b.hits=0;b.pierce=evolved97(s)?5:2;
+      const t=bounceTarget(s,b);
+      if(t){b.home=true;b.target=t.id;b.life=1.45;b.cast={...b.cast,damage:b.cast.damage*BR.recall,turn:0};
+        b.hits=0;b.hitE=false;b.pierce=evolved97(s)?4:1;}
     }
     if (b.life <= 0 && !b.hitE && b.spit) spitLand(s, b);
     if (b.life <= 0 && !b.hitE && b.acid) { const A = acidP(s); if (A.poolOn) addPool(s, b.x, b.y, A.poolR, A.pool.life, "acid"); s.ev.push({ type: "fx", k: "acidSplat", x: b.x, y: b.y }); }   // 빗나가도 바닥에 고임
@@ -5179,6 +5196,7 @@ function pickCard(s, i) {
   if(s.el?.pending||c.kind==="element"){
     if(!s.el?.pending||c.kind!=="element"||!["fire","water","grass"].includes(c.element))return false;
     s.el.id=c.element;s.el.pending=false;s.offer=null;
+    if(SKIN_DEFS[c.element])s.skin=c.element;                              // (1.13) 고른 원소 = 슬라임 외형
     s.ev.push({type:"element"});
     return true;
   }
@@ -5994,7 +6012,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
     const p = s.p;
     if (CFG.pngFx) { const a = FXMAP[e.type === "fx" ? e.k : e.type]; if (a && R[`fx_${a}0`] && st.anims.length < 40) st.anims.push({ id: "fx_" + a, x: e.x ?? p.x, y: (e.y ?? p.y) - (a === "bolt" || a === "fire" || a === "ice" ? 0 : 3), t: 0, bottom: a === "bolt" || a === "fire" || a === "ice" || a === "splash" }); }
     switch (e.type) {
-      case "dash": { const K = (SKINS[s.skin] || SKINS.base).idx; kickDir(e.dx, e.dy, J.dashStretch); st.u.x = -0.12; burst(p.x - e.dx * 21*p.size, p.y - 3 - e.dy * 21*p.size, 6, [K[0], K[1], 12], 24, 0.18); break; }   // 돌진 먼지 = 스킨 색
+      case "dash": { const K = (SKINS[s.skin] || SKINS.base).idx; kickDir(e.dx, e.dy, J.dashStretch); st.u.x = -0.12; burst(p.x - e.dx * 9*p.size, p.y - 3 - e.dy * 9*p.size, 6, [K[0], K[1], 12], 24, 0.18); break; }   // 돌진 먼지 = 스킨 색
       case "dashEnd": { const K = (SKINS[s.skin] || SKINS.base).idx; st.q.x = J.landSquash * 0.7; st.q.v = 0; burst(p.x, p.y + 3, 4, [K[1], K[0]], 25, 0.25); break; }
       // 타격·처치의 파편·흔들림·번쩍임은 JuiceManager(juice.js)가 처리. 여기선 몸 반응만
       case "capture110": {
@@ -6688,7 +6706,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
     if(s.el&&p.dashT>0&&p.castDash){
       const r=R["fx_"+p.castDash.element+"_dash_"+Math.floor(s.t*12)%4];
       if(r){
-        const distance=Math.ceil(r.w/2+17*p.size+2);
+        const distance=Math.ceil(r.w/2+2*p.size);                         // (1.13) 몸 뒤쪽에 붙여 그림(슬라임이 앞을 덮음) · 떨어진 투사체처럼 보이던 문제
         ctx.save();
         ctx.translate(Math.round(p.x-ox-p.dx*distance),Math.round(p.y-oy-4-st.hop-p.dy*distance));
         ctx.rotate(Math.atan2(p.dy,p.dx));
@@ -7811,6 +7829,9 @@ const getLang = () => lang;
 // [영어, 일본어]
 const D = {
 
+ "원소를 고르면 슬라임도 그 원소 모습으로 · 연못 치장 탭 개선": ["Your slime now takes the look of its element · Easier pond taps", "選んだ元素の姿に変身・池の着せ替えを押しやすく"],
+ "역류 → 튕김탄: 탄이 근처 적에게 튕겨 감 · 대시 효과 위치 조정": ["Backflow → Ricochet: shots bounce to nearby foes · Dash effect repositioned", "逆流→跳弾：近くの敵へ跳ねる・ダッシュ演出の位置を調整"],
+ "원소폭발: 2회 강타로 위력 대폭 상승": ["Elemental Burst: two heavy hits, much stronger", "元素爆発：2回の強打で威力大幅アップ"],
  "난이도별 탄막과 원소 승리 도장": [
   "Boss volleys and elemental stamps",
   "難易度別の弾幕と元素スタンプ"
@@ -7941,21 +7962,21 @@ const D = {
   "Two shards split once more on hit",
   "2つの破片が命中時に再分裂"
  ],
- "귀환 폭발": [
-  "Backblast",
-  "帰還爆発"
+ "튕김 폭발": [
+  "Ricochet blast",
+  "跳弾爆発"
  ],
- "복귀탄이 처음 맞힌 적 주변에 폭발": [
-  "Returning shots explode on first hit",
-  "戻る弾の初撃で爆発"
+ "튕긴 탄이 처음 맞힌 적 주변에 폭발": [
+  "Ricochets explode on first hit",
+  "跳ねた弾の初撃で爆発"
  ],
- "생명 회수": [
-  "Life return",
-  "生命回収"
+ "생명 흡수": [
+  "Life drain",
+  "生命吸収"
  ],
- "주탄 8발 회수마다 하트 1개 회복": [
-  "Catch 8 main shots to heal 1 heart",
-  "主弾を8発回収するとハートを1回復"
+ "주탄이 8번 튕겨 맞힐 때마다 하트 1개 회복": [
+  "Heal 1 heart every 8 main-shot ricochet hits",
+  "主弾の跳弾が8回命中するとハートを1回復"
  ],
  "쌍둥이": [
   "Twins",
@@ -8024,7 +8045,7 @@ const D = {
 ,
 
  "픽셀 데이터 무손실 압축 · 중복 파일 정리":["Lossless sprite compression and file cleanup","ドット絵の可逆圧縮・重複ファイル整理"],
-"첫 적중 시 세 갈래로 분열": ["Split in three on first hit", "初撃で3方向に分裂"], "돌진 출발점에 5회 공격하는 분신 생성": ["Leave a 5-shot clone on dash", "ダッシュで5回攻撃する分身を残す"], "복귀하는 탄이 적 5명 관통": ["Returning shots pierce 5 foes", "戻る弾が敵5体を貫通"], "공격 2회마다 양옆에 탄 추가": ["Side shots every other attack", "攻撃2回ごとに左右にも発射"], "흡수 후 적 4명을 관통하는 거대 탄": ["Absorb to fire a giant shot piercing 4", "吸収後に敵4体を貫く巨大弾"], "원소폭발 시 12방향 발사": ["Burst fires in 12 directions", "元素爆発で12方向に発射"],
+"첫 적중 시 세 갈래로 분열": ["Split in three on first hit", "初撃で3方向に分裂"], "돌진 출발점에 5회 공격하는 분신 생성": ["Leave a 5-shot clone on dash", "ダッシュで5回攻撃する分身を残す"], "튕긴 탄이 적 5명 연쇄 타격": ["Ricochets chain through 5 foes", "跳ねた弾が敵5体に連鎖"], "공격 2회마다 양옆에 탄 추가": ["Side shots every other attack", "攻撃2回ごとに左右にも発射"], "흡수 후 적 4명을 관통하는 거대 탄": ["Absorb to fire a giant shot piercing 4", "吸収後に敵4体を貫く巨大弾"], "원소폭발 시 12방향 발사": ["Burst fires in 12 directions", "元素爆発で12方向に発射"],
 
  "원소폭발 지속 피해 · 보스 처치 후 카드 진화 · 필드별 웅덩이":["Sustained burst · Card evolution · Field pools","持続する元素爆発・カード進化・地形別の水たまり"],
  "카드 진화":["Card evolution","カード進化"],
@@ -8033,7 +8054,7 @@ const D = {
  "씨앗 발아 · 돌진으로 즉시 개화":["Plant seeds · Dash to bloom","種をまく・ダッシュで開花"],
  "측면 탄도 분열":["Side shots split too","左右の弾も分裂"],
  "분신도 별똥비 발사":["Clone fires a starburst","分身も流星を放つ"],
- "포식탄 회수 시 충전 +8":["Catch a feast shot for +8 charge","捕食弾の回収でゲージ+8"],
+ "포식탄이 튕겨 맞히면 충전 +8":["Feast ricochet hits give +8 charge","捕食弾の跳弾命中でゲージ+8"],
  "원소별 전투 방식 · 추가 조합 3종 · 보스 2페이즈":["Element styles · 3 new combos · Boss phase II","元素別の戦法・新たな連携3種・ボス第2形態"],
 
  "공격 전환 카드 6종 · 조합 효과 3종":["6 attack cards and 3 combos","攻撃変化カード6種・連携効果3種"],
@@ -8041,9 +8062,9 @@ const D = {
  "공격 전환":["Attack","攻撃変化"],
  "분열 탄환":["Split Shot","分裂弾"],
  "첫 적중 시 두 갈래로 분열":["Split in two on first hit","初撃で弾が二つに分裂"],
- "파편도 되돌아옴":["Shards return too","破片も戻る"],
- "역류":["Backflow","逆流"],
- "적중하거나 사거리가 끝나면 탄이 돌아옴":["Shots return on hit or at max range","命中時か射程の端で弾が戻る"],
+ "파편도 튕겨 나감":["Shards ricochet too","破片も跳ねる"],
+ "튕김탄":["Ricochet","跳弾"],
+ "적중하거나 사거리가 끝나면 근처 적에게 튕겨 감":["Shots ricochet to a nearby foe on hit or at max range","命中時か射程の端で近くの敵へ跳ねる"],
  "점액 분신":["Slime Twin","分身"],
  "대시 출발점에 세 번 쏘는 분신 생성":["Dash leaves a twin that fires 3 times","ダッシュ地点に3回撃つ分身を残す"],
  "분신도 마지막에 부채꼴 발사":["Twin ends with a fan","分身の最終弾も扇状に"],
@@ -8861,10 +8882,11 @@ addEventListener("resize", applyOrient); if (typeof ResizeObserver !== "undefine
 // 진짜 전체화면: 첫 터치 때 전체화면 요청(안드로이드 등 지원 기기) + 가로 고정이면 기기 방향 잠금(되면 CSS 회전 없이 가로) — iOS 사파리는 미지원이라 위 측정 상자로 꽉 채움
 function goFull() {
   const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
-  if (!coarse || !rq || document.fullscreenElement || document.webkitFullscreenElement) return;
-  try { const pr = rq.call(d, { navigationUI: "hide" }); (pr && pr.then ? pr : Promise.resolve()).then(() => { if (!autoMobile && orient !== "auto" && screen.orientation?.lock) screen.orientation.lock(orient === "land" ? "landscape" : "portrait").catch(() => {}); setTimeout(applyOrient, 300); }).catch(() => {}); } catch {}
+  const lockLand = () => { if (autoMobile && screen.orientation?.lock) screen.orientation.lock("landscape").catch(() => {}); setTimeout(applyOrient, 300); };   // (1.13) 모바일 = 가로 고정
+  if (!coarse || !rq || document.fullscreenElement || document.webkitFullscreenElement) { if (coarse && (document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches)) lockLand(); return; }
+  try { const pr = rq.call(d, { navigationUI: "hide" }); (pr && pr.then ? pr : Promise.resolve()).then(() => { if (autoMobile) lockLand(); else { if (orient !== "auto" && screen.orientation?.lock) screen.orientation.lock(orient === "land" ? "landscape" : "portrait").catch(() => {}); setTimeout(applyOrient, 300); } }).catch(() => {}); } catch {}
 }
-addEventListener("pointerup", goFull, { passive: true });
+addEventListener("pointerup", goFull, { passive: true }); addEventListener("pointerdown", goFull, { passive: true, once: true });   // (1.13) 첫 터치부터 바로 전체화면
 // iOS: 주소창이 접히거나 문서가 살짝 밀리면 고정 요소의 터치 위치와 그림이 어긋남 → 문서를 항상 맨 위로
 const pin0 = () => { if (scrollX || scrollY) scrollTo(0, 0); };
 addEventListener("scroll", pin0, { passive: true }); visualViewport?.addEventListener("resize", pin0); visualViewport?.addEventListener("scroll", pin0);
@@ -8936,7 +8958,7 @@ function jelly(el, onTap, snd = "click", onLong = null) {
     // 누르는 순간의 영역을 기억 + 포인터 캡처: 버튼이 찌그러지며 손가락/커서 밖으로 빠져도 떼는 순간을 놓치지 않음(탭 씹힘 방지)
     const r = el.getBoundingClientRect(); o.rect = { l: r.left - 14, t: r.top - 14, r: r.right + 14, b: r.bottom + 14 };
     try { el.setPointerCapture(e.pointerId); } catch {}
-    o.sc = el.closest(".dim") ? el.closest(".mlist,.panel,.skins") : null; o.st0 = o.sc ? o.sc.scrollTop : 0;   // 창 안 버튼: 스크롤 중이면 누름 취소
+    o.sc = el.closest(".dim") ? el.closest(".mlist,.panel,.skins") : null; o.st0 = o.sc ? o.sc.scrollTop : 0; o.easy = el.hasAttribute("data-easy");   // (1.13) 연못 칸: 손떨림·짧은 스크롤에 관대   // 창 안 버튼: 스크롤 중이면 누름 취소
     if (o.sc && onLong) {                                              // 창 안에서 커질 때 잘리지 않게: 가장자리 칸은 안쪽으로 커짐
       const c = o.sc.getBoundingClientRect(), m = 40;
       const hx = r.left - c.left < m ? "0%" : c.right - r.right < m ? "100%" : "50%", vy = r.top - c.top < m ? "0%" : "100%";
@@ -8947,13 +8969,13 @@ function jelly(el, onTap, snd = "click", onLong = null) {
     if (onLong) o.timer = setTimeout(() => { if (o.moved) return; o.long = true; o.target = 0; o.gt = 0.06; o.gv += 0.45; sfx.play("boing"); navigator.vibrate?.(15);
       setTimeout(() => { o.gt = 0; onLong(); }, 220); }, 420);
   });
-  el.addEventListener("pointermove", e => { if (o.target && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) > (onLong || o.sc ? 10 : 24)) { o.moved = true; clearTimeout(o.timer); } });   // 창 안(스크롤 가능)은 10px만 움직여도 탭 아님   // 손떨림 허용(길게 누르기 있는 버튼만 엄격)
+  el.addEventListener("pointermove", e => { if (o.target && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) > (o.easy ? 18 : onLong || o.sc ? 10 : 24)) { o.moved = true; clearTimeout(o.timer); } });   // 창 안(스크롤 가능)은 10px만 움직여도 탭 아님   // 손떨림 허용(길게 누르기 있는 버튼만 엄격)
   const release = e => {
     clearTimeout(o.timer);
     if (o.target === 0 && !o.long) return;
     o.target = 0; o.v = 0;
     const R = o.rect, inside = !R || (e.clientX >= R.l && e.clientX <= R.r && e.clientY >= R.t && e.clientY <= R.b);
-    const scrolled = performance.now() - tapEatT < 150 || o.sc && (Math.abs(o.sc.scrollTop - o.st0) > 2 || performance.now() - lastScroll < 180);   // 스크롤했거나 관성 스크롤 중 → 누름 아님
+    const scrolled = o.easy ? !!o.sc && Math.abs(o.sc.scrollTop - o.st0) > 12 : performance.now() - tapEatT < 150 || o.sc && (Math.abs(o.sc.scrollTop - o.st0) > 2 || performance.now() - lastScroll < 180);   // 스크롤했거나 관성 스크롤 중 → 누름 아님
     pointerRejected = o.long || o.moved || scrolled || !inside;
     if (e.type === "pointerup" && !el.disabled && !pointerRejected) {
       if(e.pointerType==="touch")lastTouchRelease={el,t:performance.now(),x:e.clientX,y:e.clientY};
@@ -9026,10 +9048,12 @@ function drawHatch() {
     setTimeout(() => { if (open.at(-1) === "hatchDim") closeDim(); }, 180);   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘(언어 창과 같음)
   }, "click"));
 }
-let skin = "base"; try { skin = SKINS[localStorage.getItem("goo10.skin")] ? localStorage.getItem("goo10.skin") : "base"; } catch {}
+let skin = "base"; try { const k = localStorage.getItem("goo10.skin"); skin = SKINS[k] && !SKINS[k].effectColor ? k : "base"; } catch {}   // (1.13) 원소 스킨은 연못에서 고르지 않음(전투 원소가 정함)
 let hat = null; try { hat = HATS[localStorage.getItem("goo10.hat")] ? localStorage.getItem("goo10.hat") : null; } catch {}
 const hatOk = (k, sk) => !!HATS[k] && (!HATS[k].only || HATS[k].only.includes(sk));
 const hatOn = () => (hat && hatOk(hat, skin) ? hat : null);   // 스킨에 맞지 않는 모자는 안 씀
+// (1.13) 전투 원소 = 슬라임 외형(연못 스킨 무시) · 그 외형에 안 맞는 모자는 벗음
+const elementSkin = () => { if (!s || !s.el || !CFG.playerElements || !SKINS[s.el.id]) return; s.skin = s.el.id; if (s.hat && !hatOk(s.hat, s.skin)) s.hat = null; redraw = true; };
 const SCENE_BG = { title: "#3b2d4f", lobby: "#163d2c", game: "#5bbd3c" };   // 화면 밖(주소창·홈 바 아래 등)이 보여도 흰 면 대신 장면 색
 function setScene(n) { input.clear(); scene = n; fit(); document.body.classList.remove("tri","classic-element-picker"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
@@ -9271,7 +9295,7 @@ for(const event of ["fullscreenchange","webkitfullscreenchange"]){
 }
 // ── 판 밖 성장(점액 제단) ── 저장: proto.meta
 let meta = loadMeta((() => { try { return localStorage.getItem("proto10.meta"); } catch { return null; } })()), settled = null;
-if (!skinOpen(meta, skin)) skin = "base";                          // 잠긴 스킨이 저장돼 있으면 기본으로
+if (!skinOpen(meta, skin) || SKINS[skin]?.effectColor) skin = "base";                          // 잠긴 스킨이 저장돼 있으면 기본으로
 const saveMeta = () => { if (meta.inf) meta.jelly = meta.mana = 999999; if (restoring) return; meta.savedAt = Date.now(); try { localStorage.setItem("proto10.meta", JSON.stringify(meta)); } catch {} cloudPush(); };   // 개발자 무제한: 쓰고 나도 다시 채움
 // ── 자동 저장 + 클라우드 저장(무료): 바뀔 때마다 이 기기(localStorage)에 즉시 저장 + Claude 계정의 개인 저장소(artifact db, data/users/<내 id>)에 4초 묶어 올림.
 // 다른 기기에서 열면 더 최근 저장본을 불러옴. 로그인 안 했거나 로컬 파일이면 이 기기에만 저장. Unity 포팅 시: PlayerPrefs + (선택) 무료 클라우드(예: 플랫폼 세이브)로 교체
@@ -9293,7 +9317,7 @@ function cloudPush(now) {
     const c = snap.exists ? snap.data() : null;
     if (c && c.meta && (c.at || 0) > (meta.savedAt || 0) && !(snap.metadata && snap.metadata.fromCache)) {   // 다른 기기에서 더 최근에 저장됨 → 불러오기
       meta = loadMeta(c.meta); try { localStorage.setItem("proto10.meta", JSON.stringify(meta)); } catch {}
-      if (!skinOpen(meta, skin)) skin = "base"; jellyHud(); if (s && s.lobby) { s.flags = lobbyFlags(); s.skin = skin; } toast("클라우드 저장을 불러왔어요");
+      if (!skinOpen(meta, skin) || SKINS[skin]?.effectColor) skin = "base"; jellyHud(); if (s && s.lobby) { s.flags = lobbyFlags(); s.skin = skin; } toast("클라우드 저장을 불러왔어요");
     } else if (!snap.metadata || !snap.metadata.fromCache) cloudPush(true);
   } catch {}
 })();
@@ -9318,7 +9342,7 @@ function resumeRun(pause = true) {                                  // pause = �
   const o = loadRun(); if (!o || busy) return;
   iris(() => {
     ov.hidden = true; setScene("game"); COMBO.hidden = true; diff = o.diff; startSkill = o.startSkill;
-    s = o.s; s.freeStones=dev; s.skin=skin; s.hat=hatOn(); if(s.offer && s.savedBossOffer) s.offer.boss=true; restoreElements(s); syncRules(); sfx.setBgm(s.boss ? "boss" : stageSong(s.stage));
+    s = o.s; s.freeStones=dev; s.skin=skin; s.hat=hatOn(); if(s.offer && s.savedBossOffer) s.offer.boss=true; restoreElements(s); elementSkin(); syncRules(); sfx.setBgm(s.boss ? "boss" : stageSong(s.stage));
     s.gen = new Set(s.gen); if (s.forage) s.forage.gen = new Set(s.forage.gen); else forageInit(s, seed); s.ev = []; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;   // (0.42 수정) 앞줄 주석에 묻혀 실행 안 되던 복원 코드 → 이어하기 후 s.gen.has 오류
     document.body.classList.toggle("nogoo", !(s.feat && s.feat.goo));
     juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); if (pause) openDim("setDim");
@@ -9732,7 +9756,7 @@ function choose(i) {
   const c = s.offer[i]; if (!c) return; guideMark("card");                              // (수정) 카드가 2장 이하일 때 3번 키 → TypeError
   if(!pickCard(s,i)){const boss=!!s.offer.boss;s.offer=s.offer.filter(c=>c.kind!=="skill"||!s.el||El.cards(s).some(k=>k.skill===c.skill&&k.branch===c.branch));if(!s.offer.length){s.offer=null;closeDim(true);}else{s.offer.boss=boss;drawCards();}return;} sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
   if(s.offer?.[0]?.kind==="evolve"){flush();saveRun();drawCards();return;}
-  closeDim(true); flush(); hud(true); if(c.kind==="element")drawPicker(true); saveRun();
+  closeDim(true); flush(); hud(true); if(c.kind==="element"){elementSkin();drawPicker(true);} saveRun();
 }
 // One keyboard router: modal commands before gameplay, regardless of focused HUD button.
 function routeKey(e) {
@@ -9802,25 +9826,27 @@ function routeKey(e) {
 addEventListener("keydown", routeKey, true);
 
 // 옷장 나무: 스킨 교체(다음 판에도 유지)
+let buyAsk = { k: null, t: 0 };
 function drawSkins() {
   const fresh = meta.fresh.skin;
-  $("skins").innerHTML = Object.entries(SKINS).sort((a,b)=>Number(!!b[1].effectColor)-Number(!!a[1].effectColor)).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
+  $("skins").innerHTML = Object.entries(SKINS).filter(([, K]) => !K.effectColor).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
     const pr = !o && skinPrice(k);
-    return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : pr ? `<i class="mic"></i>${pr}` : A ? A.name : K.curse ? `저주 ${K.curse}점 클리어` : "잠김"}</span>${fresh === k ? `<span class="newb">N</span>` : ""}</button>`; }).join("");
-  const pickSkin = b => {                                              // 모바일: 꾹 눌러 장착·구매(살짝 탭/끌기 = 스크롤) · PC: 클릭
+    return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" data-easy aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : pr ? `<i class="mic"></i>${pr}` : A ? A.name : K.curse ? `저주 ${K.curse}점 클리어` : "잠김"}</span>${fresh === k ? `<span class="newb">N</span>` : ""}</button>`; }).join("");
+  const pickSkin = b => {                                              // (1.13) 탭 한 번으로 장착 · 구매는 한 번 더 눌러 확정
     const k = b.dataset.skin;
-    if (!skinOpen(meta, k) && skinPrice(k)) { if (buySkin(meta, k)) { saveMeta(); jellyHud(); sfx.play("upgrade"); toast(`${SKINS[k].name} 스킨을 샀어요`); } else { sfx.play("locked"); kick(b, 0.35); toast(`마나석 ${skinPrice(k)}개가 필요해요 (보유 ${meta.mana})`); return; } }
+    if (!skinOpen(meta, k) && skinPrice(k) && (buyAsk.k !== k || performance.now() - buyAsk.t > 2500)) { buyAsk = { k, t: performance.now() }; kick(b, 0.3); toast(`한 번 더 누르면 마나석 ${skinPrice(k)}개로 구매해요`); return; }
+    if (!skinOpen(meta, k) && skinPrice(k)) { buyAsk = { k: null, t: 0 }; if (buySkin(meta, k)) { saveMeta(); jellyHud(); sfx.play("upgrade"); toast(`${SKINS[k].name} 스킨을 샀어요`); } else { sfx.play("locked"); kick(b, 0.35); toast(`마나석 ${skinPrice(k)}개가 필요해요 (보유 ${meta.mana})`); return; } }
     if (!skinOpen(meta, k)) { sfx.play("locked"); kick(b, 0.35); return; }
     skin = k; try { localStorage.setItem("goo10.skin", skin); } catch {}
     if (hat && !hatOk(hat, skin)) toast(`${HATS[hat].name}는 ${HATS[hat].only.map(x => SKINS[x].name).join("·")} 슬라임만 쓸 수 있어 벗었어요`);
     if (meta.fresh.skin === k) { meta.fresh.skin = null; saveMeta(); }
     if (s) { s.skin = skin; s.hat = hatOn(); } redraw = true; drawSkins(); kick(b, 0.4); sfx.play("skin");
   };
-  $$("[data-skin]").forEach(b => jelly(b, () => { if (!coarse || SKINS[b.dataset.skin].effectColor) pickSkin(b); else if (b.dataset.skin !== skin) toast("꾹 눌러서 장착해요"); }, coarse ? "tab" : null, coarse && !SKINS[b.dataset.skin].effectColor ? () => pickSkin(b) : null));
+  $$("[data-skin]").forEach(b => jelly(b, () => pickSkin(b), "tab"));
   // 치장(모자): 얻은 것만. 스킨이 맞지 않으면 장착 불가 메시지
   const hs = Object.entries(HATS).filter(([k]) => meta.hats.includes(k));
   $("hats").hidden = !hs.length;
-  $("hats").innerHTML = hs.length ? `<p class="hint">치장</p>` + hs.map(([k, H]) => `<button class="jelly px ${hatOn() === k ? "butter" : ""}" data-hat="${k}" aria-pressed="${hat === k}"><img src="${ICO["hat_" + k]}" alt=""><span>${H.name}</span><small>${H.rar === "legend" ? "전설 · " : ""}${H.only ? H.only.map(x => SKINS[x].name).join("·") + " 전용" : "모든 스킨"}</small></button>`).join("") : "";
+  $("hats").innerHTML = hs.length ? `<p class="hint">치장</p>` + hs.map(([k, H]) => `<button class="jelly px ${hatOn() === k ? "butter" : ""}" data-hat="${k}" data-easy aria-pressed="${hat === k}"><img src="${ICO["hat_" + k]}" alt=""><span>${H.name}</span><small>${H.rar === "legend" ? "전설 · " : ""}${H.only ? H.only.map(x => SKINS[x].name).join("·") + " 전용" : "모든 스킨"}</small></button>`).join("") : "";
   $$("[data-hat]").forEach(b => jelly(b, () => {
     const k = b.dataset.hat, H = HATS[k];
     if (hat === k) hat = null;

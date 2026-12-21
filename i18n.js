@@ -8,6 +8,9 @@ export const getLang = () => lang;
 // [영어, 일본어]
 const D = {
 
+ "원소를 고르면 슬라임도 그 원소 모습으로 · 연못 치장 탭 개선": ["Your slime now takes the look of its element · Easier pond taps", "選んだ元素の姿に変身・池の着せ替えを押しやすく"],
+ "역류 → 튕김탄: 탄이 근처 적에게 튕겨 감 · 대시 효과 위치 조정": ["Backflow → Ricochet: shots bounce to nearby foes · Dash effect repositioned", "逆流→跳弾：近くの敵へ跳ねる・ダッシュ演出の位置を調整"],
+ "원소폭발: 2회 강타로 위력 대폭 상승": ["Elemental Burst: two heavy hits, much stronger", "元素爆発：2回の強打で威力大幅アップ"],
  "난이도별 탄막과 원소 승리 도장": [
   "Boss volleys and elemental stamps",
   "難易度別の弾幕と元素スタンプ"
@@ -138,21 +141,21 @@ const D = {
   "Two shards split once more on hit",
   "2つの破片が命中時に再分裂"
  ],
- "귀환 폭발": [
-  "Backblast",
-  "帰還爆発"
+ "튕김 폭발": [
+  "Ricochet blast",
+  "跳弾爆発"
  ],
- "복귀탄이 처음 맞힌 적 주변에 폭발": [
-  "Returning shots explode on first hit",
-  "戻る弾の初撃で爆発"
+ "튕긴 탄이 처음 맞힌 적 주변에 폭발": [
+  "Ricochets explode on first hit",
+  "跳ねた弾の初撃で爆発"
  ],
- "생명 회수": [
-  "Life return",
-  "生命回収"
+ "생명 흡수": [
+  "Life drain",
+  "生命吸収"
  ],
- "주탄 8발 회수마다 하트 1개 회복": [
-  "Catch 8 main shots to heal 1 heart",
-  "主弾を8発回収するとハートを1回復"
+ "주탄이 8번 튕겨 맞힐 때마다 하트 1개 회복": [
+  "Heal 1 heart every 8 main-shot ricochet hits",
+  "主弾の跳弾が8回命中するとハートを1回復"
  ],
  "쌍둥이": [
   "Twins",
@@ -221,7 +224,7 @@ const D = {
 ,
 
  "픽셀 데이터 무손실 압축 · 중복 파일 정리":["Lossless sprite compression and file cleanup","ドット絵の可逆圧縮・重複ファイル整理"],
-"첫 적중 시 세 갈래로 분열": ["Split in three on first hit", "初撃で3方向に分裂"], "돌진 출발점에 5회 공격하는 분신 생성": ["Leave a 5-shot clone on dash", "ダッシュで5回攻撃する分身を残す"], "복귀하는 탄이 적 5명 관통": ["Returning shots pierce 5 foes", "戻る弾が敵5体を貫通"], "공격 2회마다 양옆에 탄 추가": ["Side shots every other attack", "攻撃2回ごとに左右にも発射"], "흡수 후 적 4명을 관통하는 거대 탄": ["Absorb to fire a giant shot piercing 4", "吸収後に敵4体を貫く巨大弾"], "원소폭발 시 12방향 발사": ["Burst fires in 12 directions", "元素爆発で12方向に発射"],
+"첫 적중 시 세 갈래로 분열": ["Split in three on first hit", "初撃で3方向に分裂"], "돌진 출발점에 5회 공격하는 분신 생성": ["Leave a 5-shot clone on dash", "ダッシュで5回攻撃する分身を残す"], "튕긴 탄이 적 5명 연쇄 타격": ["Ricochets chain through 5 foes", "跳ねた弾が敵5体に連鎖"], "공격 2회마다 양옆에 탄 추가": ["Side shots every other attack", "攻撃2回ごとに左右にも発射"], "흡수 후 적 4명을 관통하는 거대 탄": ["Absorb to fire a giant shot piercing 4", "吸収後に敵4体を貫く巨大弾"], "원소폭발 시 12방향 발사": ["Burst fires in 12 directions", "元素爆発で12方向に発射"],
 
  "원소폭발 지속 피해 · 보스 처치 후 카드 진화 · 필드별 웅덩이":["Sustained burst · Card evolution · Field pools","持続する元素爆発・カード進化・地形別の水たまり"],
  "카드 진화":["Card evolution","カード進化"],
@@ -230,7 +233,7 @@ const D = {
  "씨앗 발아 · 돌진으로 즉시 개화":["Plant seeds · Dash to bloom","種をまく・ダッシュで開花"],
  "측면 탄도 분열":["Side shots split too","左右の弾も分裂"],
  "분신도 별똥비 발사":["Clone fires a starburst","分身も流星を放つ"],
- "포식탄 회수 시 충전 +8":["Catch a feast shot for +8 charge","捕食弾の回収でゲージ+8"],
+ "포식탄이 튕겨 맞히면 충전 +8":["Feast ricochet hits give +8 charge","捕食弾の跳弾命中でゲージ+8"],
  "원소별 전투 방식 · 추가 조합 3종 · 보스 2페이즈":["Element styles · 3 new combos · Boss phase II","元素別の戦法・新たな連携3種・ボス第2形態"],
 
  "공격 전환 카드 6종 · 조합 효과 3종":["6 attack cards and 3 combos","攻撃変化カード6種・連携効果3種"],
@@ -238,9 +241,9 @@ const D = {
  "공격 전환":["Attack","攻撃変化"],
  "분열 탄환":["Split Shot","分裂弾"],
  "첫 적중 시 두 갈래로 분열":["Split in two on first hit","初撃で弾が二つに分裂"],
- "파편도 되돌아옴":["Shards return too","破片も戻る"],
- "역류":["Backflow","逆流"],
- "적중하거나 사거리가 끝나면 탄이 돌아옴":["Shots return on hit or at max range","命中時か射程の端で弾が戻る"],
+ "파편도 튕겨 나감":["Shards ricochet too","破片も跳ねる"],
+ "튕김탄":["Ricochet","跳弾"],
+ "적중하거나 사거리가 끝나면 근처 적에게 튕겨 감":["Shots ricochet to a nearby foe on hit or at max range","命中時か射程の端で近くの敵へ跳ねる"],
  "점액 분신":["Slime Twin","分身"],
  "대시 출발점에 세 번 쏘는 분신 생성":["Dash leaves a twin that fires 3 times","ダッシュ地点に3回撃つ分身を残す"],
  "분신도 마지막에 부채꼴 발사":["Twin ends with a fan","分身の最終弾も扇状に"],

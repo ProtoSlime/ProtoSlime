@@ -25,12 +25,11 @@ console.log('PASS first offer 100 seeds, 6 cards');
 const equip=(s,id)=>{s.offer=[{...BUILD_CARDS.find(c=>c.id===id),kind:'build',fx:{}}];return pickCard(s,0)};
 const fire=(s,i=1)=>{s.cd.shot=s.cd.dash=0;const skill=[];skill[i]=true;step(s,{mx:0,my:0,skill},1/120)};
 {
- const [s,e]=setup('snail');e.cd=999;e.rootT=9;
+ const [s,e]=setup('snail');e.cd=999;e.rootT=9;s.en.push({...e,id:e.id+1,y:e.y+30,hp:1e4,max:1e4});   // 1.13 튕김탄: 튕길 다른 적
  equip(s,'cleave95');equip(s,'reflux95');fire(s);
- for(let i=0;i<32;i++)tick(s);
- assert(s.shots.some(b=>b.home));assert.equal(s.shots.filter(b=>b.secondary==='shard').length,2);
- for(let i=0;i<100;i++)tick(s);
- assert(s.shots.some(b=>b.secondary==='shard'&&b.home));
+ let home=false,shardHome=false,shards=0;const seen=()=>{home||=s.shots.some(b=>b.home&&b.primary);shardHome||=s.shots.some(b=>b.secondary==='shard'&&b.home);shards=Math.max(shards,s.shots.filter(b=>b.secondary==='shard').length);};
+ for(let i=0;i<132;i++){tick(s);seen();}
+ assert(home);assert.equal(shards,2);   // 1.13: 파편은 사거리 끝 근처에 적이 있을 때만 튕김
  for(let i=0;i<220;i++)tick(s);
  assert(!s.shots.length);restoreElements(s);assert.equal(s.cards.cleave95,1);
  assert(equip(s,'feast95'));assert(!equip(s,'mirror95'));

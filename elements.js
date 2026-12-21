@@ -147,6 +147,7 @@ function land97(s,c,t,damage,knock,center){
   f.x=center.x;f.y=center.y;
   for(const o of lock?[t]:s.en)if(valid(o)&&(lock||distance(o,center)<=c.radius))f.seen["e"+o.id]=k.step;
   if(t)impact(s,c,t,damage,knock,k.first,0,0,center);
+  if(!lock)for(const o of [...s.en])if(o!==t&&valid(o)&&distance(o,center)<=c.radius)elementalDamage(s,c,o,c.damage*k.tick,damage,0,0,"ult",true);   // (1.13) 원소폭발 = 착지 1회 + 0.4초 뒤 1회, 범위 전체
 }
 
 function status(e,k,t) {

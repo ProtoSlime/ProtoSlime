@@ -1,5 +1,5 @@
 import {exploreStep,bountyKill,clearSites,siteHit} from "./explore.js";
-import {COMBAT_FEEL as FEEL,ELEMENTS as CAP_ELEMENTS} from "./data.js";
+import {COMBAT_FEEL as FEEL,ELEMENTS as CAP_ELEMENTS,SKINS as SKIN_DEFS} from "./data.js";
 import {bossStep,bossChoice} from "./bosses.js";
 import {grantStones,pullPickup,oreOverlap,separatePlant} from "./resources.js";
 import {EVOLUTION99 as E99,STYLE96,PAIRS96,BUILD_CARDS,BUILD_RULES as BR,BOSS_COMBAT as BC,SIGNATURES,EXTRA_ATTACKS,CREATURE_MOVES as MOVES,REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES as TW,PICKUP_TUNING as PICK} from "./data.js";
@@ -282,6 +282,15 @@ function reflectShot(s,b,oldX,oldY) {
   cast.radius=0;
   cast.turn=0;
   s.shots.push({cast,returned:true,x:b.x,y:b.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:k.life,r:k.r,pierce:0,hits:0,hitIds:[]});
+}
+// (1.13) 튕김탄 대상: 아직 안 맞힌 가장 가까운 적(사거리 BR.bounceRange)
+function bounceTarget(s,b){
+  let best=null,bd=(BR.bounceRange||96)**2;
+  for(const e of s.en){
+    if(e.dead||e.st==="enter"||b.hitIds.includes(e.id)||peacefulCreature(s,e))continue;
+    const d=(e.x-b.x)**2+(e.y-b.y)**2; if(d<bd){bd=d;best=e;}
+  }
+  return best;
 }
 function hurtPlayer(s, n) {
   const p = s.p;
@@ -1392,16 +1401,12 @@ export function step(s, inp, dt) {
     s.ev.push({ type: "shoot", dx: Math.cos(base), dy: Math.sin(base), big: false });
   }
   for (const b of s.shots) {
-    if(b.home){
-      const d=dist(p,b);
-      if(d<=5){
-        if(b.primary&&path99(s,"reflux95")==="B"){
-          s.el.caught99=((s.el.caught99||0)+1)%E99.healCount;
-          if(!s.el.caught99&&p.hp<p.max){p.hp++;s.ev.push({type:"heal",hp:p.hp});}
-        }
-        if(CFG.combos96&&b.fed)El.charge(s,STYLE96.refund);b.life=0;continue;}
-      const speed=SKILL_DEFS.shot.speed*1.25;
-      b.vx=(p.x-b.x)/d*speed;b.vy=(p.y-b.y)/d*speed;
+    if(b.home){                                                       // (1.13) 튕김탄: 플레이어 쪽으로 돌아오지 않고 근처 적에게 튕김
+      let t=b.target!=null&&s.en.find(e=>e.id===b.target&&!e.dead&&e.st!=="enter"&&!b.hitIds.includes(e.id));
+      if(!t){t=bounceTarget(s,b);b.target=t?t.id:null;}
+      if(!t){b.life=0;continue;}
+      const d=dist(t,b)||1,speed=SKILL_DEFS.shot.speed*1.25;
+      b.vx=(t.x-b.x)/d*speed;b.vy=(t.y-b.y)/d*speed;
     }else if(b.cast?.turn) {
       const t=viewTarget(s,b.x,b.y);
       if(t) {
@@ -1425,6 +1430,11 @@ export function step(s, inp, dt) {
         else El.impact(s,b.cast,e,dmgEnemy,knock);
         if(!b.hits&&e.st!=="enter"&&b.cast.field===s.el?.field){
           if(b.home&&path99(s,"reflux95")==="A")bloom96(s,b.cast,e,E99.blast);
+          if(b.home&&b.primary&&path99(s,"reflux95")==="B"){
+            s.el.caught99=((s.el.caught99||0)+1)%E99.healCount;
+            if(!s.el.caught99&&p.hp<p.max){p.hp++;s.ev.push({type:"heal",hp:p.hp});}
+          }
+          if(b.home&&CFG.combos96&&b.fed)El.charge(s,STYLE96.refund);
           if(!b.home&&b.fed&&path99(s,"feast95")==="A")bloom96(s,b.cast,e,E99.feast);
           if(!b.home&&b.secondary==="shard"&&path99(s,"cleave95")==="B"){
             for(const side of [-1,1])secondary(s,b,Math.atan2(b.vy,b.vx)+side*BR.angle,E99.split,"chip",e.id);
@@ -1441,7 +1451,7 @@ export function step(s, inp, dt) {
       else if (b.goo) gooShotHit(s, b, e);
       else if (b.acid) acidShotHit(s, b, e);
       else dmgEnemy(s, e, b.dmg * (b.hits >= 1 ? b.pierceMul : 1), b.vx / v * kn, b.vy / v * kn, b.spit ? "spit" : b.mini ? "split" : "shot");
-      b.hitIds.push(e.id); b.hits++;
+      b.hitIds.push(e.id); b.hits++; if (b.home) b.target = null;
       if (b.hits > b.pierce) { if (b.spit) spitLand(s, b); b.life = 0; b.hitE = true; break; }
     }
     if (b.life > 0) for (const o of s.ores) {                                  // 탄이 돌더미에 맞으면 캐고 소모
@@ -1450,8 +1460,9 @@ export function step(s, inp, dt) {
       if (b.hits > b.pierce) b.life = 0; break;
     }
     if(b.life<=0&&CFG.buildCards&&s.cards.reflux95&&!b.home&&(b.primary||b.secondary==="shard")&&b.cast.field===s.el.field){
-      b.home=true;b.life=1.45;b.cast={...b.cast,damage:b.cast.damage*BR.recall,turn:0};
-      b.hitIds=[];b.hits=0;b.pierce=evolved97(s)?5:2;
+      const t=bounceTarget(s,b);
+      if(t){b.home=true;b.target=t.id;b.life=1.45;b.cast={...b.cast,damage:b.cast.damage*BR.recall,turn:0};
+        b.hits=0;b.hitE=false;b.pierce=evolved97(s)?4:1;}
     }
     if (b.life <= 0 && !b.hitE && b.spit) spitLand(s, b);
     if (b.life <= 0 && !b.hitE && b.acid) { const A = acidP(s); if (A.poolOn) addPool(s, b.x, b.y, A.poolR, A.pool.life, "acid"); s.ev.push({ type: "fx", k: "acidSplat", x: b.x, y: b.y }); }   // 빗나가도 바닥에 고임
@@ -2006,6 +2017,7 @@ export function pickCard(s, i) {
   if(s.el?.pending||c.kind==="element"){
     if(!s.el?.pending||c.kind!=="element"||!["fire","water","grass"].includes(c.element))return false;
     s.el.id=c.element;s.el.pending=false;s.offer=null;
+    if(SKIN_DEFS[c.element])s.skin=c.element;                              // (1.13) 고른 원소 = 슬라임 외형
     s.ev.push({type:"element"});
     return true;
   }

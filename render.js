@@ -734,7 +734,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     const p = s.p;
     if (CFG.pngFx) { const a = FXMAP[e.type === "fx" ? e.k : e.type]; if (a && R[`fx_${a}0`] && st.anims.length < 40) st.anims.push({ id: "fx_" + a, x: e.x ?? p.x, y: (e.y ?? p.y) - (a === "bolt" || a === "fire" || a === "ice" ? 0 : 3), t: 0, bottom: a === "bolt" || a === "fire" || a === "ice" || a === "splash" }); }
     switch (e.type) {
-      case "dash": { const K = (SKINS[s.skin] || SKINS.base).idx; kickDir(e.dx, e.dy, J.dashStretch); st.u.x = -0.12; burst(p.x - e.dx * 21*p.size, p.y - 3 - e.dy * 21*p.size, 6, [K[0], K[1], 12], 24, 0.18); break; }   // 돌진 먼지 = 스킨 색
+      case "dash": { const K = (SKINS[s.skin] || SKINS.base).idx; kickDir(e.dx, e.dy, J.dashStretch); st.u.x = -0.12; burst(p.x - e.dx * 9*p.size, p.y - 3 - e.dy * 9*p.size, 6, [K[0], K[1], 12], 24, 0.18); break; }   // 돌진 먼지 = 스킨 색
       case "dashEnd": { const K = (SKINS[s.skin] || SKINS.base).idx; st.q.x = J.landSquash * 0.7; st.q.v = 0; burst(p.x, p.y + 3, 4, [K[1], K[0]], 25, 0.25); break; }
       // 타격·처치의 파편·흔들림·번쩍임은 JuiceManager(juice.js)가 처리. 여기선 몸 반응만
       case "capture110": {
@@ -1428,7 +1428,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     if(s.el&&p.dashT>0&&p.castDash){
       const r=R["fx_"+p.castDash.element+"_dash_"+Math.floor(s.t*12)%4];
       if(r){
-        const distance=Math.ceil(r.w/2+17*p.size+2);
+        const distance=Math.ceil(r.w/2+2*p.size);                         // (1.13) 몸 뒤쪽에 붙여 그림(슬라임이 앞을 덮음) · 떨어진 투사체처럼 보이던 문제
         ctx.save();
         ctx.translate(Math.round(p.x-ox-p.dx*distance),Math.round(p.y-oy-4-st.hop-p.dy*distance));
         ctx.rotate(Math.atan2(p.dy,p.dx));

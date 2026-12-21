@@ -43,8 +43,8 @@ console.log("PASS fire detonation/trail, bounce + double dash limit, grass dash 
  assert.equal(s.shots.filter(b=>b.secondary==="echo").length,8);
 }
 {
- const [s,e]=trial("water");equip(s,"reflux95");equip(s,"feast95");s.en=[];s.p.fed=true;fire(s);for(let i=0;i<300&&!s.shots[0]?.home;i++)tick(s);
- assert(s.shots.some(b=>b.home));const q=s.el.charge;wait(s,200);assert.equal(s.el.charge,q+8);
+ const [s,e]=trial("water");equip(s,"reflux95");equip(s,"feast95");s.en=[{...e,hp:1e4,max:1e4,rootT:99,cd:999},{...e,id:e.id+1,y:e.y+30,hp:1e4,max:1e4,rootT:99,cd:999}];s.p.fed=true;fire(s);const b=s.shots.find(b=>b.fed);assert(b);const t2=s.en[1];b.home=true;b.target=t2.id;b.hitIds=[];b.hits=0;b.x=t2.x;b.y=t2.y;const q=s.el.charge;tick(s);
+ assert(s.el.charge>=q+8);
 }
 {
  const [s,e]=trial("water");equip(s,"fan95");equip(s,"cleave95");e.x=s.p.x+14;s.p.fanIndex=2;fire(s);wait(s,14);

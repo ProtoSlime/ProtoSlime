@@ -28,11 +28,11 @@ for(const hz of [30,60,120])for(const branch of ["A","B"])for(const mode of ["st
    if(s.el.live97.length&&t===null)t=s.el.live97[0].t;
    if(e.hp!==old){hits.push([i/hz,old-e.hp]);old=e.hp;}
  }
- const n=mode==="rollback"||mode==="late"&&branch==="A"?1:mode==="leave"&&branch==="A"?3:8;
+ const n=mode==="late"&&branch==="A"?0:mode==="rollback"?1:2;   // 1.13 원소폭발 2회
  assert.equal(hits.length,n,JSON.stringify({mode,hz,branch,hits}));
- if(n===8)assert(Math.abs(1000-e.hp-1.2*full)<.5);
+ if(n===2&&mode!=="leave")assert(Math.abs(1000-e.hp-3*full)<.5,String(1000-e.hp)+" "+full);
  assert(!s.el.live97.length);
- if(t!==null)assert(hits.every(([when])=>when-t<1.6));
+ if(t!==null)assert(hits.every(([when])=>when-t<0.8));
  CFG.live97.burst=true;
 }
 console.log('PASS 30 burst cases, area, lock, entry, exit, serialization, rollback, 30/60/120');
@@ -56,6 +56,6 @@ for(const key of ["cleave95","reflux95","mirror95","fan95","feast95","nova95"]){
  else if(key==="feast95"){s.p.fed=true;fire(s);assert.equal(s.shots[0].pierce,4)}
  else {fire(s);for(let i=0;i<30;i++)tick(s);
  if(key==="cleave95")assert.equal(s.shots.filter(b=>b.secondary==="shard").length,3);
- else assert.equal(s.shots[0].pierce,5)}
+ else {assert.equal(s.shots.length,0);const e2={...e,id:334,x:e.x+30,hp:1000};s.en.push(e2);fire(s);let h=null;for(let i=0;i<60&&!h;i++){tick(s);h=s.shots.find(b=>b.home);}assert(h&&h.pierce===4&&h.target===334);for(let i=0;i<60;i++)tick(s);assert(e2.hp<1000)}}
 }
 console.log("PASS 6 evolved card mechanics");

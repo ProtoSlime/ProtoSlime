@@ -39,7 +39,7 @@ for(const branch of ["A","B"]){
  {
   const [s,e]=evo("reflux95",branch);s.p.hp=s.p.max-1;
   for(let i=0;i<8;i++){
-   fire(s);const b=s.shots.at(-1);b.home=true;b.pierce=5;b.x=a?e.x:s.p.x;
+   fire(s);const b=s.shots.at(-1);b.home=true;b.pierce=5;b.x=e.x;b.y=e.y;
    tick(s);if(a)assert(s.el.fx.some(f=>f.kind==="pulse"));s.shots=[];
   }
   assert.equal(s.p.hp,s.p.max-(a?1:0));

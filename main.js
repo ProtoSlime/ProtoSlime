@@ -100,10 +100,11 @@ addEventListener("resize", applyOrient); if (typeof ResizeObserver !== "undefine
 // 진짜 전체화면: 첫 터치 때 전체화면 요청(안드로이드 등 지원 기기) + 가로 고정이면 기기 방향 잠금(되면 CSS 회전 없이 가로) — iOS 사파리는 미지원이라 위 측정 상자로 꽉 채움
 function goFull() {
   const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
-  if (!coarse || !rq || document.fullscreenElement || document.webkitFullscreenElement) return;
-  try { const pr = rq.call(d, { navigationUI: "hide" }); (pr && pr.then ? pr : Promise.resolve()).then(() => { if (!autoMobile && orient !== "auto" && screen.orientation?.lock) screen.orientation.lock(orient === "land" ? "landscape" : "portrait").catch(() => {}); setTimeout(applyOrient, 300); }).catch(() => {}); } catch {}
+  const lockLand = () => { if (autoMobile && screen.orientation?.lock) screen.orientation.lock("landscape").catch(() => {}); setTimeout(applyOrient, 300); };   // (1.13) 모바일 = 가로 고정
+  if (!coarse || !rq || document.fullscreenElement || document.webkitFullscreenElement) { if (coarse && (document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches)) lockLand(); return; }
+  try { const pr = rq.call(d, { navigationUI: "hide" }); (pr && pr.then ? pr : Promise.resolve()).then(() => { if (autoMobile) lockLand(); else { if (orient !== "auto" && screen.orientation?.lock) screen.orientation.lock(orient === "land" ? "landscape" : "portrait").catch(() => {}); setTimeout(applyOrient, 300); } }).catch(() => {}); } catch {}
 }
-addEventListener("pointerup", goFull, { passive: true });
+addEventListener("pointerup", goFull, { passive: true }); addEventListener("pointerdown", goFull, { passive: true, once: true });   // (1.13) 첫 터치부터 바로 전체화면
 // iOS: 주소창이 접히거나 문서가 살짝 밀리면 고정 요소의 터치 위치와 그림이 어긋남 → 문서를 항상 맨 위로
 const pin0 = () => { if (scrollX || scrollY) scrollTo(0, 0); };
 addEventListener("scroll", pin0, { passive: true }); visualViewport?.addEventListener("resize", pin0); visualViewport?.addEventListener("scroll", pin0);
@@ -175,7 +176,7 @@ function jelly(el, onTap, snd = "click", onLong = null) {
     // 누르는 순간의 영역을 기억 + 포인터 캡처: 버튼이 찌그러지며 손가락/커서 밖으로 빠져도 떼는 순간을 놓치지 않음(탭 씹힘 방지)
     const r = el.getBoundingClientRect(); o.rect = { l: r.left - 14, t: r.top - 14, r: r.right + 14, b: r.bottom + 14 };
     try { el.setPointerCapture(e.pointerId); } catch {}
-    o.sc = el.closest(".dim") ? el.closest(".mlist,.panel,.skins") : null; o.st0 = o.sc ? o.sc.scrollTop : 0;   // 창 안 버튼: 스크롤 중이면 누름 취소
+    o.sc = el.closest(".dim") ? el.closest(".mlist,.panel,.skins") : null; o.st0 = o.sc ? o.sc.scrollTop : 0; o.easy = el.hasAttribute("data-easy");   // (1.13) 연못 칸: 손떨림·짧은 스크롤에 관대   // 창 안 버튼: 스크롤 중이면 누름 취소
     if (o.sc && onLong) {                                              // 창 안에서 커질 때 잘리지 않게: 가장자리 칸은 안쪽으로 커짐
       const c = o.sc.getBoundingClientRect(), m = 40;
       const hx = r.left - c.left < m ? "0%" : c.right - r.right < m ? "100%" : "50%", vy = r.top - c.top < m ? "0%" : "100%";
@@ -186,13 +187,13 @@ function jelly(el, onTap, snd = "click", onLong = null) {
     if (onLong) o.timer = setTimeout(() => { if (o.moved) return; o.long = true; o.target = 0; o.gt = 0.06; o.gv += 0.45; sfx.play("boing"); navigator.vibrate?.(15);
       setTimeout(() => { o.gt = 0; onLong(); }, 220); }, 420);
   });
-  el.addEventListener("pointermove", e => { if (o.target && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) > (onLong || o.sc ? 10 : 24)) { o.moved = true; clearTimeout(o.timer); } });   // 창 안(스크롤 가능)은 10px만 움직여도 탭 아님   // 손떨림 허용(길게 누르기 있는 버튼만 엄격)
+  el.addEventListener("pointermove", e => { if (o.target && Math.hypot(e.clientX - o.sx, e.clientY - o.sy) > (o.easy ? 18 : onLong || o.sc ? 10 : 24)) { o.moved = true; clearTimeout(o.timer); } });   // 창 안(스크롤 가능)은 10px만 움직여도 탭 아님   // 손떨림 허용(길게 누르기 있는 버튼만 엄격)
   const release = e => {
     clearTimeout(o.timer);
     if (o.target === 0 && !o.long) return;
     o.target = 0; o.v = 0;
     const R = o.rect, inside = !R || (e.clientX >= R.l && e.clientX <= R.r && e.clientY >= R.t && e.clientY <= R.b);
-    const scrolled = performance.now() - tapEatT < 150 || o.sc && (Math.abs(o.sc.scrollTop - o.st0) > 2 || performance.now() - lastScroll < 180);   // 스크롤했거나 관성 스크롤 중 → 누름 아님
+    const scrolled = o.easy ? !!o.sc && Math.abs(o.sc.scrollTop - o.st0) > 12 : performance.now() - tapEatT < 150 || o.sc && (Math.abs(o.sc.scrollTop - o.st0) > 2 || performance.now() - lastScroll < 180);   // 스크롤했거나 관성 스크롤 중 → 누름 아님
     pointerRejected = o.long || o.moved || scrolled || !inside;
     if (e.type === "pointerup" && !el.disabled && !pointerRejected) {
       if(e.pointerType==="touch")lastTouchRelease={el,t:performance.now(),x:e.clientX,y:e.clientY};
@@ -265,10 +266,12 @@ function drawHatch() {
     setTimeout(() => { if (open.at(-1) === "hatchDim") closeDim(); }, 180);   // 고르면 잠깐 눌림 연출 후 자동으로 닫힘(언어 창과 같음)
   }, "click"));
 }
-let skin = "base"; try { skin = SKINS[localStorage.getItem("goo10.skin")] ? localStorage.getItem("goo10.skin") : "base"; } catch {}
+let skin = "base"; try { const k = localStorage.getItem("goo10.skin"); skin = SKINS[k] && !SKINS[k].effectColor ? k : "base"; } catch {}   // (1.13) 원소 스킨은 연못에서 고르지 않음(전투 원소가 정함)
 let hat = null; try { hat = HATS[localStorage.getItem("goo10.hat")] ? localStorage.getItem("goo10.hat") : null; } catch {}
 const hatOk = (k, sk) => !!HATS[k] && (!HATS[k].only || HATS[k].only.includes(sk));
 const hatOn = () => (hat && hatOk(hat, skin) ? hat : null);   // 스킨에 맞지 않는 모자는 안 씀
+// (1.13) 전투 원소 = 슬라임 외형(연못 스킨 무시) · 그 외형에 안 맞는 모자는 벗음
+const elementSkin = () => { if (!s || !s.el || !CFG.playerElements || !SKINS[s.el.id]) return; s.skin = s.el.id; if (s.hat && !hatOk(s.hat, s.skin)) s.hat = null; redraw = true; };
 const SCENE_BG = { title: "#3b2d4f", lobby: "#163d2c", game: "#5bbd3c" };   // 화면 밖(주소창·홈 바 아래 등)이 보여도 흰 면 대신 장면 색
 function setScene(n) { input.clear(); scene = n; fit(); document.body.classList.remove("tri","classic-element-picker"); document.documentElement.style.background = document.body.style.background = SCENE_BG[n] || "#3b2d4f"; bannerQ.length = 0; tipQ = null; document.body.classList.remove("boss"); document.body.classList.remove("scene-title", "scene-lobby", "scene-game"); document.body.classList.add("scene-" + n); $("gearIco").src = n === "game" ? ICO.uiPause : ICO.uiGear; }
 // 원형 화면 전환: 원이 줄어들어 닫힘 → 장면 교체 → 원이 커지며 열림 (반지름은 6px 단위 계단 = 픽셀 느낌)
@@ -510,7 +513,7 @@ for(const event of ["fullscreenchange","webkitfullscreenchange"]){
 }
 // ── 판 밖 성장(점액 제단) ── 저장: proto.meta
 let meta = loadMeta((() => { try { return localStorage.getItem("proto10.meta"); } catch { return null; } })()), settled = null;
-if (!skinOpen(meta, skin)) skin = "base";                          // 잠긴 스킨이 저장돼 있으면 기본으로
+if (!skinOpen(meta, skin) || SKINS[skin]?.effectColor) skin = "base";                          // 잠긴 스킨이 저장돼 있으면 기본으로
 const saveMeta = () => { if (meta.inf) meta.jelly = meta.mana = 999999; if (restoring) return; meta.savedAt = Date.now(); try { localStorage.setItem("proto10.meta", JSON.stringify(meta)); } catch {} cloudPush(); };   // 개발자 무제한: 쓰고 나도 다시 채움
 // ── 자동 저장 + 클라우드 저장(무료): 바뀔 때마다 이 기기(localStorage)에 즉시 저장 + Claude 계정의 개인 저장소(artifact db, data/users/<내 id>)에 4초 묶어 올림.
 // 다른 기기에서 열면 더 최근 저장본을 불러옴. 로그인 안 했거나 로컬 파일이면 이 기기에만 저장. Unity 포팅 시: PlayerPrefs + (선택) 무료 클라우드(예: 플랫폼 세이브)로 교체
@@ -532,7 +535,7 @@ function cloudPush(now) {
     const c = snap.exists ? snap.data() : null;
     if (c && c.meta && (c.at || 0) > (meta.savedAt || 0) && !(snap.metadata && snap.metadata.fromCache)) {   // 다른 기기에서 더 최근에 저장됨 → 불러오기
       meta = loadMeta(c.meta); try { localStorage.setItem("proto10.meta", JSON.stringify(meta)); } catch {}
-      if (!skinOpen(meta, skin)) skin = "base"; jellyHud(); if (s && s.lobby) { s.flags = lobbyFlags(); s.skin = skin; } toast("클라우드 저장을 불러왔어요");
+      if (!skinOpen(meta, skin) || SKINS[skin]?.effectColor) skin = "base"; jellyHud(); if (s && s.lobby) { s.flags = lobbyFlags(); s.skin = skin; } toast("클라우드 저장을 불러왔어요");
     } else if (!snap.metadata || !snap.metadata.fromCache) cloudPush(true);
   } catch {}
 })();
@@ -557,7 +560,7 @@ function resumeRun(pause = true) {                                  // pause = �
   const o = loadRun(); if (!o || busy) return;
   iris(() => {
     ov.hidden = true; setScene("game"); COMBO.hidden = true; diff = o.diff; startSkill = o.startSkill;
-    s = o.s; s.freeStones=dev; s.skin=skin; s.hat=hatOn(); if(s.offer && s.savedBossOffer) s.offer.boss=true; restoreElements(s); syncRules(); sfx.setBgm(s.boss ? "boss" : stageSong(s.stage));
+    s = o.s; s.freeStones=dev; s.skin=skin; s.hat=hatOn(); if(s.offer && s.savedBossOffer) s.offer.boss=true; restoreElements(s); elementSkin(); syncRules(); sfx.setBgm(s.boss ? "boss" : stageSong(s.stage));
     s.gen = new Set(s.gen); if (s.forage) s.forage.gen = new Set(s.forage.gen); else forageInit(s, seed); s.ev = []; acc = 0; selSlot = 0; settled = null; unlockMsg = ""; holdCard = 0;   // (0.42 수정) 앞줄 주석에 묻혀 실행 안 되던 복원 코드 → 이어하기 후 s.gen.has 오류
     document.body.classList.toggle("nogoo", !(s.feat && s.feat.goo));
     juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); if (pause) openDim("setDim");
@@ -971,7 +974,7 @@ function choose(i) {
   const c = s.offer[i]; if (!c) return; guideMark("card");                              // (수정) 카드가 2장 이하일 때 3번 키 → TypeError
   if(!pickCard(s,i)){const boss=!!s.offer.boss;s.offer=s.offer.filter(c=>c.kind!=="skill"||!s.el||El.cards(s).some(k=>k.skill===c.skill&&k.branch===c.branch));if(!s.offer.length){s.offer=null;closeDim(true);}else{s.offer.boss=boss;drawCards();}return;} sfx.play(c.rarity === "epic" ? "comboMark" : "upgrade");
   if(s.offer?.[0]?.kind==="evolve"){flush();saveRun();drawCards();return;}
-  closeDim(true); flush(); hud(true); if(c.kind==="element")drawPicker(true); saveRun();
+  closeDim(true); flush(); hud(true); if(c.kind==="element"){elementSkin();drawPicker(true);} saveRun();
 }
 // One keyboard router: modal commands before gameplay, regardless of focused HUD button.
 function routeKey(e) {
@@ -1041,25 +1044,27 @@ function routeKey(e) {
 addEventListener("keydown", routeKey, true);
 
 // 옷장 나무: 스킨 교체(다음 판에도 유지)
+let buyAsk = { k: null, t: 0 };
 function drawSkins() {
   const fresh = meta.fresh.skin;
-  $("skins").innerHTML = Object.entries(SKINS).sort((a,b)=>Number(!!b[1].effectColor)-Number(!!a[1].effectColor)).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
+  $("skins").innerHTML = Object.entries(SKINS).filter(([, K]) => !K.effectColor).map(([k, K]) => { const o = skinOpen(meta, k), A = !o && (META.achievements.find(A => A.reward.skin === k) || META.honors.find(H => k === "hero" && H.id === "hero"));
     const pr = !o && skinPrice(k);
-    return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : pr ? `<i class="mic"></i>${pr}` : A ? A.name : K.curse ? `저주 ${K.curse}점 클리어` : "잠김"}</span>${fresh === k ? `<span class="newb">N</span>` : ""}</button>`; }).join("");
-  const pickSkin = b => {                                              // 모바일: 꾹 눌러 장착·구매(살짝 탭/끌기 = 스크롤) · PC: 클릭
+    return `<button class="jelly px ${o ? "" : "locked"}" data-skin="${k}" data-easy aria-pressed="${k === skin}"><img src="${skinIco(k)}" alt="">${o ? "" : `<span class="lock"></span>`}<span>${o ? K.name : pr ? `<i class="mic"></i>${pr}` : A ? A.name : K.curse ? `저주 ${K.curse}점 클리어` : "잠김"}</span>${fresh === k ? `<span class="newb">N</span>` : ""}</button>`; }).join("");
+  const pickSkin = b => {                                              // (1.13) 탭 한 번으로 장착 · 구매는 한 번 더 눌러 확정
     const k = b.dataset.skin;
-    if (!skinOpen(meta, k) && skinPrice(k)) { if (buySkin(meta, k)) { saveMeta(); jellyHud(); sfx.play("upgrade"); toast(`${SKINS[k].name} 스킨을 샀어요`); } else { sfx.play("locked"); kick(b, 0.35); toast(`마나석 ${skinPrice(k)}개가 필요해요 (보유 ${meta.mana})`); return; } }
+    if (!skinOpen(meta, k) && skinPrice(k) && (buyAsk.k !== k || performance.now() - buyAsk.t > 2500)) { buyAsk = { k, t: performance.now() }; kick(b, 0.3); toast(`한 번 더 누르면 마나석 ${skinPrice(k)}개로 구매해요`); return; }
+    if (!skinOpen(meta, k) && skinPrice(k)) { buyAsk = { k: null, t: 0 }; if (buySkin(meta, k)) { saveMeta(); jellyHud(); sfx.play("upgrade"); toast(`${SKINS[k].name} 스킨을 샀어요`); } else { sfx.play("locked"); kick(b, 0.35); toast(`마나석 ${skinPrice(k)}개가 필요해요 (보유 ${meta.mana})`); return; } }
     if (!skinOpen(meta, k)) { sfx.play("locked"); kick(b, 0.35); return; }
     skin = k; try { localStorage.setItem("goo10.skin", skin); } catch {}
     if (hat && !hatOk(hat, skin)) toast(`${HATS[hat].name}는 ${HATS[hat].only.map(x => SKINS[x].name).join("·")} 슬라임만 쓸 수 있어 벗었어요`);
     if (meta.fresh.skin === k) { meta.fresh.skin = null; saveMeta(); }
     if (s) { s.skin = skin; s.hat = hatOn(); } redraw = true; drawSkins(); kick(b, 0.4); sfx.play("skin");
   };
-  $$("[data-skin]").forEach(b => jelly(b, () => { if (!coarse || SKINS[b.dataset.skin].effectColor) pickSkin(b); else if (b.dataset.skin !== skin) toast("꾹 눌러서 장착해요"); }, coarse ? "tab" : null, coarse && !SKINS[b.dataset.skin].effectColor ? () => pickSkin(b) : null));
+  $$("[data-skin]").forEach(b => jelly(b, () => pickSkin(b), "tab"));
   // 치장(모자): 얻은 것만. 스킨이 맞지 않으면 장착 불가 메시지
   const hs = Object.entries(HATS).filter(([k]) => meta.hats.includes(k));
   $("hats").hidden = !hs.length;
-  $("hats").innerHTML = hs.length ? `<p class="hint">치장</p>` + hs.map(([k, H]) => `<button class="jelly px ${hatOn() === k ? "butter" : ""}" data-hat="${k}" aria-pressed="${hat === k}"><img src="${ICO["hat_" + k]}" alt=""><span>${H.name}</span><small>${H.rar === "legend" ? "전설 · " : ""}${H.only ? H.only.map(x => SKINS[x].name).join("·") + " 전용" : "모든 스킨"}</small></button>`).join("") : "";
+  $("hats").innerHTML = hs.length ? `<p class="hint">치장</p>` + hs.map(([k, H]) => `<button class="jelly px ${hatOn() === k ? "butter" : ""}" data-hat="${k}" data-easy aria-pressed="${hat === k}"><img src="${ICO["hat_" + k]}" alt=""><span>${H.name}</span><small>${H.rar === "legend" ? "전설 · " : ""}${H.only ? H.only.map(x => SKINS[x].name).join("·") + " 전용" : "모든 스킨"}</small></button>`).join("") : "";
   $$("[data-hat]").forEach(b => jelly(b, () => {
     const k = b.dataset.hat, H = HATS[k];
     if (hat === k) hat = null;
