@@ -1,4 +1,5 @@
 import {RUSH113,SALVO112,PHASE96,BOSS_COMBAT as BC,BOSS_DEFS,CFG,COMBAT_FEEL} from "./data.js";
+export const bossRest=s=>(BC[s.diff]||BC.normal).rest??COMBAT_FEEL.bossRecovery;   // (1.13) 난이도별 공격 뒤 쉬는 시간
 export function bossPattern(e) {return e.volley||BOSS_DEFS[e.kind]?.patterns[e.piPattern||0];}
 export function bossFrame(e) {
  const b=BOSS_DEFS[e.kind];if(!b)return null;
@@ -62,7 +63,7 @@ export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
       return;
     }
     e.st="rest";
-    e.tm=CFG.combat109&&s.gm==="normal"?COMBAT_FEEL.bossRecovery:0.55;
+    e.tm=CFG.combat109&&s.gm==="normal"?bossRest(s):0.55;
     e.restStart=0;
     if(CFG.combat109&&s.gm==="normal")s.ev.push({type:"opening",x:e.x,y:e.y});
   }return;

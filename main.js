@@ -20,9 +20,14 @@ const atlas = buildAtlas();
 // 60프레임 안정화: 프레임 간격 평균이 3초 넘게 19ms를 넘으면 저사양 모드(간접 조명·파티클·숫자 줄임)로 자동 전환
 let userLow = false; try { userLow = localStorage.getItem("goo10.low") === "1"; } catch {}   // (0.91) 저사양 모드 직접 켜기
 // (0.8) 120Hz 화면: 프레임 간격(지수 평균)을 재서 로직 고정 스텝을 1/120로 → 매 프레임 로직 1번(60Hz 스텝이면 두 프레임에 한 번만 움직여 떨려 보임)
-let frameMs = 16.7, tickNow = CFG.tick;
+let frameMs = 16.7, tickNow = CFG.tick, hzNow = 60, hzCand = 60, hzRun = 0;
 function fpsWatch(dt) {
-  if (!document.hidden && dt > 0 && dt < 0.05) { frameMs += (dt * 1000 - frameMs) * 0.05; tickNow = frameMs < 10 ? 1 / 120 : frameMs > 11.5 ? CFG.tick : tickNow; }   // 히스테리시스(10~11.5ms)로 오락가락 방지
+  if (!document.hidden && dt > 0 && dt < 0.05) {
+    frameMs += (dt * 1000 - frameMs) * 0.05;
+    // (1.13) 화면 주사율 인식: 60·75·90·120·144·165Hz 중 가까운 값으로 로직 스텝을 맞춤 → 120Hz면 매 프레임 1스텝·120프레임 출력. 1초(약 60프레임) 같은 값이 유지될 때만 바꿈
+    const hz = 1000 / frameMs, pick = [60, 75, 90, 120, 144, 165].find(v => Math.abs(hz - v) / v < 0.07);
+    if (pick && pick !== hzNow) { if (pick === hzCand) { if (++hzRun > 60) { hzNow = pick; tickNow = pick <= 60 ? CFG.tick : 1 / pick; hzRun = 0; } } else { hzCand = pick; hzRun = 0; } } else if (pick === hzNow) hzRun = 0;
+  }
   
 }
 let camCssX=NaN,camCssY=NaN;
@@ -128,6 +133,34 @@ const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "
   "heartT", "mana", "forkShop", "forkEvent", "forkHunt", "jelly", "uiGlobe", "icoSpd", "icoAtk", "uiArrow", "phoneV", "phoneH", "slimeUp", "uiPause", "icoCd", "beetle", ...Object.keys(HATS).map(k => "hat_" + k), "drop@red", "drop@blue", "drop@yellow", "drop@wild",
   ...Object.values(SKILLS).map(k => k.icon), ...META.perks.map(P => P.ico), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)].map(id => [id, icon(id)]));
 const AB = CFG.rebootUi?Object.fromEntries(Object.keys(atlas.rects).filter(k=>k.startsWith("ab_ui_")&&!k.endsWith("W")).map(k=>[k.slice(6),icon(k,2)])):{};
+// (1.13) 기술 버튼 아이콘: 원소별 기술 아이콘에 잉크 외곽선을 미리 구워 둠(CSS drop-shadow 4겹은 쿨타임 원이 바뀔 때마다 다시 그려 모바일 GPU 부담)
+const OUTLINED = new Map();
+function outlined(id, k = 2) {
+  if (OUTLINED.has(id)) return OUTLINED.get(id);
+  const r = atlas.rects[id]; if (!r) return "";
+  const c = document.createElement("canvas"); c.width = r.w * k + 2 * k; c.height = r.h * k + 2 * k;
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  const sil = document.createElement("canvas"); sil.width = r.w * k; sil.height = r.h * k; const sg = sil.getContext("2d"); sg.imageSmoothingEnabled = false;
+  sg.drawImage(atlas.canvas, r.x, r.y, r.w, r.h, 0, 0, sil.width, sil.height); sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#3b2d4f"; sg.fillRect(0, 0, sil.width, sil.height);
+  for (const [dx, dy] of [[0, k], [2 * k, k], [k, 0], [k, 2 * k]]) g.drawImage(sil, dx, dy);
+  g.drawImage(atlas.canvas, r.x, r.y, r.w, r.h, k, k, r.w * k, r.h * k);
+  // 색감을 원소 아이콘처럼 진하게: 채도 1.45배 · 아주 밝은 면은 살짝 낮춤(흰 반짝임은 유지)
+  const d = g.getImageData(0, 0, c.width, c.height), q = d.data;
+  for (let i = 0; i < q.length; i += 4) {
+    if (!q[i + 3]) continue;
+    const R = q[i], G = q[i + 1], B = q[i + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+    if (mx - mn < 18) continue;
+    const m = (R + G + B) / 3, f = mx > 225 ? .9 : 1;
+    q[i] = Math.max(0, Math.min(255, (m + (R - m) * 1.45) * f)); q[i + 1] = Math.max(0, Math.min(255, (m + (G - m) * 1.45) * f)); q[i + 2] = Math.max(0, Math.min(255, (m + (B - m) * 1.45) * f));
+  }
+  g.putImageData(d, 0, 0);
+  const u = blobURL(c); OUTLINED.set(id, u); return u;
+}
+const hudIcon = (skill, element, branch) => {
+  if (!ELEMENTS[element]) return ICO[SKILL_DEFS[skill].icon];          // 원소 고르기 전
+  const k = "ab_skill_" + element + "_" + (skill === "ult" ? "burst" : skill) + "_" + String(branch || "base").toLowerCase();
+  return atlas.rects[k] ? outlined(k) : actionIcon(skill, element, branch);
+};
 const actionIcon=(skill,element,branch)=>{
   { const k="ab_skill_"+element+"_"+(skill==="ult"?"burst":skill)+"_"+String(branch||"base").toLowerCase(); if(element&&ICO[k])return ICO[k]; }   // (1.13) 원소별 기술 아이콘(원소색 버튼과 같은 색 계열)
   if(skill!=="ult")return ICO[SKILL_DEFS[skill].icon];
@@ -849,9 +882,6 @@ function hud(force) {
   // (0.42) 마나석은 근처에서 자동으로 주움 → 줍기 버튼 없음
   stageHud(force);
   const st = stoneTxt(); if (force || STONES._v !== st) { STONES._v = st; STONES.textContent = st; }
-  const cp=$("cardProgress"),sep=!!(s.el&&CFG.manualUpgrades);
-  cp.hidden=true;   // (1.13) 다음 카드까지 남은 강화석 표시 제거
-  if(false){const v=`${tr("다음 카드")} ${Math.min(s.cardProgress??s.stones,cardCost(s))}/${cardCost(s)}`;if(cp._v!==v){cp._v=v;cp.textContent=v;}}
   if(s.el) elementHud(force);
   const need = gooNeed(s); if (force || GOOB._need !== need) { GOOB._need = need; $("goo").style.setProperty("--need", need / GOO.max * 100 + "%"); }   // 흰 눈금 = 발동 기준(카드로 낮아짐)
   const aw = gooAwake(s);                                             // (0.5) 각성 색: 게이지에 ★ · 바뀌면 설명 말풍선
@@ -871,7 +901,7 @@ function hud(force) {
       b.dataset.k = key; b.classList.toggle("locked", locked); b.classList.toggle("empty", !locked && !id);
       b.classList.toggle("mint", !locked && !!id && (!s.el || !CFG.rebootUi));
       b.classList.toggle("cream",!!s.el && CFG.rebootUi); b.classList.toggle("dim", locked); b.classList.toggle("lilac", !locked && !id);
-      const im = b.querySelector("img"); if (id) im.src = s.el?actionIcon(id,s.el.id,s.branch[id]):ICO[def.icon]; else im.removeAttribute("src");   // src=""는 iOS에서 문서 재요청·디코딩 끊김
+      const im = b.querySelector("img"); if (id) im.src = s.el?hudIcon(id,s.el.id,s.branch[id]):ICO[def.icon]; else im.removeAttribute("src");   // src=""는 iOS에서 문서 재요청·디코딩 끊김
       b.dataset.lock = locked ? tr(`보스 ${i - s.slotOpen + 1}`) : "";   // 잠긴 칸: 보스를 몇 번 더 잡으면 열리는지
       b.setAttribute("aria-label", locked ? `잠긴 칸 ${i + 1}` : id ? (s.el?def.name:`${def.name} (칸 ${i + 1})`) : `빈 칸 ${i + 1}`);
     }
@@ -914,7 +944,7 @@ function openDim(id) {
     n.textContent=(scene==="game"?s.el:triMode)?n.dataset.tri:n._old;
   }
   el.hidden = false; input.pause(true); input.clear(); document.activeElement?.blur?.(); sfx.play("open");
-  if (id === "slimeDim") { drawPicker(true); tutMark("up"); }
+  if (id === "slimeDim") drawPicker(true);
   if (id === "setDim") { drawSettings(); $("setTitle").textContent = scene === "game" ? "일시정지" : "설정"; if (scene === "game") saveRun(); }
   if (id === "guideDim") selectTab(coarse ? "mo" : "pc", true);
   if (id === "hatchDim") drawHatch();
@@ -1468,11 +1498,11 @@ const RES_TX = { jelly: ["젤리", "#36cf8c"], stones: ["강화석", "#4aa8ff"],
 let fTxT = 0, fTxN = 0;
 function forageText(e) {                                             // 획득 자원·수량을 머리 위에 표시(식물은 자원 이름 → 실제 보상)
   const now = performance.now(); fTxN = now - fTxT < 600 ? fTxN + 1 : 0; fTxT = now; e = { ...e, y: e.y - fTxN * 9 };   // 연달아 얻으면 위로 쌓아 겹치지 않게
-  const pre = "";   // (1.13) 짧게: 얻은 것 +수량만(마나석 +1 · 체력 +1)
+  // (1.13) 짧게: 얻은 것 +수량만(마나석 +1 · 체력 +1)
   if (e.res === "relic") { const R = FORAGE.relics.find(r => r.id === e.id) || {}; pop(e.x, e.y, R.desc, "#9a6ff0", "big"); toast(`희귀 유물 · ${R.name} — ${R.desc}`); sfx.play("relic"); return; }
   if (e.res === "buff") { const B = FORAGE.buffs[e.buff]; pop(e.x, e.y, `${B.desc} +${e.n}%`, PAL[B.col]); sfx.play("buff"); return; }
   if (e.res === "heal") { pop(e.x, e.y, e.full ? "체력 가득" : e.n > 0 ? `체력 +${e.n}` : `임시 체력 +${e.tmp}`, "#ff4d7d"); return; }
-  const R = RES_TX[e.res]; if (R) pop(e.x, e.y, `${pre}${R[0]} +${e.n}`, R[1]);
+  const R = RES_TX[e.res]; if (R) pop(e.x, e.y, `${R[0]} +${e.n}`, R[1]);
   if (e.res === "stones") hud(true);
 }
 function pop(x, y, msg, c, cls = "", edge = null) {
@@ -1721,7 +1751,7 @@ document.addEventListener("touchmove", e => {
 }, { passive: false });
 fit();
 requestAnimationFrame(loop);
-window.__goo = { get state() { return s; }, get scene() { return scene; }, start, goLobby, openDim, closeDim, interact, sprites: () => Object.fromEntries([...render.bakes].map(([k, c]) => [k, c.toDataURL()])) };   // 디버그 훅 · sprites = 구운 스프라이트 PNG(tools/export_sprites.py)   // 디버그 훅
+window.__goo = { get state() { return s; }, get hz() { return [hzNow, tickNow]; }, get scene() { return scene; }, start, goLobby, openDim, closeDim, interact, sprites: () => Object.fromEntries([...render.bakes].map(([k, c]) => [k, c.toDataURL()])) };   // 디버그 훅 · sprites = 구운 스프라이트 PNG(tools/export_sprites.py)   // 디버그 훅
 
 // ── 언어(기본 영어) · 타이틀 언어 버튼 · 설정 언어 버튼 ──
 function drawLang() { $("langState").textContent = LANGS[getLang()]; $$("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === getLang())); }

@@ -6,7 +6,7 @@ import {eliteAttack,eliteSprite,eliteElement,elitePaths} from "./elite.js";
 import { MOB_ANIM } from "./elementArt.js";
 import { CREATURE_MOVES, FIELD_FLORA, ELEMENT_MOBS } from "./data.js";
 // 렌더 어댑터: core 상태는 읽기만. 카메라·연출(스프링·파티클·흔들림·체력바)은 시각 전용 상태. Unity: Camera + SpriteRenderer + FeelController
-import { ELEMENTS, FIELD_DEFS, CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, FOREST, DANGER, META, SKILLS as SK0, SKILLS, FORAGE, HATS } from "./data.js";
+import { BOSS_COMBAT, ELEMENTS, FIELD_DEFS, CFG, ENEMIES, PALETTE, JUICE, SKINS, GOO, FOREST, DANGER, META, SKILLS as SK0, SKILLS, FORAGE, HATS } from "./data.js";
 import { FORAGE_ANIM } from "./forageArt.js";
 import { PNG_LOBBY, PNG_ART } from "./pngArt.js";
 import { biomeOf, obstAt } from "./core.js";
@@ -1365,7 +1365,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       if (e.airT > 0) lift = Math.max(lift, Math.round(Math.sin((1 - e.airT / (e.airMax || 0.7)) * Math.PI) * 18));   // 종말의 심판: 공중으로 떠오름
       const swell = (K.bomb && !eliteAttack(e) && e.st === "tele" ? 1 + (1 - Math.max(0, e.tm) / K.bomb.tele) * 0.5 : 1) * (e.inf ? 1.12 + 0.05 * Math.sin(s.t * 9 + e.id) : 1);   // 폭탄버섯·감염: 부풀어 오름
       if(CFG.combat109&&s.gm==="normal"&&BOSS_DEFS[e.kind]&&e.st==="rest"){
-        const w=Math.ceil(22*Math.min(1,e.tm/FEEL.bossRecovery));
+        const w=Math.ceil(22*Math.min(1,e.tm/((BOSS_COMBAT[s.diff]||BOSS_COMBAT.normal).rest||FEEL.bossRecovery)));
         px(e.x-12,e.y+4,1,24,4);
         px(e.x-11,e.y+5,7,w,2);
         px(e.x-11,e.y+5,12,w,1);

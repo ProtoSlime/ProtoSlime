@@ -1,6 +1,6 @@
 import {exploreStep,bountyKill,clearSites,siteHit} from "./explore.js";
 import {COMBAT_FEEL as FEEL,ELEMENTS as CAP_ELEMENTS,SKINS as SKIN_DEFS,TIER113,SCALE113} from "./data.js";
-import {bossStep,bossChoice} from "./bosses.js";
+import {bossStep,bossChoice,bossRest} from "./bosses.js";
 import {grantStones,pullPickup,oreOverlap,separatePlant} from "./resources.js";
 import {EVOLUTION99 as E99,STYLE96,PAIRS96,BUILD_CARDS,BUILD_RULES as BR,BOSS_COMBAT as BC,SIGNATURES,EXTRA_ATTACKS,CREATURE_MOVES as MOVES,REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES as TW,PICKUP_TUNING as PICK} from "./data.js";
 import {eliteAttack,eliteStep} from "./elite.js";
@@ -552,7 +552,7 @@ function variantStep(s,e,t,d,elite,dt){
     if(a.speed)s.ev.push({type:"eshoot",x:e.x,y:e.y});
     const done=e.alt.mode;delete e.alt;
     e.st=boss?"rest":"walk";
-    e.tm=boss?(tuned(s)?FEEL.bossRecovery:.55):0;
+    e.tm=boss?(tuned(s)?bossRest(s):.55):0;
     e.cd=a.cd||0;
     if(boss){
       e.restStart=e.tm;
