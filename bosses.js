@@ -85,7 +85,7 @@ export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
    e.castMotion=ci<0?0:ci;e.piPattern=e.castMotion;
    e.volley={id:"rush113",mode:"charge",reach:Math.min(RUSH113.reach,Math.max(40,d-6)),width:16,tele:RUSH113.tele};
    e.dx=(tgt.x-e.x)/Math.max(d,.01);e.dy=(tgt.y-e.y)/Math.max(d,.01);e.tx=tgt.x;e.ty=tgt.y;e.st="tele";e.tm=RUSH113.tele;e.dodged=false;
-   s.ev.push({type:"eshoot",x:e.x,y:e.y});
+   s.ev.push({type:"eshoot",x:e.x,y:e.y},{type:"rush113",x:e.x,y:e.y});
    return;
   }
  }

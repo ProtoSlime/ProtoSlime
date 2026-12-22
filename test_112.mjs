@@ -37,7 +37,7 @@ for(const kind of ['boss1','bossThief','boss2']){
  }
 }
 console.log("PASS 9 boss and difficulty combinations, locked follow-up paths, no third volley");
-const m=loadMeta('{"mana":130,"hats":["straw"]}');
+const m=loadMeta('{"mana":130,"hats":["chef","straw"]}');   // 1.13: 예전 치장(straw)은 정리, 요리사 모자는 유지
 const r={kills:0,absorbed:0,bossKills:3,minutes:5,bonus:0,mana:0,clear:true,t:300,mode:'normal',diff:'easy',element:'fire'};
 assert.equal(m.mana,130);
 for(const opt of [{fled:true},{clear:false},{mode:'rush'},{element:undefined}])settle(m,{...r,...opt});
@@ -51,7 +51,7 @@ for(const element of ['fire','water','grass']){
 }
 const restored=loadMeta(JSON.stringify(m));
 assert.equal(restored.stamps112.length,9);
-assert(restored.hats.includes('straw'));
+assert(restored.hats.includes('chef'));assert(!restored.hats.includes('straw'));
 for(const h of STAMPS112)assert.equal(restored.hats.filter(k=>k===h.id).length,1);
 CFG.stamps112=false;assert(!settle(newMeta(),r).stamp);
 console.log("PASS old save, stamps, repeat clears, eligibility, 4 unique rewards and rollback");

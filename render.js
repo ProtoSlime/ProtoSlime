@@ -769,6 +769,9 @@ export function createRenderer(ctx, atlas, hooks = {}) {
         burst(p.x+e.dx*5,p.y+3+e.dy*4,3,[12,SKINS[s.skin]?.idx[1]||6],19,.14);
         break;
       case "hit": if (e.counter) burst(e.x, e.y, 8, [6, 12], 110, 0.25); st.q.x = -0.25; st.q.v = 0; break;
+      case "aura113": st.rings.push({ x: e.x, y: e.y - 3, r: 6, max: e.r, life: 0.35, c: ELEMENTS.fire.pal[2] }); break;   // (1.13) 불꽃 오라
+      case "veil113": st.rings.push({ x: e.x, y: e.y - 4, r: 4, max: 14, life: 0.4, c: ELEMENTS.water.pal[1] }); break;
+      case "bloom113": burst(e.x, e.y - 4, 8, ELEMENTS.grass.pal.slice(1, 3), 90, 0.3); break;
       case "dmg": { const o = enJ(e.id); o.q.x = Math.max(o.q.x, e.src === "pool" || e.src === "aura" || e.src === "burn" ? 0.08 : 0.4); o.shake = 0.18; o.chipT = 0.35; break; }
       case "knight": st.knights.push({ x: e.x, y: e.y, a: e.a, t: 0 }); break;
       case "poof": burst(e.x, e.y - 2, 6, [12, 13, 15], 30, 0.45, 0, 10); break;
@@ -1469,7 +1472,10 @@ export function createRenderer(ctx, atlas, hooks = {}) {
         px(p.x-6,p.y+6,p.caught110?ELEMENTS[p.caught110.element].pal[4]:12,len,1);
       }
       { const top = Math.round(yy + (oy2 + topRow(bid)) * by);   // (0.902) 그림마다 맨 윗줄을 찾아 모자를 얹음(새 PNG 슬라임은 프레임마다 키가 다름)                                                   // by에 이미 몸집(p.size)이 들어 있음 → 한 번만(예전: 제곱되어 커질수록 모자가 떠오름)                                   // 머리 위 치장(정수 좌표·확대 없음 = 픽셀 원칙)
-        if (s.hat && R["hat_" + s.hat]) { const r = R["hat_" + s.hat]; const hy = top - (r.h - (HATS[s.hat]?.sink ?? 2)); if (st.face === "L") squish("hat_" + s.hat, p.x, hy, -1, 1, -(r.w >> 1) - 1, 0); else spr("hat_" + s.hat, p.x - (r.w >> 1), hy); /* (0.903) 왼쪽을 보면 모자도 뒤집음 */ } else if (SKINS[s.skin]?.gear === "helm") spr("helm", p.x - 4, top - 5); }   // 고른 모자가 있으면 모자(용사 투구보다 우선)
+        // (1.13) 치장: 몸과 같이 늘었다 줄었다(통통) · 바라보는 쪽으로 뒤집힘 · 머리 위 기준점에서 그림
+        if (s.hat && R["hat_" + s.hat]) { const r = R["hat_" + s.hat], L = st.face === "L", kx = bx / (p.size || 1), ky = by / (p.size || 1), hb = top + (HATS[s.hat]?.sink ?? 2);
+          squish("hat_" + s.hat, p.x, hb, (L ? -1 : 1) * kx, ky, -(r.w >> 1) - (L ? 1 : 0), -r.h); } }
+      if (p.veil113 && s.mode === "play") ring(p.x, p.y - 4, 11, ELEMENTS.water.pal[1], 0.55, true);   // (1.13) 물의 장막
       if (p.inv > 0 && !jv.blinking() && s.mode === "play" && (frame >> 2) % 2) ring(p.x, p.y - 2, 10, JUICE.flash.invRing, 0.85, true);   // 남은 무적 시간 표시
     }
     if (s.lobby) {

@@ -1,5 +1,5 @@
 import {exploreStep,bountyKill,clearSites,siteHit} from "./explore.js";
-import {COMBAT_FEEL as FEEL,ELEMENTS as CAP_ELEMENTS,SKINS as SKIN_DEFS,TIER113,SCALE113} from "./data.js";
+import {COMBAT_FEEL as FEEL,ELEMENTS as CAP_ELEMENTS,SKINS as SKIN_DEFS,TIER113,SCALE113,ELEMENT_CONCEPT113 as EC} from "./data.js";
 import {bossStep,bossChoice,bossRest} from "./bosses.js";
 import {grantStones,pullPickup,oreOverlap,separatePlant} from "./resources.js";
 import {EVOLUTION99 as E99,STYLE96,PAIRS96,BUILD_CARDS,BUILD_RULES as BR,BOSS_COMBAT as BC,SIGNATURES,EXTRA_ATTACKS,CREATURE_MOVES as MOVES,REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES as TW,PICKUP_TUNING as PICK} from "./data.js";
@@ -249,7 +249,7 @@ function releaseCapture(s,aim){
   const a=source?Math.atan2(source.y-p.y,source.x-p.x):aim;
   const k=SKILL_DEFS.shot,v=k.speed*FEEL.captureSpeed;
   const cast=El.cast(s,"shot");
-  cast.damage*=FEEL.capturePower;
+  cast.damage*=FEEL.capturePower*(1+EC.lines.reflect*(s.cards.waterHigh||0));   // (1.13) 정밀 반사
   cast.turn=cast.radius=0;
   s.shots.push({cast,returned:true,captured:q.element,x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,
     life:k.life,r:FEEL.captureRadius,pierce:FEEL.capturePierce,hits:0,hitIds:[]});
@@ -299,6 +299,7 @@ function hurtPlayer(s, n) {
   if (p.dashT > 0) return;                                          // 돌진 중엔 항상 무적(돌진할 때마다 맞는 문제 방지)
   if (s.el && El.reaction(s).evade && rand(s)<El.reaction(s).evade) {p.inv=0.5; s.ev.push({type:"block",x:p.x,y:p.y}); return;}
   if (p.shieldT > 0) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
+  if (p.veil113) { p.veil113 = false; p.inv = 0.6; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }   // (1.13) 물의 장막
   if (p.castT > 0 && s.lv.devour >= 1 && rand(s) < 0.5) { p.inv = 0.5; s.ev.push({ type: "block", x: p.x, y: p.y }); return; }
   if (s.splitT > 0) return;                                        // 분열 중: 본체 없음(미니가 대신 맞음)
   const H = Math.min(s.el ? CFG.elementTuning.hitCap : Infinity,STAGES[s.stage]?.hit || 1) + (s.loop ? s.loop * MODES.endless.hitAdd : 0); n = Math.max(n, Math.floor(H) + (rand(s) < H % 1 ? 1 : 0));   // 3단계 1.5 = 절반 확률로 하트 2개
@@ -956,6 +957,20 @@ function spawnEnemy(s, kind, x, y, eliteSpawn=false) {
   fresh.specialNext=!BOSS_DEFS[kind] && (kind==="shroom"||fresh.id%2===0);
 }
 // (1.13) 튜토리얼 전용 몬스터: 약하고 공격하지 않는 연습 상대 3마리 유지 · 원소폭발 단계는 게이지를 채우고 정예 4마리를 바짝 붙임
+// (1.13) 원소 컨셉·전용 갈래의 시간 효과
+function concept113(s, dt) {
+  const p = s.p, C = s.cards, L = EC.lines;
+  if (s.heat113 && s.t - (s.heatT113 || 0) > L.heat.gap) s.heat113 = 0;
+  p.still113 = Math.hypot(p.vx, p.vy) < 8 && p.dashT <= 0 ? (p.still113 || 0) + dt : 0;
+  if (C.fireLow && (s.aura113 = (s.aura113 ?? L.aura.every) - dt) <= 0) {
+    s.aura113 = L.aura.every; const c = El.cast(s, "shot"), n = c.damage * L.aura.power * C.fireLow;
+    for (const e of [...s.en]) if (!e.dead && e.st !== "enter" && dist(e, p) <= L.aura.r && !peacefulCreature(s, e)) El.elementalDamage(s, c, e, n, dmgEnemy, 0, 0, "aura");
+    s.ev.push({ type: "aura113", x: p.x, y: p.y, r: L.aura.r });
+  }
+  if (C.waterLow && !p.veil113 && (s.veil113 = (s.veil113 ?? 0) - dt) <= 0) { p.veil113 = true; s.veil113 = L.veil.every - L.veil.step * (C.waterLow - 1); s.ev.push({ type: "veil113", x: p.x, y: p.y }); }
+  if (C.grassLow && (s.photo113 = (s.photo113 ?? L.photo.every - L.photo.step * (C.grassLow - 1)) - dt) <= 0) { s.photo113 = L.photo.every - L.photo.step * (C.grassLow - 1); if (p.hp < p.max) { p.hp++; s.ev.push({ type: "heal", hp: p.hp }); } }
+  if (s.el.id === "grass") { const k = s.stats.kills || 0; s.kc113 ??= k; if (k - s.kc113 >= EC.grass.healKills) { s.kc113 = k; if (p.hp < p.max) { p.hp++; s.ev.push({ type: "heal", hp: p.hp }); } } }
+}
 function tutStep113(s, dt) {
   const p = s.p, near = (r, a) => ({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r });
   if (s.tut113 === "ult") {
@@ -1274,7 +1289,7 @@ function buildTick(s){
 // 진화 A 넓은 충격파(반경 1.5배) · B 여진(0.35초 뒤 같은 자리 한 번 더) · 세 갈래와 조합: 충격파 때 4방향 탄
 function shock113(s){
   const p=s.p,mode=path99(s,"mirror95"),r=BR.wave*(mode==="A"?1.5:1),power=BR.wavePower*(evolved97(s)?1.25:1);
-  shockAt(s,p.x,p.y,r,power,true);
+  shockAt(s,p.x,p.y,r,power,true);s.ev.push({type:"shock113",x:p.x,y:p.y});
   if(mode==="B")s.el.wave113={x:p.x,y:p.y,r,power:power*.8,at:s.t+.35,field:s.el.field};
 }
 function shockAt(s,x,y,r,power,first){
@@ -1408,6 +1423,7 @@ export function step(s, inp, dt) {
         else wings(s,p,a);
       }
     }
+    if(s.cards.grassHigh&&(p.still113||0)>=EC.lines.bloom.still){c.damage*=1+EC.lines.bloom.power*s.cards.grassHigh;p.still113=0;s.ev.push({type:"bloom113",x:p.x,y:p.y});}   // (1.13) 개화 일격
     s.shots.push({cast:c,primary:true,big:big||fed,fed,x:p.x,y:p.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:o.life*v/speed,r:fed?6:o.r,pierce:fed?(path99(s,"feast95")==="B"?Number.MAX_SAFE_INTEGER:evolved97(s)?4:2):0,hits:0,hitIds:[]});
     const counter110=releaseCapture(s,a);
     s.ev.push({type:"shoot",dx:Math.cos(a),dy:Math.sin(a),big,counter110});
@@ -1913,6 +1929,7 @@ export function step(s, inp, dt) {
 
   // 웨이브 단계: dur가 지나면 보스 등장(일반 스폰은 줄어듦)
   if (s.mode !== "play") return;                                    // 클리어·사망 직후엔 다음 보스를 부르지 않음
+  if (s.el && s.mode === "play") concept113(s, dt);
   const tutOn = !!(s.el && s.tut113 && s.tut113 !== "boss" && !s.boss);   // (1.13) 튜토리얼 중: 보스 시계 멈춤 · 전용 몬스터만
   if (tutOn) tutStep113(s, dt); else s.stageT += dt;
   { const SE = STAGE_EVENTS[s.stage]; if (SE && (CFG.goldenSlime||SE.kind!=="gslime") && s.gm !== "rush" && !(s.evDone || (s.evDone = {}))[s.stage] && !s.boss && s.stageT >= stageDur(s) * SE.at) {   // (0.912) 1·2단계 작은 사건
@@ -1967,6 +1984,7 @@ export function cardList(s) {                                        // 지금 �
   }
   for (const C of CARDS.pool) {
     if (s.el && ((C.kind==="goo" && C.id!=="gulp") || C.req?.card || C.req?.goos)) continue;
+    if (C.el && C.el !== s.el?.id) continue;                           // (1.13) 원소 전용 갈래
     if (!s.feat.goo && (C.kind === "goo" || (C.req && (C.req.card || C.req.goos)))) continue;   // 웅덩이 색을 배우기 전엔 색 카드 없음
     if (cardN(s, C.id) >= C.max || !reqOk(s, C.req) || (C.need === "hurt" && s.p.hp >= s.p.max)) continue;
     if (C.fx && C.fx.maxHp && !C.fx.atk && s.p.max >= CFG.items.maxHearts) continue;   // 최대 하트 10칸이면 하트 늘리는 카드 제외
@@ -2118,7 +2136,7 @@ function spitLand(s, b) {                                          // 뱉은 적
 
 
 // ---------- 로비: 무한 확장 없는 작은 네모 숲. 이동 + 오브젝트 충돌 + 근처 오브젝트 감지 ----------
-export const lobbyLayout = portrait => { const B = CFG.forestLobby ? FOREST_HUB : CFG.legacyLobby ? (CFG.lobbyV===2 ? LOBBY_V2 : LOBBY) : SANCTUARY; return B===LOBBY_V2 ? B : portrait ? B.port : B; };
+export const lobbyLayout = portrait => { const B = CFG.forestLobby ? FOREST_HUB : CFG.legacyLobby ? (CFG.lobbyV===2 ? LOBBY_V2 : LOBBY) : SANCTUARY; return portrait && B.port ? B.port : B; };   // (1.13) 세로 화면은 세로용 배치
 export const lobbyRoom = (portrait, hide = []) => { const B = lobbyLayout(portrait); return hide.length ? { ...B, base: B, objs: B.objs.filter(o => !hide.includes(o.id)) } : B; };   // 아직 안 열린 오브젝트는 숨김
 export function createLobby(opt = {}) {
   const L = lobbyRoom(opt.portrait, opt.hide);
@@ -2158,6 +2176,7 @@ function score113(s,c) {
   if(c.kind==="element")return 0;
   if(c.kind==="skill")return (c.branch?R.branch:R.skill)*.33*m;
   if(c.kind==="build")return R.build*(c.syn?1.35:1);
+  if(c.el)return 3.2*m;   // 원소 전용 갈래
   let v=0;
   for(const [k,x] of Object.entries(c.fx||{})){
     if(k==="heal"){const miss=p.max-p.hp;v+=R.heal*Math.min(x,miss)*(p.hp<=p.max/2?2:1);}

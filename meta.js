@@ -28,7 +28,7 @@ export function newMeta() {
 export function loadMeta(raw) {                                    // 저장본 + 새 필드 보충(버전이 올라도 깨지지 않게)
   const m = newMeta(); if (!raw) return m;
   try { const o = JSON.parse(raw); Object.assign(m, o); m.total = { ...newMeta().total, ...(o.total || {}) }; } catch {}
-  for (const k of ["honors", "hats", "unlocks"]) if (!Array.isArray(m[k])) m[k] = []; if (!m.fresh) m.fresh = {}; if (typeof m.mana !== "number") m.mana = 0;
+  for (const k of ["honors", "hats", "unlocks"]) if (!Array.isArray(m[k])) m[k] = []; m.hats = m.hats.filter(k => HATS[k]);   /* (1.13) 정리된 예전 치장 제거 */ if (!m.fresh) m.fresh = {}; if (typeof m.mana !== "number") m.mana = 0;
   const known=stampKeys({});
   m.stamps112=Array.isArray(m.stamps112)?[...new Set(m.stamps112.filter(k=>known.includes(k)))]:[];
   collectPrizes(m);
@@ -124,7 +124,6 @@ export function settle(m, run) {
   if (honor) {
     m.honors.push(honor.id); m.fresh.hall = true;
     if (honor.id === "hero" && !m.skins.includes("hero")) { m.skins.push("hero"); m.fresh.pond = true; m.fresh.skin = "hero"; }
-    if (honor.id === "adventurer" && !m.hats.includes("straw")) { m.hats.push("straw"); m.fresh.pond = true; }
   }
   // (0.9) 모드 기록: 보스 러시 = 가장 빠른 클리어 · 무한 = 가장 많은 바퀴 · 오늘의 도전 = 그날 첫 판
   let rec = null; const B = m.best || (m.best = {});

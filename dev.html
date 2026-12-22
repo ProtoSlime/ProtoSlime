@@ -498,9 +498,10 @@ body.scene-game #jtoast{bottom:auto;top:52%}
 .mlist,.panel,.updl{overscroll-behavior:contain}
 .dim{touch-action:none}.dim .panel,.dim .mlist{touch-action:pan-y}#skins .jelly{touch-action:pan-y}
 .dim .panel .jelly,.dim .mlist .jelly{touch-action:pan-y}   /* 모든 창: 버튼 위에서 끌어도 스크롤(볼륨 게이지만 가로 끌기) */   /* 슬라임 연못: 스킨 칸을 눌러 끌면 스크롤 · 장착은 꾹 누르기 */
-#devBtn.hide,#devAllBtn.hide,#devLogBtn.hide{display:none}
+#devBtn.hide,#devAllBtn.hide,#devLogBtn.hide,#devBotBtn.hide{display:none}
 /* 타이틀: 흰(크림) 바탕 · 초록 제목 · 언어 버튼 · 시작만 */
 body.scene-title #ov{background:#fff7ec;gap:28px}
+body:not(.booted) #ov>*,body:not(.booted) canvas{visibility:hidden}body:not(.booted) #ov{background:#fff7ec}   /* (1.13) 글꼴·그림 준비 전 예전 모습이 비치던 것 */
 body.scene-title #ov h1{color:#3fd06c}
 html #ov.win h1{font-family:var(--g11);font-weight:700;font-size:80px;letter-spacing:4px;color:#ffe27a;text-shadow:0 -2px 0 #fff4b8,-4px -4px 0 #a8551c,-4px -2px 0 #a8551c,-4px 0px 0 #a8551c,-4px 2px 0 #a8551c,-4px 4px 0 #a8551c,-2px -4px 0 #a8551c,-2px -2px 0 #a8551c,-2px 0px 0 #a8551c,-2px 2px 0 #a8551c,-2px 4px 0 #a8551c,0px -4px 0 #a8551c,0px -2px 0 #a8551c,0px 2px 0 #a8551c,0px 4px 0 #a8551c,2px -4px 0 #a8551c,2px -2px 0 #a8551c,2px 0px 0 #a8551c,2px 2px 0 #a8551c,2px 4px 0 #a8551c,4px -4px 0 #a8551c,4px -2px 0 #a8551c,4px 0px 0 #a8551c,4px 2px 0 #a8551c,4px 4px 0 #a8551c,-6px -4px 0 #3b2d4f,-6px -2px 0 #3b2d4f,-6px 0px 0 #3b2d4f,-6px 2px 0 #3b2d4f,-6px 4px 0 #3b2d4f,-6px 6px 0 #3b2d4f,-6px 8px 0 #3b2d4f,-6px 10px 0 #3b2d4f,-4px -4px 0 #3b2d4f,-4px 10px 0 #3b2d4f,-2px -4px 0 #3b2d4f,-2px 10px 0 #3b2d4f,0px -4px 0 #3b2d4f,0px 10px 0 #3b2d4f,2px -4px 0 #3b2d4f,2px 10px 0 #3b2d4f,4px -4px 0 #3b2d4f,4px 10px 0 #3b2d4f,6px -4px 0 #3b2d4f,6px -2px 0 #3b2d4f,6px 0px 0 #3b2d4f,6px 2px 0 #3b2d4f,6px 4px 0 #3b2d4f,6px 6px 0 #3b2d4f,6px 8px 0 #3b2d4f,6px 10px 0 #3b2d4f,0 12px 0 #3b2d4f}   /* (0.8) 클리어!: 말캉·통통 — 굵은 둥근 도트 글꼴 · 연노랑 몸 + 윗빛 + 호박색 두꺼운 테두리 + 잉크 바깥선·그림자 */
 @media (max-width:520px){html #ov.win h1{font-size:58px;letter-spacing:2px}}
@@ -662,6 +663,7 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
 
     <button class="jelly px lilac wide hide" id="devAllBtn">개발자: 모두 해금</button>
     <button class="jelly px lilac wide hide" id="devLogBtn">개발자: 에러 로그 <b id="devLogN">0</b></button>
+    <button class="jelly px lilac wide hide" id="devBotBtn" aria-pressed="false">개발자: 자동 플레이(봇) <b id="devBotState">끔</b></button>
     <button class="jelly px lilac wide hide" id="devBtn" aria-pressed="false">개발자: 강화 창 무료 강화 <b id="devState">끔</b></button>
     <button class="jelly px pink wide" id="resetBtn">진행도 초기화</button>
     <p class="lic"><span>글꼴</span> · Proto Pond Bold</p>

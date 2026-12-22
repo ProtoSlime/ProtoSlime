@@ -76,7 +76,7 @@ export const SKINS = {
   sun:   { name: "해바라기",  cols: ["#fff4b8", "#ffc84a", "#e0873a"] },
   lilac: { name: "라벤더",    cols: ["#f4e4ff", "#b993ee", "#7a58bd"] },
   mint:  { name: "청록",      cols: ["#a4f6ee", "#22b9a9", "#2a7c9c"] },
-  hero:  { name: "용사",      cols: ["#d8e6ff", "#5470ff", "#2b2f9e"], gear: "helm" },   // 명예의 전당 '용사' 보상(금빛 투구 기본 장착)
+  hero:  { name: "용사",      cols: ["#d8e6ff", "#5470ff", "#2b2f9e"] },   // 명예의 전당 '용사' 보상
   peach: { name: "복숭아",    cols: ["#ffe3cf", "#ff9a6b", "#c95a45"], mana: 15 },   // mana = 마나석 가격(슬라임 연못에서 구매)
   night: { name: "밤하늘",    cols: ["#c9c4ff", "#5b4bd6", "#2c2380"], mana: 25 },
   lemon: { name: "레몬",      cols: ["#fbffc4", "#e2f23a", "#8fa31c"], mana: 35 },
@@ -105,7 +105,11 @@ export const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-export const UPDATE = {ver:"1.18",label:"release",notes:[
+export const UPDATE = {ver:"1.20",label:"release",notes:[
+  "충격파·장막·오라·개화·보스 돌진 전용 효과음(부드러운 소리) · 떠돌이 상인 잠시 숨김",
+  "원소 컨셉(불 공격 · 물 제어 · 풀 회복)과 원소 전용 갈래 카드 · 원소 밸런스",
+  "치장이 몸과 함께 통통 · 바라보는 쪽으로 · 예전 치장 정리 · 데미지 숫자는 맞은 적 옆",
+  "로비 세로 배치·시설 부피 · 타이틀 깜빡임 수정 · 개발자 자동 플레이",
   "점액 분신 → 점액 충격파 · 보스가 화면 밖이면 돌진 후 연속 탄막 · 화면 정보 간소화 · ㅋ 글자 수정",
   "새 버전이 올라오면 자동으로 최신 파일을 불러옴",
   "보스 공격 간격이 난이도별로 달라짐(어려움은 쉬지 않고 연속) · 기술 아이콘 색감 진하게",
@@ -173,21 +177,9 @@ export const STAMPS112=[
 export const HATS = {
   ...Object.fromEntries(STAMPS112.map(h=>[h.id,{name:h.name,shop:false,sink:2}])) ,
   ...Object.fromEntries(CLEAR_PRIZES.map(h=>[h.id,{name:h.name,shop:false,sink:2}])) ,
-  straw:   { name: "밀짚모자", only: ["base"], shop: false },
-  crown:   { name: "왕관",       mana: 14, rar: "common" },
-  tiara:   { name: "티아라",     mana: 12, rar: "common" },
-  cap:     { name: "캡모자",     mana: 8,  rar: "common" },
-  beret:   { name: "베레모",     mana: 8,  rar: "common" },
-  wizard:  { name: "마법사 모자", mana: 12, rar: "common" },
-  flowers: { name: "꽃 머리띠",  mana: 9,  rar: "common" },
-  pirate:  { name: "해적 모자",  mana: 11, rar: "common" },
-  bow:     { name: "리본",       mana: 7,  rar: "common" },
-  viking:  { name: "바이킹 투구", mana: 13, rar: "common" },
+  // (1.13) 예전 치장(밀짚·왕관·티아라·캡·베레·마법사·꽃·해적·리본·바이킹·개구리)은 정리 · 도전과제 치장 + 요리사 모자만
   chef:    { name: "요리사 모자", rar: "legend", shop: false, egg: true },   // (0.903) 전설 · 개발자 이스터에그(상인 창 제목 7번 톡톡) · 털모자는 삭제(가진 세이브는 목록에서 빠짐)
-  frog:    { name: "개구리 모자", mana: 10, rar: "common" },
 };
-// (0.903) PNG 모자: 머리에 박히는 깊이(줄 수, 기본 2). 귀덮개·투구류는 깊게, 리본·꽃은 얕게
-if (CFG.pngUi) for (const [k, v] of Object.entries({ cap: 3, beret: 3, pirate: 3, viking: 4, frog: 3, wizard: 2, flowers: 4, bow: 3, straw: 3, crown: 2, tiara: 1 })) HATS[k].sink = v;
 // 떠돌이 상인(로비 포장마차): 하루마다 치장 최대 3개 · 마나석 refresh개로 즉시 새로고침. Unity: ShopDef
 export const SHOP = { name: "떠돌이 상인", slots: 3, refresh: 5 };
 // 마나석(필드 채굴): 돌더미에 1~7개 · 공격으로 한 번 칠 때마다 1개씩 튀어나옴 · 가까이 가면 자동으로 주움. 판이 끝나면 영구 보관
@@ -399,10 +391,11 @@ if (CFG.pngLobby) LOBBY_V2.objs[0].y = 66;   // 가로: 게이트 그림이 커�
 export const LOBBY = {
   w: 256, h: 192, spawn: { x: 128, y: 112 },
   objs: [
+    // (1.13) 전당·제단·연못 충돌 상자를 그림 바닥 깊이만큼 뒤로 늘림(뒤편으로 파고들어 종이처럼 보이던 것)
     { id: "gate", name: "워프 게이트", x: 128, y: 52, box: [-30, -14, 30, 4], reach: 34 },
-    { id: "hall", name: "명예의 전당", x: 208, y: 64, box: [-16, -8, 16, 3], reach: 28 },      // 게이트 기준 오른쪽 위
-    { id: "altar", name: "점액 제단", x: 208, y: 114, box: [-12, -8, 12, 4], reach: 28 },     // 전당 아래
-    { id: "pond", name: "슬라임 연못", x: 50, y: 92, box: [-26, -7, 26, 6], reach: 34 },       // 왼쪽 중상단
+    { id: "hall", name: "명예의 전당", x: 208, y: 64, box: [-21, -22, 21, 3], reach: 28 },      // 게이트 기준 오른쪽 위
+    { id: "altar", name: "점액 제단", x: 208, y: 114, box: [-18, -20, 18, 4], reach: 28 },     // 전당 아래
+    { id: "pond", name: "슬라임 연못", x: 50, y: 92, box: [-28, -26, 28, 6], reach: 34 },       // 왼쪽 중상단
     { id: "cart", name: "떠돌이 상인", x: 214, y: 178, box: [-24, -7, 20, 4], reach: 30 },     // 점액 제단에서 조금 떨어진 아래(나무 포장마차, 움직이지 않음)
   ],
   deco: [{ id: "tree", v: "autumn", x: 26, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 30, y: 168, box: [-5, -4, 5, 2] }],   // 장식 나무(상호작용 없음, 충돌만)
@@ -410,9 +403,9 @@ export const LOBBY = {
   port: { w: 176, h: 248, spawn: { x: 88, y: 150 },
     objs: [
       { id: "gate", name: "워프 게이트", x: 88, y: 56, box: [-30, -14, 30, 4], reach: 34 },
-      { id: "hall", name: "명예의 전당", x: 146, y: 102, box: [-16, -8, 16, 3], reach: 28 },
-      { id: "altar", name: "점액 제단", x: 146, y: 150, box: [-12, -8, 12, 4], reach: 28 },
-      { id: "pond", name: "슬라임 연못", x: 40, y: 126, box: [-26, -7, 26, 6], reach: 34 },
+      { id: "hall", name: "명예의 전당", x: 146, y: 102, box: [-21, -22, 21, 3], reach: 28 },
+      { id: "altar", name: "점액 제단", x: 146, y: 150, box: [-18, -20, 18, 4], reach: 28 },
+      { id: "pond", name: "슬라임 연못", x: 40, y: 126, box: [-28, -26, 28, 6], reach: 34 },
       { id: "cart", name: "떠돌이 상인", x: 136, y: 220, box: [-24, -7, 20, 4], reach: 30 },
     ],
     deco: [{ id: "tree", v: "autumn", x: 22, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 28, y: 222, box: [-5, -4, 5, 2] }] },
@@ -477,7 +470,7 @@ export const META = {
   honors: [
     { id: "hero",       name: "용사",   diff: "hard",   desc: "어려움 난이도 첫 클리어", reward: "용사 슬라임 스킨(슬라임 연못)", col: [6, 4] },
     { id: "knight",     name: "기사",   diff: "normal", desc: "보통 난이도 첫 클리어",   reward: "영구 패시브: 원소 피해 +10%", col: [13, 14] },
-    { id: "adventurer", name: "모험가", diff: "easy",   desc: "쉬움 난이도 첫 클리어",   reward: "치장: 밀짚모자(기본 슬라임 전용)", col: [12, 7] },
+    { id: "adventurer", name: "모험가", diff: "easy",   desc: "쉬움 난이도 첫 클리어",   reward: "트로피(명예의 전당)", col: [12, 7] },
   ],
 };
 
@@ -732,6 +725,13 @@ export const CARDS = {
   synergyMul: 2.2,                          // 시너지 카드·켜진 색 카드 가중치
   skillRarity: ["common", "common", "rare", "rare", "epic"],   // 장착 기술 Lv0→1 … Lv4→분기
   pool: [
+    // (1.13) 원소 전용 갈래: 고른 원소에서만 나옴 · 고점(실력이 받쳐주면 강함) / 저점(가만히 있어도 꾸준) · 장마다 단계 +1(최대 3)
+    { id: "fireHigh",  el: "fire",  line: "high", kind: "passive", rarity: "rare",   max: 3, icon: "icoAtk", name: "열기 축적", desc: "연속 명중마다 피해 +3% 쌓임(1.5초 끊기면 초기화 · 단계마다 최대 6중첩 증가)", fx: {} },
+    { id: "fireLow",   el: "fire",  line: "low",  kind: "passive", rarity: "common", max: 3, icon: "icoGlob", name: "불꽃 오라", desc: "1초마다 주변 적에게 불꽃 피해(단계마다 위력 증가)", fx: {} },
+    { id: "waterHigh", el: "water", line: "high", kind: "passive", rarity: "rare",   max: 3, icon: "icoShot", name: "정밀 반사", desc: "대시로 흡수해 되쏜 탄 위력 +50%(단계마다 +50%)", fx: {} },
+    { id: "waterLow",  el: "water", line: "low",  kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "물의 장막", desc: "피해를 한 번 막는 장막이 주기적으로 생김(단계마다 빨리)", fx: {} },
+    { id: "grassHigh", el: "grass", line: "high", kind: "passive", rarity: "rare",   max: 3, icon: "icoShot", name: "개화 일격", desc: "0.5초 멈춰 있다 쏜 원소탄 위력 +40%(단계마다 +40%)", fx: {} },
+    { id: "grassLow",  el: "grass", line: "low",  kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "광합성",   desc: "주기적으로 하트 1 회복(단계마다 빨리)", fx: {} },
     { id: "hp",     kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "말랑 심장",   desc: "최대 하트 +1, 하트 1 회복",     fx: { maxHp: 1, heal: 1 } },
     { id: "snack",  kind: "passive", rarity: "common", max: 9, icon: "heart",   name: "젤리 간식",   desc: "하트 2 회복",                  fx: { heal: 2 }, need: "hurt" },
     { id: "spd",    kind: "passive", rarity: "common", max: 3, icon: "icoSpd",  name: "미끄덩",      desc: "이동 속도 +8%",                fx: { spd: 0.08 } },
@@ -949,9 +949,9 @@ export const PHASE96={
  grass:["field","ring","native","field","volley"]
 };
 export const FIRST_ELEMENTS=[
-  {element:"fire",fr:"pink",desc:"세 번째 적중에 폭발 · 돌진에 불길"},
-  {element:"water",fr:"sky",desc:"물방울 도탄 · 한 번 더 돌진"},
-  {element:"grass",fr:"mint",desc:"씨앗 발아 · 돌진으로 즉시 개화"}
+  {element:"fire",fr:"pink",desc:"공격형 · 원소 피해 +35% · 세 번째 적중에 폭발"},   // (1.13) 원소 컨셉을 앞에
+  {element:"water",fr:"sky",desc:"제어형 · 맞힌 적 둔화 · 물방울 도탄 · 한 번 더 돌진"},
+  {element:"grass",fr:"mint",desc:"회복형 · 30마리 처치마다 하트 1 · 씨앗 발아"}
 ];
 export const ELEMENT_MATCHUPS = {
   fire:{grass:1.6,water:0.55,fire:0.7,electric:1,ice:1.6}, water:{fire:1.6,grass:0.55,water:0.7,electric:0.65,ice:0.65}, grass:{water:1.6,fire:0.55,grass:0.7,electric:1.35,ice:1}
@@ -1083,6 +1083,13 @@ export const CARD_RECOMMEND_RARITY={common:0,rare:2,epic:4,legend:6};
 // (1.13) 성장 비례 체력: 강화(기술 레벨 + 패시브 카드) 1개마다 일반·정예 +6%, 보스 +4% · 공격 연계(chain113)
 // (1.13) 거리 벌리기 방지: 보스가 멀어진 채 wait초가 지나면 투사체를 쏘며 장거리 돌진(쿨타임 cd)
 export const RUSH113={far:118,wait:.6,cd:4.5,reach:240,tele:.5,shots:3,spread:.22,speed:105,follow:2};   // 화면 밖·멀면: 몸통 돌진으로 붙은 뒤 탄막 follow번을 쉬지 않고 연속
+// (1.13) 원소 컨셉: 불 = 공격력 · 물 = 제어(맞힌 적 둔화) · 풀 = 회복(처치 누적 회복) · 원소 전용 갈래 카드 수치
+export const ELEMENT_CONCEPT113={
+  fire:{name:"공격",desc:"원소 피해 +35%",power:1.35},
+  water:{name:"제어",desc:"맞힌 적을 잠시 12% 둔화 · 원소 피해 -12%",slow:.88,slowT:.6,power:.88},
+  grass:{name:"회복",desc:"적 30마리 처치마다 하트 1 회복",healKills:30},
+  lines:{heat:{per:.03,cap:6,gap:1.5},aura:{r:30,every:1,power:.22},reflect:.5,veil:{every:16,step:3.5},bloom:{still:.5,power:.4},photo:{every:26,step:6}},
+};
 export const SCALE113={per:0.05,boss:0.035,eliteChain:0.5};   // 어려움(DIFFS.hard.grow)에서만
 export const TIER113={cost:{base:2,step:.7},order:["common","rare","epic","legend"],mul:{common:1,rare:1.5,epic:2.2,legend:3.2},fixed:["undying","golden","prismGoo","snack"],near:1.2,
   rec:{atk:30,rate:30,spd:14,maxHp:5,heal:1.6,magnet:3,goo:6,decay:3,revive:10,fillGoo:3,splash:1,skill:9,branch:12,build:8}};
@@ -1116,7 +1123,8 @@ export const SANCTUARY={...LOBBY_V2,deco:[],objs:LOBBY_V2.objs.map(o=>({...o,y:o
 const forestFacility=(id,x,y)=>{
   const a=FOREST_LOBBY_ART["forest_"+id];
   const hw=Math.floor(a.w*.40);
-  return {id,name:SANCTUARY_NAMES[id],x,y,box:[-hw,-12,hw,3],reach:Math.max(34,hw+12),tag:a.h+7};
+  const depth=id==="gate"?14:Math.round(a.h*.42);   // (1.13) 그림 바닥 깊이만큼 충돌(전당·제단·연못 뒤로 파고들어 종이처럼 보이던 것)
+  return {id,name:SANCTUARY_NAMES[id],x,y,box:[-hw,-depth,hw,3],reach:Math.max(34,hw+12,depth+12),tag:a.h+7};
 };
 if(CFG.legacyLobby && !CFG.forestLobby){
   for(const L of [LOBBY_V2,LOBBY_V2.port]){

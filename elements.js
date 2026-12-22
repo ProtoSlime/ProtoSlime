@@ -1,5 +1,5 @@
 // Pure combat helpers. Only direct casts call impact. Secondary effects go straight to damage.
-import { EVOLUTION99 as E99, CFG, FIRST_ELEMENTS, ELEMENTS, ELEMENT_MATCHUPS, FIELD_DEFS, FIELD_REACTIONS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG as U, ENEMIES, CARDS, REBOOT } from "./data.js";
+import { EVOLUTION99 as E99, CFG, FIRST_ELEMENTS, ELEMENTS, ELEMENT_MATCHUPS, FIELD_DEFS, FIELD_REACTIONS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG as U, ENEMIES, CARDS, REBOOT, ELEMENT_CONCEPT113 } from "./data.js";
 const keys = ["lava","abyss","rainforest"];
 const colorMap = Object.fromEntries(Object.entries(ELEMENTS).map(([k,v])=>[v.col,k]));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -99,6 +99,11 @@ export function elementalDamage(s,c,e,n,damage,kx=0,ky=0,src="reaction",mark=fal
   if(!valid(e)||n<=0)return;
   if(n>0)e.provoked=true;
   if(CFG.overheadElements&&mark)e.mark={id:c.element,until:s.t+REBOOT.markTime};
+  // (1.13) 원소 컨셉: 불 = 피해 증가 · 열기 축적 중첩 · 물 = 맞힌 적 둔화
+  const EC=ELEMENT_CONCEPT113,cc=EC[c.element];
+  if(cc?.power)n*=cc.power;
+  if(s.cards?.fireHigh&&c.element==="fire"){const L=EC.lines.heat;n*=1+L.per*(s.heat113||0);s.heat113=Math.min(L.cap*s.cards.fireHigh,(s.t-(s.heatT113||0)<=L.gap?(s.heat113||0):0)+1);s.heatT113=s.t;}
+  if(cc?.slow&&n>0){e.slowT=Math.max(e.slowT||0,cc.slowT);e.slowK=Math.min(e.slowK||1,cc.slow);}
   damage(s,e,n*(CFG.playerElements&&CFG.matchups?(ELEMENT_MATCHUPS[c.element]?.[e.affinity]??1):1),kx,ky,src);
 }
 export function effect(s,c,pos,r,kind="hit",to=null) {

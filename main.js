@@ -10,6 +10,7 @@ import { createRenderer } from "./render.js";
 import { createInput, keyCode, editableKeyTarget } from "./input.js";
 import { installPixelUI, blobURL } from "./pixelui.js";
 import * as sfx from "./sfx.js";
+import { brain as botBrain, choose as botPick, mkRng as botRngOf, SKILL as BOT_SKILL } from "./autobot.js";
 import { createJuice } from "./juice.js";
 import { installI18n, setLang, getLang, LANGS, tr } from "./i18n.js";
 
@@ -264,6 +265,9 @@ const triMode=true;
 let startSkill = "dash"; try { startSkill = SKILLS[localStorage.getItem("proto10.start")] ? localStorage.getItem("proto10.start") : "dash"; } catch {}
 // ---- 장면: 타이틀 → 로비 → (워프 게이트) → 전투 → (사망) → 로비/다시 ----
 let scene = "title", diff = "normal", busy = false;
+let autoBot = null, botRng = null, botWait = 0, botNext = 0, auraN = 0;   // 개발자 자동 플레이(아래 botTick)
+// (1.13) 타이틀: 글꼴과 첫 그림이 준비된 뒤에 보여줌(예전 모습 깜빡임 방지 · 최대 1.5초 대기)
+{ const boot = () => document.body.classList.add("booted"); Promise.race([Promise.all([document.fonts?.ready, new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))]), new Promise(r => setTimeout(r, 1500))]).then(boot, boot); }
 const bannerQ = []; let tipQ = null;                                // 알림 대기열(겹침 방지)
 // (0.7) 시작 슬라임(부화장): 기기에 저장(goo.species) · 끝낸 판 수로 해금 · CFG.species = false면 항상 기본
 let species = "base"; try { const v = localStorage.getItem("goo10.species"); if (SPECIES[v]) species = v; } catch {}
@@ -331,7 +335,7 @@ function iris(mid) {                                                 // 원형 �
 }
 // 처음 3판은 하나씩: 1판 = 기본(돌진·카드) · 2판부터 웅덩이 색·점액 제단 · 3판부터 도전 과제 · 시작 기술 고르기(해금 2개 이상)
 const feats = () => { const r = meta.total.runs; return { goo: true, altar: r >= 1, ach: r >= 2 }; };
-const lobbyHide = () => [];                                         // 로비 필수 4종(연못·게이트·제단·전당)은 항상 보임
+const lobbyHide = () => ["cart"];                                   // (1.13) 떠돌이 상인은 팔 물건이 없어 숨김 · 필수 4종은 항상 보임
 const FEAT_MSG = { altar: ["점액 제단이 열렸어요!", "젤리로 영구 강화 · 로비 오른쪽"], ach: ["도전 과제가 열렸어요!", "점액 제단에서 확인"] };
 function featNews() {                                                // 새로 열린 기능을 로비에서 한 번 알림
   const f = feats(), seen = meta.seen || (meta.seen = []), n = Object.keys(FEAT_MSG).find(k => f[k] && !seen.includes(k));
@@ -414,7 +418,7 @@ const skillCd = id => {
 };
 // 개발자 메뉴와 무료 강화는 현재 페이지에서만 활성화
 let dev=false, devUnlocked=false;
-const devVis = () => { for (const id of ["devBtn", "devAllBtn", "devLogBtn"]) $(id).classList.toggle("hide", !devUnlocked); $("devLogN").textContent = (window.__errLog || []).length; };
+const devVis = () => { for (const id of ["devBtn", "devAllBtn", "devLogBtn", "devBotBtn"]) $(id).classList.toggle("hide", !devUnlocked); $("devLogN").textContent = (window.__errLog || []).length; };
 const stoneTxt = () => s.el?String(s.stones):`${s.stones}/${cardCost(s)}`;               // 다음 카드까지(모이면 카드 3장 중 1장)
 function toggleDeveloper(){
   devUnlocked=!devUnlocked;
@@ -431,7 +435,22 @@ function toggleDeveloper(){
   if(devUnlocked)sfx.play("dev");
   toast(tr(devUnlocked?"개발자 옵션 켜짐":"개발자 옵션 꺼짐"));
 }
-function drawDev() { devVis(); $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; }
+function drawDev() { devVis(); $("devBtn").setAttribute("aria-pressed", dev); $("devState").textContent = dev ? "켬" : "끔"; $("devBotBtn").setAttribute("aria-pressed", !!autoBot); $("devBotState").textContent = autoBot ? "켬" : "끔"; }
+// (1.13) 개발자 자동 플레이: 밸런스 봇(숙련)이 이동·기술·카드·갈림길을 대신하고, 판이 끝나면 다음 판을 자동으로 시작(로비에서도 바로 출발)
+const BOT_CFG = BOT_SKILL["숙련"];
+try { if (localStorage.getItem("proto10.autobot") === "1") { botRng = botRngOf(Date.now()); autoBot = botBrain(BOT_CFG, botRng, { ui: true }); } } catch {}
+function botTick() {
+  if (!autoBot || busy) return;
+  const top = open[open.length - 1], now = performance.now();
+  if (now < botNext) return;
+  if (scene === "title") { botNext = now + 800; goAction(); return; }
+  if (scene === "lobby" && !top) { botNext = now + 900; iris(start); return; }
+  if (scene !== "game" || !s) return;
+  if (top === "cardDim" && s.offer?.length) { botNext = now + 350; choose(botPick(BOT_CFG, s.offer, botRng)); return; }
+  if (top === "forkDim") { botNext = now + 350; closeDim(); return; }
+  if (top && top !== "setDim") { botNext = now + 350; closeDim(); return; }
+  if (s.mode !== "play" && !ov.hidden) { botNext = now + 2500; if (botWait++ > 0) { botWait = 0; iris(start); } }
+}
 function drawErr() { const L = window.__errLog || []; $("errList").textContent = L.length ? [...L].reverse().join("\n\n") : "기록된 에러가 없어요"; $("devLogN").textContent = L.length; }
 jelly($("devLogBtn"), () => openDim("errDim"), "click");
 // 진행도 초기화(설정 맨 아래): 두 번 눌러야 실행 → 젤리·마나석·해금·스킨·치장·업적 등 처음 상태로 + 클라우드도 새 저장본으로 덮어씀
@@ -446,6 +465,7 @@ jelly($("resetBtn"), () => {
 }, null);
 jelly($("errClear"), () => { (window.__errLog || []).length = 0; try { localStorage.removeItem("goo10.errlog"); } catch {} drawErr(); sfx.play("tab"); }, null);
 jelly($("devAllBtn"), () => { unlockAll(meta); saveMeta(); jellyHud(); if (s && s.lobby) { s.flags = lobbyFlags(); } sfx.play("dev"); toast("모두 해금 + 젤리·마나석 무제한"); }, "click");   // 개발자: 모두 해금
+jelly($("devBotBtn"), () => { if (!devUnlocked) return; autoBot = autoBot ? null : botBrain(BOT_CFG, botRng = botRngOf(Date.now()), { ui: true }); try { autoBot ? localStorage.setItem("proto10.autobot", "1") : localStorage.removeItem("proto10.autobot"); } catch {} drawDev(); sfx.play("dev"); toast(autoBot ? "자동 플레이 켬 · 설정 창을 닫으면 봇이 플레이해요" : "자동 플레이 끔"); }, "click");
 jelly($("devBtn"), () => { if(!devUnlocked)return; dev = !dev; if (s) s.freeStones = dev; drawDev(); if (dev) sfx.play("dev"); if (s) hud(true); }, "click");
 drawDev();
 // 화면 흔들림 끄기(설정, 저장)
@@ -1208,7 +1228,7 @@ function drawDiffs() {
     startSkill = id; try { localStorage.setItem("proto10.start", id); } catch {} drawDiffs(); kick($(`[data-start=${id}]`), 0.4); sfx.play("equip"); }, null));
   $("diffs").innerHTML=Object.entries(DIFFS).map(([k,D])=>{
     const h=META.honors.find(x=>x.diff===k),record=meta.best?.byDifficulty?.[k];
-    const prize=tr({easy:"밀짚모자",normal:"원소 피해 +10%",hard:"용사 스킨"}[k]);
+    const prize=tr({easy:"트로피",normal:"원소 피해 +10%",hard:"용사 스킨"}[k]);
     const best=record?Math.floor(record.best/60)+":"+String(record.best%60).padStart(2,"0"):"";
     let goal=gm!=="normal"?"":record?tr("최고 기록")+" "+best+" · "+record.clears+"★":meta.honors.includes(h.id)?"✓ "+prize:tr("첫 승")+" · "+prize;
     const h2=CLEAR_PRIZES.find(h=>h.diff===k);
@@ -1493,7 +1513,7 @@ function dmgNumber(id, x, y, n, crit, tick) {
   const now = performance.now(), o = nums.get(id), merge = o && now - o.t < JUICE.debris.merge * 1000 && o.el.isConnected;
   const v = Math.round(((merge ? o.n : 0) + n) * 10) / 10;
   if (merge) {                                                      // 합치기: 요소를 새로 만들지 않고 숫자만 바꾸고 애니메이션을 처음부터(레이아웃 비용 없음)
-    o.el.textContent = v % 1 ? v.toFixed(1) : v; o.n = v; o.t = now;
+    o.el.textContent = v % 1 ? v.toFixed(1) : v; o.n = v; o.t = now; o.wx = x; o.wy = y;   // (1.13) 합칠 때 지금 맞은 적 위치로
     if (crit && !o.crit) { o.crit = true; o.el.classList.add("crit"); }
     if (now - (o.re || 0) > 90) { o.re = now; if (o.an === undefined) o.an = o.el.getAnimations?.()[0] || null; if (o.an) o.an.currentTime = 0; }   // (0.8) 애니 핸들은 한 번만 찾고 다시 튀기는 건 0.09초에 한 번(스타일 재계산 비용↓)
     clearTimeout(o.tm); o.tm = setTimeout(() => o.el.remove(), 700); return;
@@ -1503,8 +1523,12 @@ function dmgNumber(id, x, y, n, crit, tick) {
   el.className = "num" + (crit ? " crit" : "") + (tick ? " tick" : ""); el.textContent = v % 1 ? v.toFixed(1) : v;
   el.style.left = Math.round(d.x * scale + (Math.random() - 0.5) * 8) + "px"; el.style.top = Math.round(d.y * scale) + "px";
   fx.append(el);
-  nums.set(id, { el, n: v, t: now, crit, tm: setTimeout(() => el.remove(), 700) });
+  nums.set(id, { el, n: v, t: now, crit, wx: x, wy: y, jx: Math.round((Math.random() - 0.5) * 8), tm: setTimeout(() => el.remove(), 700) });
   if (nums.size > 200) nums.delete(nums.keys().next().value);
+}
+// (1.13) 데미지 숫자를 맞은 적 근처에 붙여 둠: 화면이 움직여도 월드 좌표 기준으로 매 프레임 자리 갱신
+function numsTick() {
+  for (const o of nums.values()) { if (!o.el.isConnected) continue; const d = render.toScreen(o.wx, o.wy - 8); o.el.style.left = Math.round(d.x * scale + (o.jx || 0)) + "px"; o.el.style.top = Math.round(d.y * scale) + "px"; }
 }
 const RES_TX = { jelly: ["젤리", "#36cf8c"], stones: ["강화석", "#4aa8ff"], heal: ["하트", "#ff4d7d"] };
 let fTxT = 0, fTxN = 0;
@@ -1591,6 +1615,11 @@ function handle(e) {
     case "knight": sfx.play("slam"); pop(s.p.x, s.p.y - 24, "기사의 일격!", "#e8d8f5", "big"); break;
     case "revive": sfx.play("heal"); buildHearts(); pop(e.x, e.y - 20, "다시 말랑!", "#b4f25c", "big"); break;
     case "manaPick": sfx.play("manaPick"); pop(e.x, e.y - 14, `마나석 +${e.n}`, "#a8ecff"); break;
+    case "shock113": sfx.play("shock113"); break;                  // (1.13) 새 효과음(낮고 부드러운 계열)
+    case "veil113": sfx.play("veil113"); break;
+    case "aura113": if ((auraN = (auraN + 1) % 3) === 0) sfx.play("aura113"); break;   // 1초마다라 3번에 1번만
+    case "bloom113": sfx.play("bloom113"); break;
+    case "rush113": sfx.play("rush113"); break;
     case "tmpHeart": sfx.play("heal"); if (!e.quiet) pop(e.x, e.y - 8, "임시 체력 +1", "#ffb02e"); break;
     case "heal": sfx.play("heal"); if (e.item) pop(e.x, e.y - 8, "+1", "#ff4d7d"); break;
     case "stone": sfx.play("stone"); bump(RES); kick($("slimeBtn"), 0.12); break;
@@ -1691,7 +1720,7 @@ function joyUI() {                                                   // 조이�
 let loopErrN = 0, loopErrMsg = "", goodPos = null;
 function loop(t) {
   requestAnimationFrame(loop);
-  try { frameStep(t); }
+  try { botTick(); frameStep(t); }
   catch (err) {
     const m = String(err && err.message || err);
     if (m !== loopErrMsg) { loopErrMsg = m; loopErrN = 0; }
@@ -1728,7 +1757,7 @@ function frameStep(t) {
     const T = tickNow; acc = Math.min(acc + dt, T * 4); steps = 0; simDt = 0;
     while (acc > T * 0.5) {
       const ts = juice.timeStep(T);
-      if (!ts.frozen) { step(s, input.read(), T * ts.scale); simDt += T * ts.scale; }
+      if (!ts.frozen) { const inp = input.read(); step(s, autoBot && s.mode === "play" && !s.lobby ? autoBot(s) : inp, T * ts.scale); simDt += T * ts.scale; }
       acc -= T; steps++;
     }
     if (Number.isFinite(s.p.x) && Number.isFinite(s.p.y)) goodPos = { x: s.p.x, y: s.p.y }; else { fixPos(); (window.__logErr || (() => {}))("정보: 위치 NaN 복구"); }
@@ -1738,7 +1767,7 @@ function frameStep(t) {
   if (s) {
     flush();
     // 60Hz 스텝이 지난 프레임만 그림(120Hz 화면에서 카메라·슬라임 어긋남 방지). 히트 스톱 중엔 simDt = 0 → 화면 정지 + 흔들림만
-    if ((run && steps) || redraw) { frame = ((animT += run ? simDt : 0) * 60) | 0; render.draw(s, input.ui, frame, run ? simDt : 0, VW, VH, juice.view); redraw = false; }
+    if ((run && steps) || redraw) { frame = ((animT += run ? simDt : 0) * 60) | 0; render.draw(s, input.ui, frame, run ? simDt : 0, VW, VH, juice.view); numsTick(); redraw = false; }
     if (run && t-hudAt>=15) {hudAt=t;hud();}
   }
   else { ctx.fillStyle = "#e8d8f5"; ctx.fillRect(0, 0, VW, VH); }

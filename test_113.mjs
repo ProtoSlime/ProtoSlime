@@ -39,5 +39,11 @@ for(const [i,id] of ["fire","water","grass"].entries()){const s=createGame(3);pi
 {const s=createGame(12);pickCard(s,1);s.spawnT=s.eliteT=999;s.ores=[];s.p.inv=999;
  const e={...mk(s,333,200),kind:"boss2",affinity:"grass",cd:9};s.en=[e];s.boss=e.id;let rush=false,shot=false;
  for(let i=0;i<300;i++){s.p.x-=0.9;tick(s);rush||=e.volley?.id==="rush113";shot||=s.eshots.length>=3;}
- assert(rush&&shot,"boss rush");}
-console.log("PASS 1.13 combat: shot A/B, dash A/B, burst A/B, tier cards, ricochet, tutorial spawns, boss rush");
+ assert(rush&&shot,"boss rush, element lines");}
+// element lines: veil blocks one hit, photosynthesis heals, aura burns, heat stacks
+{const s=game(1);s.cards.waterLow=1;run(s,2);assert(s.p.veil113,"veil up");s.p.inv=0;const hp=s.p.hp;s.en=[{...mk(s,1,0),cd:0}];
+ for(let i=0;i<240&&s.p.veil113;i++)tick(s);assert(!s.p.veil113&&s.p.hp===hp,"veil blocked");}
+{const s=game(2);s.cards.grassLow=3;s.p.hp=1;for(let i=0;i<120*16;i++)tick(s);assert(s.p.hp>1,"photosynthesis");}
+{const s=game(0);s.cards.fireLow=1;const e=mk(s,1,10);s.en=[e];run(s,150);assert(e.hp<5000,"aura");}
+{const s=game(0);s.cards.fireHigh=1;s.en=[mk(s,1,40)];for(let i=0;i<4;i++){fire(s,1);run(s,30);}assert(s.heat113>=2,"heat stacks");}
+console.log("PASS 1.13 combat: shot A/B, dash A/B, burst A/B, tier cards, ricochet, tutorial spawns, boss rush, element lines");

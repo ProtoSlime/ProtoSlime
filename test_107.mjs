@@ -9,7 +9,7 @@ const tick=s=>step(s,{mx:0,my:0,skill:[],element:"water"},1/120);
 for(const element in ELEMENTS)for(const affinity in ELEMENTS){
  const s=chosenGame(6,{skin:element});s.el.id=element;s.branch.shot="A";restoreElements(s);tick(s);
  assert.equal(s.el.id,element);assert.equal(s.branch.shot,"A");
- let n; elementalDamage(s,{element},{affinity},20,(_,e,d)=>n=d);assert.equal(n,20);
+ let n; elementalDamage(s,{element},{affinity},20,(_,e,d)=>n=d);assert.equal(Math.round(n*100)/100,element==='fire'?27:element==='water'?17.6:20);   // 1.13 불 컨셉 +35%
 }
 console.log("PASS 9 neutral multipliers, save restoration, fixed element and skill branch");
 for(const [kind,off] of Object.entries({bug:18,ant:70,frog:50,snail:70,shroom:16,thief:54})){

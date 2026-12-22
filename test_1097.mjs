@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createGame,pickCard,step} from '../js/core.js';
-import {BOSS_DEFS,EXTRA_ATTACKS,SIGNATURES,CFG} from '../js/data.js';
+import {BOSS_DEFS,EXTRA_ATTACKS,SIGNATURES,CFG,ELEMENT_CONCEPT113} from '../js/data.js';
 import {settle,settlePart,newMeta} from '../js/meta.js';
 import {bossPaths,bossFrame,bossOrigin} from '../js/bosses.js';
 import {forageStep} from '../js/forage.js';
@@ -17,7 +17,7 @@ const fire=(s,i=1)=>{s.cd.shot=s.cd.dash=0;const skill=[];skill[i]=true;step(s,{
 import {cast} from '../js/elements.js';
 for(const hz of [30,60,120])for(const branch of ["A","B"])for(const mode of ["steady","late","leave","resume","rollback"]){
  const [s,e]=setup("snail");e.cd=999;e.rootT=10;s.el.charge=100;s.branch.ult=branch;
- const full=cast(s,'ult').damage;
+ const full=cast(s,'ult').damage*(ELEMENT_CONCEPT113[s.el.id]?.power||1);   // 1.13 원소 컨셉 배율
  CFG.live97.burst=mode!=="rollback";
  let t=null,hits=[],old=e.hp;
  for(let i=0;i<2.4*hz;i++){
