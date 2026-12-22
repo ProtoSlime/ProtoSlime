@@ -96,6 +96,7 @@ button.jelly:active{z-index:2;filter:brightness(1.045)}
 #ltags.compact span{border-width:4px;border-image-width:4px;line-height:1;padding:0 5px}
 #ltags span.new::after{content:"!";margin-left:4px;color:#ff4d7d}
 #ltags span[hidden]{display:none}
+#ltags span.near{filter:sepia(1) saturate(5) hue-rotate(-6deg) brightness(1.05);z-index:1}@media (pointer:fine){#ltags span.near::after{content:"F";margin-left:5px;padding:0 3px;background:var(--ink);color:#fff7ec;font-size:.85em}}   /* (1.13) 가까이 = 노란 이름표(+PC는 F) */
 body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 /* (0.8) 카드 고르기 이중 확인: 고른 카드는 살짝 떠오름 + 아래 '선택' 버튼 · 갈림길도 같은 카드 창 */
 .cslot{display:grid;gap:8px;align-content:start}.cslot .card{width:100%;transition:transform .12s}.cslot.sel .card{translate:0 -2px;filter:drop-shadow(0 4px 0 var(--ink))}
@@ -1152,7 +1153,9 @@ const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-const UPDATE = {ver:"1.20",label:"release",notes:[
+const UPDATE = {ver:"1.22",label:"release",notes:[
+  "세로 로비: 점액 제단이 시작 위치와 겹치지 않게 오른쪽 아래로 이동",
+  "로비 시설에 가까이 가면 이름표가 노랗게 강조(큰 이름 중복 표시 제거)",
   "충격파·장막·오라·개화·보스 돌진 전용 효과음(부드러운 소리) · 떠돌이 상인 잠시 숨김",
   "원소 컨셉(불 공격 · 물 제어 · 풀 회복)과 원소 전용 갈래 카드 · 원소 밸런스",
   "치장이 몸과 함께 통통 · 바라보는 쪽으로 · 예전 치장 정리 · 데미지 숫자는 맞은 적 옆",
@@ -1420,14 +1423,14 @@ const LOBBY_V2 = {
     { id: "hatch", name: "슬라임 부화장", x: 66, y: 186, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
   ],
   deco: [{ id: "tree", v: "autumn", x: 24, y: 36, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 104, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 322, y: 196, box: [-5, -4, 5, 2] }],
-  port: { v: 2, w: 208, h: 304, spawn: { x: 104, y: 190 }, plaza: { x: 104, y: 190, rx: 30, ry: 20 },
+  port: { v: 2, w: 208, h: 304, spawn: { x: 104, y: 176 }, plaza: { x: 104, y: 176, rx: 30, ry: 20 },
     objs: [
       { id: "gate", name: "워프 게이트", x: 104, y: 58, box: [-30, -14, 30, 4], reach: 34, tag: 66 },
       { id: "hall", name: "명예의 전당", x: 172, y: 112, box: [-16, -8, 16, 3], reach: 28, tag: 50 },
-      { id: "altar", name: "점액 제단", x: 172, y: 182, box: [-12, -8, 12, 4], reach: 28, tag: 40 },
+      { id: "altar", name: "점액 제단", x: 162, y: 182, box: [-12, -8, 12, 4], reach: 28, tag: 40 },
       { id: "pond", name: "슬라임 연못", x: 46, y: 128, box: [-26, -7, 26, 6], reach: 34, tag: 22 },
-      { id: "hatch", name: "슬라임 부화장", x: 40, y: 252, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
-      { id: "cart", name: "떠돌이 상인", x: 154, y: 278, box: [-24, -7, 20, 4], reach: 30, tag: 46 },
+      { id: "hatch", name: "슬라임 부화장", x: 42, y: 268, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
+      { id: "cart", name: "떠돌이 상인", x: 104, y: 288, box: [-24, -7, 20, 4], reach: 30, tag: 46 },
     ],
     deco: [{ id: "tree", v: "autumn", x: 20, y: 34, box: [-5, -4, 5, 2] }] },   // 세로: 아래 나무는 부화장을 가려 뺌
 };
@@ -2175,7 +2178,7 @@ const forestFacility=(id,x,y)=>{
 };
 if(CFG.legacyLobby && !CFG.forestLobby){
   for(const L of [LOBBY_V2,LOBBY_V2.port]){
-    const ys=L===LOBBY_V2?{gate:76,hall:65,altar:143,cart:221}:{gate:71,hall:109,altar:195};
+    const ys=L===LOBBY_V2?{gate:76,hall:65,altar:143,cart:221}:{gate:71,hall:109,altar:268}   /* (1.22) 세로: 제단이 스폰과 겹쳐 오른쪽 아래(상인 자리)로 */;
     for(const o of L.objs){
       const a=FOREST_LOBBY_ART["forest_"+o.id];
       if(!a)continue;
@@ -8125,7 +8128,7 @@ const D = {
  "원소를 고르면 슬라임도 그 원소 모습으로 · 연못 치장 탭 개선": ["Your slime now takes the look of its element · Easier pond taps", "選んだ元素の姿に変身・池の着せ替えを押しやすく"],
  "역류 → 튕김탄: 탄이 근처 적에게 튕겨 감 · 대시 효과 위치 조정": ["Backflow → Ricochet: shots bounce to nearby foes · Dash effect repositioned", "逆流→跳弾：近くの敵へ跳ねる・ダッシュ演出の位置を調整"],
  "하트 모두 회복": ["Full heal", "ハート全回復"],
- "구매 완료": ["Bought", "購入済み"], "스킵": ["Skip", "スキップ"], "충격파·장막·오라·개화·보스 돌진 전용 효과음(부드러운 소리) · 떠돌이 상인 잠시 숨김": ["Soft new sounds for shockwave, veil, aura, bloom and boss charge · Merchant hidden for now", "衝撃波・帳・オーラ・開花・ボス突進の専用効果音(やわらかい音)・行商人を一時非表示"], "원소 컨셉(불 공격 · 물 제어 · 풀 회복)과 원소 전용 갈래 카드 · 원소 밸런스": ["Element roles (Fire offense · Water control · Grass recovery) with exclusive cards · Element balance", "元素の役割(炎=攻撃・水=制御・草=回復)と専用カード・元素バランス"], "치장이 몸과 함께 통통 · 바라보는 쪽으로 · 예전 치장 정리 · 데미지 숫자는 맞은 적 옆": ["Cosmetics bounce with the body and face your direction · Old cosmetics retired · Damage numbers stick to the foe hit", "着せ替えが体と一緒に弾み向きに追従・旧着せ替え整理・ダメージ数字は被弾した敵の横"], "로비 세로 배치·시설 부피 · 타이틀 깜빡임 수정 · 개발자 자동 플레이": ["Portrait lobby layout and solid facilities · Title flicker fix · Dev auto-play", "縦画面ロビー配置・施設の当たり判定・タイトルのちらつき修正・開発者用自動プレイ"], "공격형 · 원소 피해 +35% · 세 번째 적중에 폭발": ["Offense · +35% elemental damage · every 3rd hit explodes", "攻撃型・元素ダメージ+35%・3回目の命中で爆発"], "제어형 · 맞힌 적 둔화 · 물방울 도탄 · 한 번 더 돌진": ["Control · slows foes you hit · bouncing droplets · one extra dash", "制御型・命中した敵を減速・水滴の跳弾・ダッシュもう1回"], "회복형 · 30마리 처치마다 하트 1 · 씨앗 발아": ["Recovery · heal 1 heart every 30 kills · sprouting seeds", "回復型・30体撃破ごとにハート1・種が発芽"], "개발자: 자동 플레이(봇)": ["Dev: Auto-play (bot)", "開発者: 自動プレイ(ボット)"], "자동 플레이 켬 · 설정 창을 닫으면 봇이 플레이해요": ["Auto-play on · close settings and the bot plays", "自動プレイON・設定を閉じるとボットがプレイ"], "자동 플레이 끔": ["Auto-play off", "自動プレイOFF"],
+ "구매 완료": ["Bought", "購入済み"], "스킵": ["Skip", "スキップ"], "세로 로비: 점액 제단이 시작 위치와 겹치지 않게 오른쪽 아래로 이동": ["Portrait lobby: Slime Altar moved to the lower right so it no longer overlaps the spawn point", "縦ロビー：スライム祭壇をスタート位置と重ならないよう右下へ移動"], "로비 시설에 가까이 가면 이름표가 노랗게 강조(큰 이름 중복 표시 제거)": ["Lobby name tags turn yellow when you get close (no duplicate big label)", "ロビー施設に近づくと名札が黄色に(大きな名前の重複表示を削除)"], "충격파·장막·오라·개화·보스 돌진 전용 효과음(부드러운 소리) · 떠돌이 상인 잠시 숨김": ["Soft new sounds for shockwave, veil, aura, bloom and boss charge · Merchant hidden for now", "衝撃波・帳・オーラ・開花・ボス突進の専用効果音(やわらかい音)・行商人を一時非表示"], "원소 컨셉(불 공격 · 물 제어 · 풀 회복)과 원소 전용 갈래 카드 · 원소 밸런스": ["Element roles (Fire offense · Water control · Grass recovery) with exclusive cards · Element balance", "元素の役割(炎=攻撃・水=制御・草=回復)と専用カード・元素バランス"], "치장이 몸과 함께 통통 · 바라보는 쪽으로 · 예전 치장 정리 · 데미지 숫자는 맞은 적 옆": ["Cosmetics bounce with the body and face your direction · Old cosmetics retired · Damage numbers stick to the foe hit", "着せ替えが体と一緒に弾み向きに追従・旧着せ替え整理・ダメージ数字は被弾した敵の横"], "로비 세로 배치·시설 부피 · 타이틀 깜빡임 수정 · 개발자 자동 플레이": ["Portrait lobby layout and solid facilities · Title flicker fix · Dev auto-play", "縦画面ロビー配置・施設の当たり判定・タイトルのちらつき修正・開発者用自動プレイ"], "공격형 · 원소 피해 +35% · 세 번째 적중에 폭발": ["Offense · +35% elemental damage · every 3rd hit explodes", "攻撃型・元素ダメージ+35%・3回目の命中で爆発"], "제어형 · 맞힌 적 둔화 · 물방울 도탄 · 한 번 더 돌진": ["Control · slows foes you hit · bouncing droplets · one extra dash", "制御型・命中した敵を減速・水滴の跳弾・ダッシュもう1回"], "회복형 · 30마리 처치마다 하트 1 · 씨앗 발아": ["Recovery · heal 1 heart every 30 kills · sprouting seeds", "回復型・30体撃破ごとにハート1・種が発芽"], "개발자: 자동 플레이(봇)": ["Dev: Auto-play (bot)", "開発者: 自動プレイ(ボット)"], "자동 플레이 켬 · 설정 창을 닫으면 봇이 플레이해요": ["Auto-play on · close settings and the bot plays", "自動プレイON・設定を閉じるとボットがプレイ"], "자동 플레이 끔": ["Auto-play off", "自動プレイOFF"],
  "열기 축적": ["Heat Build-up", "熱の蓄積"], "연속 명중마다 피해 +3% 쌓임(1.5초 끊기면 초기화 · 단계마다 최대 6중첩 증가)": ["Each consecutive hit stacks +3% damage (resets after 1.5s; +6 max stacks per rank)", "連続命中ごとにダメージ+3%蓄積(1.5秒途切れると初期化・段階ごとに最大6重増加)"],
  "불꽃 오라": ["Flame Aura", "炎のオーラ"], "1초마다 주변 적에게 불꽃 피해(단계마다 위력 증가)": ["Burns nearby foes every second (stronger each rank)", "1秒ごとに周囲の敵へ炎ダメージ(段階ごとに威力増加)"],
  "정밀 반사": ["Precise Reflect", "精密反射"], "대시로 흡수해 되쏜 탄 위력 +50%(단계마다 +50%)": ["Shots absorbed by dashing and fired back deal +50% (+50% per rank)", "ダッシュで吸収して撃ち返す弾の威力+50%(段階ごとに+50%)"],
@@ -10807,20 +10810,16 @@ function lobbyTags() {
   }
   if (L.v !== 2) { if (LTAGS.childElementCount) LTAGS.innerHTML = ""; return; }
   if (LTAGS._L !== L || LTAGS._lang !== document.documentElement.lang) { LTAGS._L = L; LTAGS._lang = document.documentElement.lang; LTAGS.innerHTML = L.objs.map(o => `<span data-t="${o.id}">${o.name}</span>`).join(""); LTAGS._el = [...LTAGS.children]; }   // 언어가 바뀌면 폭 다시 잼
-  LTAGS._el.forEach((el, i) => { const o = L.objs[i], hide = s.near === o.id, nw = !!(s.flags && s.flags[o.id]);
-    if (el._h !== hide) { el._h = hide; el.hidden = hide; } if (el._n !== nw) { el._n = nw; el.classList.toggle("new", nw); }
-    if (hide) return; const d = render.toScreen(o.x, o.y - o.tag - (scale<2.8?0:2)), W = stage.clientWidth, hw = (el._w || (el._w = el.offsetWidth))*tagScale / 2 + 6;   // 화면 가장자리에서 잘리지 않게 안쪽으로
+  LTAGS._el.forEach((el, i) => { const o = L.objs[i], near = s.near === o.id, nw = !!(s.flags && s.flags[o.id]);   // (1.13) 가까이 가면 이름표만 강조(큰 이름 한 번 더 띄우지 않음)
+    if (el._h !== near) { el._h = near; el.classList.toggle("near", near); } if (el._n !== nw) { el._n = nw; el.classList.toggle("new", nw); } const d = render.toScreen(o.x, o.y - o.tag - (scale<2.8?0:2)), W = stage.clientWidth, hw = (el._w || (el._w = el.offsetWidth))*tagScale / 2 + 6;   // 화면 가장자리에서 잘리지 않게 안쪽으로
     const l = Math.round(Math.max(hw, Math.min(W - hw, d.x * scale))) + "px", t = Math.round(d.y * scale) + "px";
     if (el._l !== l || el._t !== t) { el._l = l; el._t = t; el.style.left = l; el.style.top = t; } });
 }
 function lobbyUI() {
   lobbyTags();
   const o = s.near && s.lobby.objs.find(q => q.id === s.near);
-  if (!o) { if (!PROMPT.hidden) { PROMPT.hidden = true; ACT.classList.remove("on"); } return; }
-  if (PROMPT.hidden || PROMPT._id !== o.id) { PROMPT._id = o.id; $("promptTx").textContent = o.name; PROMPT.hidden = false; ACT.classList.add("on"); ACT.textContent = o.name; kick(ACT, 0.4); sfx.play("near"); }
-  const d = render.toScreen(o.x, o.y + o.box[3] + 6);                                              // 오브젝트 바로 아래에 고정(정수 px)
-  const L = Math.round(d.x * scale) + "px", T = Math.round(d.y * scale) + "px";
-  if (PROMPT._l !== L || PROMPT._t !== T) { PROMPT._l = L; PROMPT._t = T; PROMPT.style.left = L; PROMPT.style.top = T; }
+  if (!o) { if (PROMPT._id) { PROMPT._id = null; PROMPT.hidden = true; ACT.classList.remove("on"); } return; }
+  if (PROMPT._id !== o.id) { PROMPT._id = o.id; ACT.classList.add("on"); ACT.textContent = o.name; kick(ACT, 0.4); sfx.play("near"); }   // 이름은 이름표 강조로만 · 아래 큰 이름 상자는 쓰지 않음
 }
 let cursorOff = null, steps = 0, simDt = 0, hudAt = -Infinity;
 function joyUI() {                                                   // 조이스틱 표시(로비·전투 공통, 무대 좌표)

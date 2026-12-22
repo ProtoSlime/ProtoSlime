@@ -1695,20 +1695,16 @@ function lobbyTags() {
   }
   if (L.v !== 2) { if (LTAGS.childElementCount) LTAGS.innerHTML = ""; return; }
   if (LTAGS._L !== L || LTAGS._lang !== document.documentElement.lang) { LTAGS._L = L; LTAGS._lang = document.documentElement.lang; LTAGS.innerHTML = L.objs.map(o => `<span data-t="${o.id}">${o.name}</span>`).join(""); LTAGS._el = [...LTAGS.children]; }   // 언어가 바뀌면 폭 다시 잼
-  LTAGS._el.forEach((el, i) => { const o = L.objs[i], hide = s.near === o.id, nw = !!(s.flags && s.flags[o.id]);
-    if (el._h !== hide) { el._h = hide; el.hidden = hide; } if (el._n !== nw) { el._n = nw; el.classList.toggle("new", nw); }
-    if (hide) return; const d = render.toScreen(o.x, o.y - o.tag - (scale<2.8?0:2)), W = stage.clientWidth, hw = (el._w || (el._w = el.offsetWidth))*tagScale / 2 + 6;   // 화면 가장자리에서 잘리지 않게 안쪽으로
+  LTAGS._el.forEach((el, i) => { const o = L.objs[i], near = s.near === o.id, nw = !!(s.flags && s.flags[o.id]);   // (1.13) 가까이 가면 이름표만 강조(큰 이름 한 번 더 띄우지 않음)
+    if (el._h !== near) { el._h = near; el.classList.toggle("near", near); } if (el._n !== nw) { el._n = nw; el.classList.toggle("new", nw); } const d = render.toScreen(o.x, o.y - o.tag - (scale<2.8?0:2)), W = stage.clientWidth, hw = (el._w || (el._w = el.offsetWidth))*tagScale / 2 + 6;   // 화면 가장자리에서 잘리지 않게 안쪽으로
     const l = Math.round(Math.max(hw, Math.min(W - hw, d.x * scale))) + "px", t = Math.round(d.y * scale) + "px";
     if (el._l !== l || el._t !== t) { el._l = l; el._t = t; el.style.left = l; el.style.top = t; } });
 }
 function lobbyUI() {
   lobbyTags();
   const o = s.near && s.lobby.objs.find(q => q.id === s.near);
-  if (!o) { if (!PROMPT.hidden) { PROMPT.hidden = true; ACT.classList.remove("on"); } return; }
-  if (PROMPT.hidden || PROMPT._id !== o.id) { PROMPT._id = o.id; $("promptTx").textContent = o.name; PROMPT.hidden = false; ACT.classList.add("on"); ACT.textContent = o.name; kick(ACT, 0.4); sfx.play("near"); }
-  const d = render.toScreen(o.x, o.y + o.box[3] + 6);                                              // 오브젝트 바로 아래에 고정(정수 px)
-  const L = Math.round(d.x * scale) + "px", T = Math.round(d.y * scale) + "px";
-  if (PROMPT._l !== L || PROMPT._t !== T) { PROMPT._l = L; PROMPT._t = T; PROMPT.style.left = L; PROMPT.style.top = T; }
+  if (!o) { if (PROMPT._id) { PROMPT._id = null; PROMPT.hidden = true; ACT.classList.remove("on"); } return; }
+  if (PROMPT._id !== o.id) { PROMPT._id = o.id; ACT.classList.add("on"); ACT.textContent = o.name; kick(ACT, 0.4); sfx.play("near"); }   // 이름은 이름표 강조로만 · 아래 큰 이름 상자는 쓰지 않음
 }
 let cursorOff = null, steps = 0, simDt = 0, hudAt = -Infinity;
 function joyUI() {                                                   // 조이스틱 표시(로비·전투 공통, 무대 좌표)

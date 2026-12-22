@@ -105,7 +105,9 @@ export const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-export const UPDATE = {ver:"1.20",label:"release",notes:[
+export const UPDATE = {ver:"1.22",label:"release",notes:[
+  "세로 로비: 점액 제단이 시작 위치와 겹치지 않게 오른쪽 아래로 이동",
+  "로비 시설에 가까이 가면 이름표가 노랗게 강조(큰 이름 중복 표시 제거)",
   "충격파·장막·오라·개화·보스 돌진 전용 효과음(부드러운 소리) · 떠돌이 상인 잠시 숨김",
   "원소 컨셉(불 공격 · 물 제어 · 풀 회복)과 원소 전용 갈래 카드 · 원소 밸런스",
   "치장이 몸과 함께 통통 · 바라보는 쪽으로 · 예전 치장 정리 · 데미지 숫자는 맞은 적 옆",
@@ -373,14 +375,14 @@ export const LOBBY_V2 = {
     { id: "hatch", name: "슬라임 부화장", x: 66, y: 186, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
   ],
   deco: [{ id: "tree", v: "autumn", x: 24, y: 36, box: [-5, -4, 5, 2] }, { id: "tree", v: "green", x: 104, y: 40, box: [-5, -4, 5, 2] }, { id: "tree", v: "teal", x: 322, y: 196, box: [-5, -4, 5, 2] }],
-  port: { v: 2, w: 208, h: 304, spawn: { x: 104, y: 190 }, plaza: { x: 104, y: 190, rx: 30, ry: 20 },
+  port: { v: 2, w: 208, h: 304, spawn: { x: 104, y: 176 }, plaza: { x: 104, y: 176, rx: 30, ry: 20 },
     objs: [
       { id: "gate", name: "워프 게이트", x: 104, y: 58, box: [-30, -14, 30, 4], reach: 34, tag: 66 },
       { id: "hall", name: "명예의 전당", x: 172, y: 112, box: [-16, -8, 16, 3], reach: 28, tag: 50 },
-      { id: "altar", name: "점액 제단", x: 172, y: 182, box: [-12, -8, 12, 4], reach: 28, tag: 40 },
+      { id: "altar", name: "점액 제단", x: 162, y: 182, box: [-12, -8, 12, 4], reach: 28, tag: 40 },
       { id: "pond", name: "슬라임 연못", x: 46, y: 128, box: [-26, -7, 26, 6], reach: 34, tag: 22 },
-      { id: "hatch", name: "슬라임 부화장", x: 40, y: 252, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
-      { id: "cart", name: "떠돌이 상인", x: 154, y: 278, box: [-24, -7, 20, 4], reach: 30, tag: 46 },
+      { id: "hatch", name: "슬라임 부화장", x: 42, y: 268, box: [-18, -8, 18, 4], reach: 30, tag: 30 },
+      { id: "cart", name: "떠돌이 상인", x: 104, y: 288, box: [-24, -7, 20, 4], reach: 30, tag: 46 },
     ],
     deco: [{ id: "tree", v: "autumn", x: 20, y: 34, box: [-5, -4, 5, 2] }] },   // 세로: 아래 나무는 부화장을 가려 뺌
 };
@@ -1128,7 +1130,7 @@ const forestFacility=(id,x,y)=>{
 };
 if(CFG.legacyLobby && !CFG.forestLobby){
   for(const L of [LOBBY_V2,LOBBY_V2.port]){
-    const ys=L===LOBBY_V2?{gate:76,hall:65,altar:143,cart:221}:{gate:71,hall:109,altar:195};
+    const ys=L===LOBBY_V2?{gate:76,hall:65,altar:143,cart:221}:{gate:71,hall:109,altar:268}   /* (1.22) 세로: 제단이 스폰과 겹쳐 오른쪽 아래(상인 자리)로 */;
     for(const o of L.objs){
       const a=FOREST_LOBBY_ART["forest_"+o.id];
       if(!a)continue;
