@@ -106,11 +106,13 @@ body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 .card.fork .rar{background:#7a64a8}
 .px.card:is(.common,.epic,.legend) :is(b,small){color:#fff;text-shadow:-1px 0 0 #2a1840,1px 0 0 #2a1840,0 -1px 0 #2a1840,0 1px 0 #2a1840,1px 1px 0 #2a1840,-1px 1px 0 #2a1840,1px -1px 0 #2a1840,-1px -1px 0 #2a1840}.px.card:is(.common,.epic,.legend) kbd{color:#fff!important}   /* (1.41) 진한 카드 위 글씨 */
 #diffDim .modes button.dim{opacity:.62}
-/* (1.42) 출발 준비의 난이도 카드: 강화 카드와 같은 진하기 */
-#diffDim .diffs [data-diff=easy],#diffDim .diffs #tutGo{border-image-source:var(--fr-c-easy)}#diffDim .diffs [data-diff=easy].down,#diffDim .diffs [data-diff=easy]:active,#diffDim .diffs #tutGo.down,#diffDim .diffs #tutGo:active{border-image-source:var(--frp-c-easy)}
-#diffDim .diffs [data-diff=normal]{border-image-source:var(--fr-c-rare)}#diffDim .diffs [data-diff=normal].down,#diffDim .diffs [data-diff=normal]:active{border-image-source:var(--frp-c-rare)}
-#diffDim .diffs [data-diff=hard]{border-image-source:var(--fr-c-legend)}#diffDim .diffs [data-diff=hard].down,#diffDim .diffs [data-diff=hard]:active{border-image-source:var(--frp-c-legend)}
-#diffDim .diffs :is([data-diff=easy],[data-diff=hard],#tutGo) :is(b,small,.prize){color:#fff;text-shadow:-1px 0 0 #2a1840,1px 0 0 #2a1840,0 -1px 0 #2a1840,0 1px 0 #2a1840}#diffDim .diffs [data-diff=normal] :is(small,.prize){color:var(--ink)}
+/* (1.43) 출발 준비의 난이도 카드: 강화 카드보다 밝게 · 글씨는 모두 흰색 + 외곽선 */
+#diffDim .diffs [data-diff=easy]{border-image-source:var(--fr-c-d-easy)}#diffDim .diffs [data-diff=easy].down,#diffDim .diffs [data-diff=easy]:active{border-image-source:var(--frp-c-d-easy)}
+#diffDim .diffs #tutGo{border-image-source:var(--fr-c-d-easy)}#diffDim .diffs #tutGo.down,#diffDim .diffs #tutGo:active{border-image-source:var(--frp-c-d-easy)}
+#diffDim .diffs [data-diff=normal]{border-image-source:var(--fr-c-d-normal)}#diffDim .diffs [data-diff=normal].down,#diffDim .diffs [data-diff=normal]:active{border-image-source:var(--frp-c-d-normal)}
+#diffDim .diffs [data-diff=hard]{border-image-source:var(--fr-c-d-hard)}#diffDim .diffs [data-diff=hard].down,#diffDim .diffs [data-diff=hard]:active{border-image-source:var(--frp-c-d-hard)}
+#diffDim .diffs [data-diff=extreme]{border-image-source:var(--fr-c-d-extreme)}#diffDim .diffs [data-diff=extreme].down,#diffDim .diffs [data-diff=extreme]:active{border-image-source:var(--frp-c-d-extreme)}
+#diffDim .diffs :is([data-diff],#tutGo) :is(b,small,.prize){color:#fff;text-shadow:-1px 0 0 #2a1840,1px 0 0 #2a1840,0 -1px 0 #2a1840,0 1px 0 #2a1840,1px 1px 0 #2a1840,-1px 1px 0 #2a1840,1px -1px 0 #2a1840,-1px -1px 0 #2a1840}
 .px.extreme{border-image-source:var(--fr-c-epic)}.px.extreme.down,.px.extreme:active{border-image-source:var(--frp-c-epic)}
 .diffs{flex-wrap:wrap}#diffDim .diffs button.extreme{flex:1 0 100%;min-height:60px}#diffDim .diffs button.extreme :is(b,small,.prize){color:#fff;text-shadow:-1px 0 0 #2a1840,1px 0 0 #2a1840,0 -1px 0 #2a1840,0 1px 0 #2a1840}
 @media (pointer:coarse) and (min-height:501px){.diffs{flex-wrap:nowrap}#diffDim .diffs button.extreme{flex:none}}
@@ -1253,7 +1255,9 @@ const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-const UPDATE = {ver:"1.42",label:"release",notes:[
+const UPDATE = {ver:"1.44",label:"release",notes:[
+  "내 원소와 같은 필드에서는 용암·물살·덩굴의 영향을 받지 않아요",
+  "난이도 카드가 더 밝아지고 글씨가 흰색으로 통일됐어요",
   "출발 준비의 난이도 카드 색도 진해졌어요",
   "극한 난이도가 생겼어요. 투기장이 좁아지고 보스 공격이 뒤섞여요",
   "튜토리얼이 별도 모드가 됐어요. 한 번 마치면 다른 모드가 열려요",
@@ -2314,6 +2318,7 @@ const FIELD_RULES={
   rainforest:{first:3,every:2.6,near:42,far:105,keep:230,r:15,grow:1.1,life:15,mob:.55,snap:36,root:1,charge:4,
     easy:{n:3,slow:.82},normal:{n:4,slow:.72},hard:{n:7,slow:.54},extreme:{n:8,slow:.5}}
 };
+const RULE_HOME={"lava": "불 슬라임은 용암에 데지 않아요", "abyss": "물 슬라임은 물살에 떠밀리지 않아요", "rainforest": "풀 슬라임은 덩굴을 밟아도 느려지지 않아요"};   // 내 원소 필드일 때 첫 안내
 const RULE_TEXT={lava:["용암 분출!","표시된 바닥에서 벗어나세요. 적도 다쳐요"],abyss:["물살!","흐름을 타면 더 빨리 움직여요"],rainforest:["덩굴!","밟으면 느려져요. 대시로 끊으면 주변 적이 묶여요"]};
 const COMBOS125=[
   {id:"v1",a:"cleave95",b:"reflux95",desc:"파편도 튕겨 나감"},
@@ -2430,7 +2435,7 @@ const artUsed=name=>{
 };
 const rebootUsed=name=>(CFG.rebootUi||/^(boss_|fx_(fire|water|grass)_|element_|affinity_|sanct_|ab_)/.test(name))&&artUsed(name);
 
-return { get LOBBY_FRAMES() { return LOBBY_FRAMES; }, get CFG() { return CFG; }, get DIFFS() { return DIFFS; }, get counterWin() { return counterWin; }, get isHard() { return isHard; }, get SKINS() { return SKINS; }, get BURST_CREST() { return BURST_CREST; }, get COMBAT_FEEL() { return COMBAT_FEEL; }, get UPDATE() { return UPDATE; }, get CLEAR_PRIZES() { return CLEAR_PRIZES; }, get STAMPS112() { return STAMPS112; }, get BOSS_PRIZES() { return BOSS_PRIZES; }, get EXTREME_JELLY() { return EXTREME_JELLY; }, get BOSS_REWARD() { return BOSS_REWARD; }, get CODEX_REWARDS() { return CODEX_REWARDS; }, get HATS() { return HATS; }, get SHOP() { return SHOP; }, get SITE_ART() { return SITE_ART; }, get EXPLORE() { return EXPLORE; }, get FORAGE() { return FORAGE; }, get TRAIL() { return TRAIL; }, get MANA() { return MANA; }, get SLIME_BASE() { return SLIME_BASE; }, get BRIGHT() { return BRIGHT; }, get PALETTE() { return PALETTE; }, get FOREST() { return FOREST; }, get MODES() { return MODES; }, get FORK() { return FORK; }, get SPECIES() { return SPECIES; }, get BIOMES() { return BIOMES; }, get BOSS_TINT() { return BOSS_TINT; }, get SPAWN_TINT() { return SPAWN_TINT; }, get WILD_TINT() { return WILD_TINT; }, get OBST_ART() { return OBST_ART; }, get DANGER() { return DANGER; }, get LOBBY_V2() { return LOBBY_V2; }, get LOBBY() { return LOBBY; }, get META() { return META; }, get STAGES() { return STAGES; }, get ENEMIES() { return ENEMIES; }, get STAGE_EVENTS() { return STAGE_EVENTS; }, get SLOT_N() { return SLOT_N; }, get SKILL_COST() { return SKILL_COST; }, get SKILLS() { return SKILLS; }, get EVOLUTION99() { return EVOLUTION99; }, get BUILD_RULES() { return BUILD_RULES; }, get BUILD_CARDS() { return BUILD_CARDS; }, get CARDS() { return CARDS; }, get SPRITES() { return SPRITES; }, get GOO() { return GOO; }, get JUICE() { return JUICE; }, get ELEMENTS() { return ELEMENTS; }, get STYLE96() { return STYLE96; }, get PAIRS96() { return PAIRS96; }, get PHASE96() { return PHASE96; }, get FIRST_ELEMENTS() { return FIRST_ELEMENTS; }, get ELEMENT_MATCHUPS() { return ELEMENT_MATCHUPS; }, get FIELD_DEFS() { return FIELD_DEFS; }, get FIELD_REACTIONS() { return FIELD_REACTIONS; }, get SKILL_DEFS() { return SKILL_DEFS; }, get SKILL_BRANCHES() { return SKILL_BRANCHES; }, get BRANCH_NAMES() { return BRANCH_NAMES; }, get branchName() { return branchName; }, get ULTIMATE_CONFIG() { return ULTIMATE_CONFIG; }, get CREATURE_MOVES() { return CREATURE_MOVES; }, get SALVO112() { return SALVO112; }, get BOSS_COMBAT() { return BOSS_COMBAT; }, get SIGNATURES() { return SIGNATURES; }, get EXTRA_ATTACKS() { return EXTRA_ATTACKS; }, get ORE_SPACE() { return ORE_SPACE; }, get FIELD_FLORA() { return FIELD_FLORA; }, get ELEMENT_MOBS() { return ELEMENT_MOBS; }, get ELITE_ATTACKS() { return ELITE_ATTACKS; }, get ELITE_SPAWN_KINDS() { return ELITE_SPAWN_KINDS; }, get CARD_RECOMMEND_RARITY() { return CARD_RECOMMEND_RARITY; }, get RUSH113() { return RUSH113; }, get ELEMENT_CONCEPT113() { return ELEMENT_CONCEPT113; }, get ELEMENT_HARD() { return ELEMENT_HARD; }, get SCALE113() { return SCALE113; }, get TIER113() { return TIER113; }, get TACTICAL_WAVES() { return TACTICAL_WAVES; }, get PICKUP_TUNING() { return PICKUP_TUNING; }, get REACTION_LABELS() { return REACTION_LABELS; }, get REBOOT() { return REBOOT; }, get BOSS_DEFS() { return BOSS_DEFS; }, get SANCTUARY_NAMES() { return SANCTUARY_NAMES; }, get SANCTUARY() { return SANCTUARY; }, get FOREST_HUB() { return FOREST_HUB; }, get ELEMENT_BEHAVIOR() { return ELEMENT_BEHAVIOR; }, get ARENA() { return ARENA; }, get FIELD_RULES() { return FIELD_RULES; }, get RULE_TEXT() { return RULE_TEXT; }, get COMBOS125() { return COMBOS125; }, get BOSS_INTRO() { return BOSS_INTRO; }, get MOB_PREFIX() { return MOB_PREFIX; }, get MOB_BASE() { return MOB_BASE; }, get mobName() { return mobName; }, get CODEX() { return CODEX; }, get X122() { return X122; }, get BOSS_KINDS() { return BOSS_KINDS; }, get BOSS_FORM() { return BOSS_FORM; }, get artUsed() { return artUsed; }, get rebootUsed() { return rebootUsed; } };
+return { get LOBBY_FRAMES() { return LOBBY_FRAMES; }, get CFG() { return CFG; }, get DIFFS() { return DIFFS; }, get counterWin() { return counterWin; }, get isHard() { return isHard; }, get SKINS() { return SKINS; }, get BURST_CREST() { return BURST_CREST; }, get COMBAT_FEEL() { return COMBAT_FEEL; }, get UPDATE() { return UPDATE; }, get CLEAR_PRIZES() { return CLEAR_PRIZES; }, get STAMPS112() { return STAMPS112; }, get BOSS_PRIZES() { return BOSS_PRIZES; }, get EXTREME_JELLY() { return EXTREME_JELLY; }, get BOSS_REWARD() { return BOSS_REWARD; }, get CODEX_REWARDS() { return CODEX_REWARDS; }, get HATS() { return HATS; }, get SHOP() { return SHOP; }, get SITE_ART() { return SITE_ART; }, get EXPLORE() { return EXPLORE; }, get FORAGE() { return FORAGE; }, get TRAIL() { return TRAIL; }, get MANA() { return MANA; }, get SLIME_BASE() { return SLIME_BASE; }, get BRIGHT() { return BRIGHT; }, get PALETTE() { return PALETTE; }, get FOREST() { return FOREST; }, get MODES() { return MODES; }, get FORK() { return FORK; }, get SPECIES() { return SPECIES; }, get BIOMES() { return BIOMES; }, get BOSS_TINT() { return BOSS_TINT; }, get SPAWN_TINT() { return SPAWN_TINT; }, get WILD_TINT() { return WILD_TINT; }, get OBST_ART() { return OBST_ART; }, get DANGER() { return DANGER; }, get LOBBY_V2() { return LOBBY_V2; }, get LOBBY() { return LOBBY; }, get META() { return META; }, get STAGES() { return STAGES; }, get ENEMIES() { return ENEMIES; }, get STAGE_EVENTS() { return STAGE_EVENTS; }, get SLOT_N() { return SLOT_N; }, get SKILL_COST() { return SKILL_COST; }, get SKILLS() { return SKILLS; }, get EVOLUTION99() { return EVOLUTION99; }, get BUILD_RULES() { return BUILD_RULES; }, get BUILD_CARDS() { return BUILD_CARDS; }, get CARDS() { return CARDS; }, get SPRITES() { return SPRITES; }, get GOO() { return GOO; }, get JUICE() { return JUICE; }, get ELEMENTS() { return ELEMENTS; }, get STYLE96() { return STYLE96; }, get PAIRS96() { return PAIRS96; }, get PHASE96() { return PHASE96; }, get FIRST_ELEMENTS() { return FIRST_ELEMENTS; }, get ELEMENT_MATCHUPS() { return ELEMENT_MATCHUPS; }, get FIELD_DEFS() { return FIELD_DEFS; }, get FIELD_REACTIONS() { return FIELD_REACTIONS; }, get SKILL_DEFS() { return SKILL_DEFS; }, get SKILL_BRANCHES() { return SKILL_BRANCHES; }, get BRANCH_NAMES() { return BRANCH_NAMES; }, get branchName() { return branchName; }, get ULTIMATE_CONFIG() { return ULTIMATE_CONFIG; }, get CREATURE_MOVES() { return CREATURE_MOVES; }, get SALVO112() { return SALVO112; }, get BOSS_COMBAT() { return BOSS_COMBAT; }, get SIGNATURES() { return SIGNATURES; }, get EXTRA_ATTACKS() { return EXTRA_ATTACKS; }, get ORE_SPACE() { return ORE_SPACE; }, get FIELD_FLORA() { return FIELD_FLORA; }, get ELEMENT_MOBS() { return ELEMENT_MOBS; }, get ELITE_ATTACKS() { return ELITE_ATTACKS; }, get ELITE_SPAWN_KINDS() { return ELITE_SPAWN_KINDS; }, get CARD_RECOMMEND_RARITY() { return CARD_RECOMMEND_RARITY; }, get RUSH113() { return RUSH113; }, get ELEMENT_CONCEPT113() { return ELEMENT_CONCEPT113; }, get ELEMENT_HARD() { return ELEMENT_HARD; }, get SCALE113() { return SCALE113; }, get TIER113() { return TIER113; }, get TACTICAL_WAVES() { return TACTICAL_WAVES; }, get PICKUP_TUNING() { return PICKUP_TUNING; }, get REACTION_LABELS() { return REACTION_LABELS; }, get REBOOT() { return REBOOT; }, get BOSS_DEFS() { return BOSS_DEFS; }, get SANCTUARY_NAMES() { return SANCTUARY_NAMES; }, get SANCTUARY() { return SANCTUARY; }, get FOREST_HUB() { return FOREST_HUB; }, get ELEMENT_BEHAVIOR() { return ELEMENT_BEHAVIOR; }, get ARENA() { return ARENA; }, get FIELD_RULES() { return FIELD_RULES; }, get RULE_HOME() { return RULE_HOME; }, get RULE_TEXT() { return RULE_TEXT; }, get COMBOS125() { return COMBOS125; }, get BOSS_INTRO() { return BOSS_INTRO; }, get MOB_PREFIX() { return MOB_PREFIX; }, get MOB_BASE() { return MOB_BASE; }, get mobName() { return mobName; }, get CODEX() { return CODEX; }, get X122() { return X122; }, get BOSS_KINDS() { return BOSS_KINDS; }, get BOSS_FORM() { return BOSS_FORM; }, get artUsed() { return artUsed; }, get rebootUsed() { return rebootUsed; } };
 })();
 __M.resources = (() => {
 const {CFG,ORE_SPACE} = __M.data;
@@ -2780,7 +2785,7 @@ function installPixelUI() {
     root.setProperty(`--ci-${k}`, circle(28, f, l, s));
   }
   // (1.38) 강화 카드 등급색: 일반 파랑 · 희귀 노랑 · 영웅 보라 · 전설 빨강. (1.41) 원소 아이콘(불꽃·물방울·잎)과 같은 진하기 → 글씨는 흰색 + 외곽선(노랑만 진한 글씨)
-  for (const [k, c] of Object.entries({ easy: ["#1fa52a", "#a8f030", "#0b6b1c"], common: ["#0f86ee", "#62dcfa", "#0046cf"], rare: ["#fdbb10", "#fff27c", "#dc6d00"], epic: ["#8c36ea", "#cf92ff", "#5510ae"], legend: ["#ee3a1c", "#ffa24a", "#a80d18"] })) { root.setProperty(`--fr-c-${k}`, frame(...c)); root.setProperty(`--frp-c-${k}`, frame(...c, true)); }
+  for (const [k, c] of Object.entries({ "d-easy": ["#35cf46", "#c6ff6a", "#149332"], "d-normal": ["#ffc62e", "#fff6a0", "#ee8a10"], "d-hard": ["#ff5a3c", "#ffc07a", "#d02428"], "d-extreme": ["#a75bff", "#e2b8ff", "#7526dc"], common: ["#0f86ee", "#62dcfa", "#0046cf"], rare: ["#fdbb10", "#fff27c", "#dc6d00"], epic: ["#8c36ea", "#cf92ff", "#5510ae"], legend: ["#ee3a1c", "#ffa24a", "#a80d18"] })) { root.setProperty(`--fr-c-${k}`, frame(...c)); root.setProperty(`--frp-c-${k}`, frame(...c, true)); }
   for (const [id, E] of Object.entries(ELEMENTS)) root.setProperty(`--ci-el-${id}`, circle(28, E.pal[2], E.pal[1], E.pal[3]));   // (1.13) 원소색 기술 버튼
   root.setProperty("--ci-white", circle(28, ELEMENTS.water.pal[4], ELEMENTS.water.pal[4], 13));   // (1.29) 강화 카드 아이콘 바탕 = 흰색
   root.setProperty("--px-empty", emptySlot());
@@ -3532,11 +3537,12 @@ return { get setX122() { return setX122; }, get wildOf() { return wildOf; }, get
 })();
 __M.plus125 = (() => {
 // (1.25) 필드 규칙 · 숨은 카드 조합 · 도감 기록. 순수 로직(DOM 없음) · core가 setPlus로 필요한 함수를 넘겨줌
-const {FIELD_RULES: F,COMBOS125,CFG,BOSS_DEFS} = __M.data;
+const {FIELD_DEFS,FIELD_RULES: F,COMBOS125,CFG,BOSS_DEFS} = __M.data;
 const El = __M.elements;
 let H={rand:()=>.5,dmg(){},secondary(){},shock(){}};
 const setPlus=h=>{H=h;};
 const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const homeField=s=>!!s.el&&!s.el.pending&&FIELD_DEFS[s.el.field]?.affinity===s.el.id;   // (1.44) 내 원소와 같은 필드 → 필드 효과(분출 피해·물살·덩굴 느려짐)를 안 받음(적은 그대로 받음)
 const alive=e=>!e.dead&&e.st!=="enter";
 const comboOn=(s,id)=>{const c=CFG.combos125&&COMBOS125.find(q=>q.id===id);return !!(c&&s.cards[c.a]&&s.cards[c.b]);};
 // ── 필드 규칙: 보스전 · 튜토리얼 · 보스 러시에서는 쉼
@@ -3549,7 +3555,7 @@ function lava(s,f,dt){
       const a=H.rand(s)*Math.PI*2,r=i?K.near+(K.far-K.near)*H.rand(s):0;
       s.epools.push({x:s.p.x+(i?Math.cos(a)*r:s.p.vx*.5),y:s.p.y+(i?Math.sin(a)*r*.8:s.p.vy*.5),r:K.r,tele:D.tele+i*.12,max:D.tele+i*.12,life:K.life,round:true,bossCast:true,affinity:"fire",provoked:true,vent:true,at:s.t});
     }
-    s.ev.push({type:"rule125",id:"lava",first:!f.told});f.told=true;
+    s.ev.push({type:"rule125",id:"lava",first:!f.told,home:homeField(s)});f.told=true;
   }
   for(const q of s.epools){
     if(!q.vent||q.tele>0||q.done)continue;
@@ -3565,12 +3571,12 @@ function abyss(s,f,dt){
   f.t=(f.t??K.first)-dt;
   if(f.t<=0){
     if(f.on){f.on=false;f.t=K.calm;}
-    else{f.on=true;f.t=K.time;f.a=H.rand(s)*Math.PI*2;s.ev.push({type:"rule125",id:"abyss",first:!f.told});f.told=true;}
+    else{f.on=true;f.t=K.time;f.a=H.rand(s)*Math.PI*2;s.ev.push({type:"rule125",id:"abyss",first:!f.told,home:homeField(s)});f.told=true;}
   }
   f.pow=Math.max(0,Math.min(1,(f.pow||0)+(f.on&&f.t>K.ease?1:-1)*dt/K.ease));
   if(!f.pow)return;
   const dx=Math.cos(f.a)*v*f.pow*dt,dy=Math.sin(f.a)*v*f.pow*dt;
-  if(!(s.p.dashT>0)){s.p.x+=dx;s.p.y+=dy;}
+  if(!(s.p.dashT>0)&&!homeField(s)){s.p.x+=dx;s.p.y+=dy;}
   for(const e of s.en)if(alive(e)&&!BOSS_DEFS[e.kind]&&e.kind!=="chest"&&e.st!=="tele"){e.x+=dx*K.mob;e.y+=dy*K.mob;}
 }
 function rainforest(s,f,dt){
@@ -3581,7 +3587,7 @@ function rainforest(s,f,dt){
     if(V.length<D.n){
       const a=H.rand(s)*Math.PI*2,r=K.near+(K.far-K.near)*H.rand(s);
       V.push({x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r*.8,t:0});
-      if(!f.told){f.told=true;s.ev.push({type:"rule125",id:"rainforest",first:true});}
+      if(!f.told){f.told=true;s.ev.push({type:"rule125",id:"rainforest",first:true,home:homeField(s)});}
     }
   }
   for(const v of V){
@@ -3595,7 +3601,7 @@ function rainforest(s,f,dt){
         s.ev.push({type:"vine125",cut:true,x:v.x,y:v.y,r:K.snap});
         continue;
       }
-      f.slow=D.slow;
+      if(!homeField(s))f.slow=D.slow;
     }
     for(const e of s.en)if(alive(e)&&!BOSS_DEFS[e.kind]&&far(e,v)<K.r+4){e.slowK=Math.min(e.slowT>0?e.slowK:1,K.mob);e.slowT=Math.max(e.slowT||0,.15);}
   }
@@ -3686,7 +3692,7 @@ function plusStep(s,dt,ev0){
   found(s);combos(s);if(s.event!=="tutorial")rules(s,dt);
 }
 
-return { get setPlus() { return setPlus; }, get comboOn() { return comboOn; }, get ruleOn() { return ruleOn; }, get moveMul() { return moveMul; }, get starPos() { return starPos; }, get plusStep() { return plusStep; } };
+return { get setPlus() { return setPlus; }, get homeField() { return homeField; }, get comboOn() { return comboOn; }, get ruleOn() { return ruleOn; }, get moveMul() { return moveMul; }, get starPos() { return starPos; }, get plusStep() { return plusStep; } };
 })();
 __M.bossIllust = (() => {
 // 보스 등장 장면 일러스트: 원본 128×128 그림(assets/reboot/ProtoSlime_Bosses_V2)에서 여백만 잘라 담음
@@ -4304,7 +4310,7 @@ const {bossStep,bossChoice,bossRest} = __M.bosses;
 const {setX122,xShot,xMobZones,inWedge,xStart} = __M.x122;
 const {X122,BOSS_FORM} = __M.data;
 const {setBossMode,bmShot,bmStep,guardHit} = __M.bossmode;
-const {setPlus,plusStep,moveMul} = __M.plus125;
+const {homeField,setPlus,plusStep,moveMul} = __M.plus125;
 const {setArena,arenaStep,cleared} = __M.arena;
 const {grantStones,pullPickup,oreOverlap,separatePlant} = __M.resources;
 const {ELEMENT_HARD,EVOLUTION99: E99,STYLE96,PAIRS96,BUILD_CARDS,BUILD_RULES: BR,BOSS_COMBAT: BC,SIGNATURES,EXTRA_ATTACKS,CREATURE_MOVES: MOVES,REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES: TW,PICKUP_TUNING: PICK} = __M.data;
@@ -6275,7 +6281,7 @@ function stepCore(s, inp, dt) {
     if (q.tele > 0) { if ((q.tele -= dt) <= 0) s.ev.push({ type: "layOn", x: q.x, y: q.y, r: q.r }); continue; }
     q.life -= dt;
     const distance=Math.hypot(p.x-q.x,(p.y-q.y)/(q.round?1:.6));
-    if(s.splitT<=0&&distance<q.r&&distance>=(q.inner||0)&&inWedge(q,p.x,p.y))hurtPlayer(s,1,q.vent?"vent":s.en.find(e=>e.id===q.owner)?.kind,"floor");   // (1.22) 부채꼴 장판
+    if(s.splitT<=0&&distance<q.r&&distance>=(q.inner||0)&&inWedge(q,p.x,p.y)&&!(q.vent&&homeField(s)))hurtPlayer(s,1,q.vent?"vent":s.en.find(e=>e.id===q.owner)?.kind,"floor");   // (1.22) 부채꼴 장판
   }
   if (s.epools.length) s.epools = s.epools.filter(q => q.tele > 0 || q.life > 0);
   s.en = s.en.filter(e => !e.dead);
@@ -9583,6 +9589,11 @@ const getLang = () => lang;
 
 // [영어, 일본어, 중국어 간체]  (중국어가 없으면 영어로 보임)
 const D = {
+ "불 슬라임은 용암에 데지 않아요": ["Fire slimes don't get burned by lava", "火のスライムは溶岩でやけどしません", "火史莱姆不怕熔岩"],
+ "물 슬라임은 물살에 떠밀리지 않아요": ["Water slimes aren't pushed by the current", "水のスライムは流されません", "水史莱姆不会被水流冲走"],
+ "풀 슬라임은 덩굴을 밟아도 느려지지 않아요": ["Grass slimes aren't slowed by vines", "草のスライムはつるを踏んでも遅くなりません", "草史莱姆踩到藤蔓也不会变慢"],
+ "내 원소와 같은 필드에서는 용암·물살·덩굴의 영향을 받지 않아요": ["In a field of your own element, lava, currents and vines don't affect you", "自分と同じ元素のフィールドでは溶岩・水流・つるの影響を受けません", "在与自己元素相同的场地，不受熔岩、水流、藤蔓影响"],
+ "난이도 카드가 더 밝아지고 글씨가 흰색으로 통일됐어요": ["Brighter difficulty cards with white text", "難易度カードが明るくなり、文字を白に統一しました", "难度卡更明亮，文字统一为白色"],
  "출발 준비의 난이도 카드 색도 진해졌어요": ["Difficulty cards are more vivid too", "難易度カードの色も濃くなりました", "出发准备的难度卡颜色也更浓了"],
  "극한": ["Extreme","極限","极限"],
  "좁아지는 투기장 · 뒤섞인 보스 공격": ["Shrinking arena · mixed boss attacks","狭まる闘技場・入り乱れるボス攻撃","不断缩小的竞技场 · 混杂的首领攻击"],
@@ -10764,7 +10775,7 @@ const {EXPLORE: X111,EVOLUTION99,BUILD_CARDS} = __M.data;
 const {BOSS_ILLUST} = __M.bossIllust;
 const {CARD_ICONS} = __M.cardIcons;
 const El = __M.elements;
-const { EXTREME_JELLY, mobName, branchName, FIELD_DEFS, BOSS_FORM, BOSS_PRIZES, BOSS_INTRO, RULE_TEXT, COMBOS125, CODEX, CODEX_REWARDS, STAMPS112, CLEAR_PRIZES, BOSS_DEFS, REACTION_LABELS, ELEMENTS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG: UC, CFG, SKILLS, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS, HATS, UPDATE, SHOP, MANA, FORAGE, SPECIES, FORK, MODES, PALETTE: PAL } = __M.data;
+const { RULE_HOME, EXTREME_JELLY, mobName, branchName, FIELD_DEFS, BOSS_FORM, BOSS_PRIZES, BOSS_INTRO, RULE_TEXT, COMBOS125, CODEX, CODEX_REWARDS, STAMPS112, CLEAR_PRIZES, BOSS_DEFS, REACTION_LABELS, ELEMENTS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG: UC, CFG, SKILLS, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS, HATS, UPDATE, SHOP, MANA, FORAGE, SPECIES, FORK, MODES, PALETTE: PAL } = __M.data;
 const { modeLock, codexCount, CODEX_ALL, stampKeys, prizeProgress, loadMeta, mods, settle, settlePart, manaOf, buyPerk, nodeState, resetPerks, curseFx, curseLv, cycleCurse, skillBoss, skillOpen, skinOpen, perkLv, perkCost, rewardText, hasHonor, skinPrice, buySkin, buyUnlock, shopToday, refreshShop, buyHat, dayKey, unlockAll } = __M.meta;
 const { buildAtlas } = __M.atlas;
 const { forageInit } = __M.forage;
@@ -12526,7 +12537,7 @@ function handle(e) {
     case "bonusJelly": toast(`${META.name} +${e.n} 보너스!`); break;
     case "bossSoon": sfx.play("intro125"); sfx.setBgm(bossSong(e.kind)); if (BOSS_INTRO[e.kind]) bossIntro(e.kind); holdCard = performance.now() + 2200; break;   // (1.28) 등장 직전 예고
     case "bossWarn": if (!s.el) { sfx.play("bossWarn"); banner("보스 등장!", e.name); } sfx.setBgm(bossSong(e.kind)); holdCard = performance.now() + 1600; break;
-    case "rule125": { const T = RULE_TEXT[e.id]; sfx.play("flow125"); if (e.first) banner(T[0], T[1]); else if (e.id === "abyss") pop(s.p.x, s.p.y - 26, tr(T[0]), "#c7ecf5", "small"); break; }
+    case "rule125": { const T = RULE_TEXT[e.id]; sfx.play("flow125"); if (e.first) banner(T[0], e.home ? RULE_HOME[e.id] : T[1]); else if (e.id === "abyss" && !e.home) pop(s.p.x, s.p.y - 26, tr(T[0]), "#c7ecf5", "small"); break; }
     case "arenaUp132": sfx.play("arena132"); tip("arena132", tr("보스가 돌진할 때 벽 앞에서 피해 보세요. 벽에 부딪히면 기절해요"), 2); break;
     case "arenaShrink141": sfx.play("arena132"); pop(s.p.x, s.p.y - 44, tr("벽이 좁아져요!"), "#d9b3ff"); break;
     case "wallShot141": sfx.play("warn"); tip("wall141", tr("극한에서는 벽에서도 탄이 나와요. 멈춰 있는 탄이 보이면 빈틈으로 움직이세요"), 2); break;
