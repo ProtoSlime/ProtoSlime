@@ -1254,8 +1254,11 @@ const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-const UPDATE = {ver:"1.48",label:"release",notes:[
-  "새 보스! 고대 화염룡, 청룡, 수목룡이 나타나요. 용마다 패턴이 10가지예요",
+const UPDATE = {ver:"1.48.1",label:"release",notes:[
+  "용 보스가 첫 공격 뒤에 멈추던 오류를 고쳤어요",
+  "아이폰에서 타이틀 화면이 위로 쏠리던 것을 고쳤어요",
+  "피해 숫자를 소수점 없이 보여 줘요",
+  "새 보스! 원시 화염룡, 청룡, 수목룡이 나타나요. 용마다 패턴이 10가지예요",
   "판마다 원래 보스 셋이나 용 셋 중 하나가 나와요. 고대진화에서는 언제나 용이 나와요",
   "용이 되면 가까운 웅덩이를 저절로 빨아들여요",
   "점액탄 분기가 2가지 더 생겼어요. 가까이서 강한 산탄과 두 발씩 나가는 쌍발이에요",
@@ -2275,12 +2278,13 @@ const BOSS_DEFS = {
  boss2:{name:"고대 사슴",art:"grass_stag",affinity:"grass",patterns:[{id:"antler_charge",mode:"charge",reach:66,width:13,tele:0.9},{id:"root_burst",mode:"projectile",reach:115,width:10,count:3,speed:90,tele:1.15}]},
  boss3:{name:"뇌전독수리",art:"electric_eagle",affinity:"electric",patterns:[{id:"talon_strike",mode:"charge",reach:70,width:12,tele:0.85},{id:"lightning_discharge",mode:"cross",reach:82,width:7,tele:1.05}]},
  // (1.48) 용 보스: 움직임과 패턴은 dragons.js · 수치는 DRAGONS. patterns 0 = 몸으로 부딪치는 패턴(대시 회피·벽 충돌 판정) · 1 = 나머지
- dragonFire:{name:"고대 화염룡",art:"fire_tortoise",affinity:"fire",dragon:true,patterns:[{id:"bombRun",mode:"charge",reach:150,width:22,tele:.7},{id:"fireSweep",mode:"dragon",reach:0,width:0,tele:.9}]},
- dragonWater:{name:"고대 청룡",art:"water_angler",affinity:"water",dragon:true,patterns:[{id:"serpent",mode:"charge",reach:120,width:18,tele:.6},{id:"jetCut",mode:"dragon",reach:0,width:0,tele:.9}]},
- dragonGrass:{name:"고대 수목룡",art:"grass_stag",affinity:"grass",dragon:true,patterns:[{id:"woodRush",mode:"charge",reach:120,width:24,tele:.8},{id:"pollen",mode:"dragon",reach:0,width:0,tele:.9}]},
+ dragonFire:{name:"원시 화염룡",art:"fire_tortoise",affinity:"fire",dragon:true,patterns:[{id:"bombRun",mode:"charge",reach:150,width:22,tele:.7},{id:"fireSweep",mode:"dragon",reach:0,width:0,tele:.9}]},
+ dragonWater:{name:"원시 청룡",art:"water_angler",affinity:"water",dragon:true,patterns:[{id:"serpent",mode:"charge",reach:120,width:18,tele:.6},{id:"jetCut",mode:"dragon",reach:0,width:0,tele:.9}]},
+ dragonGrass:{name:"원시 수목룡",art:"grass_stag",affinity:"grass",dragon:true,patterns:[{id:"woodRush",mode:"charge",reach:120,width:24,tele:.8},{id:"pollen",mode:"dragon",reach:0,width:0,tele:.9}]},
  bossBug:{name:"빙하매머드",art:"ice_mammoth",affinity:"ice",patterns:[{id:"glacier_stomp",mode:"area",reach:42,tele:1.05},{id:"frost_breath",mode:"fan",reach:78,width:11,tele:1.15}]}
 };
-const DRAGON_OF={fire:"dragonFire",water:"dragonWater",grass:"dragonGrass"},DRAGON_KINDS=Object.values(DRAGON_OF);
+const DRAGON_OF={fire:"dragonFire",water:"dragonWater",grass:"dragonGrass"};
+const DRAGON_KINDS=Object.values(DRAGON_OF);
 for(const k of DRAGON_KINDS)ENEMIES[k]={...ENEMIES[{dragonFire:"boss1",dragonWater:"bossThief",dragonGrass:"boss2"}[k]],r:19,speed:{dragonFire:30,dragonWater:34,dragonGrass:17}[k]};
 // 용 보스 수치. moves = 패턴마다 예고(tele)·실행 시간(time) · order = 쓰는 순서(마지막 = 체력 절반 이하 전용) · gap = 다음 패턴까지 · near = 유지하는 거리 · mouth = 입 위치 · wave = 부채꼴 파동
 const DRAGONS={
@@ -2486,7 +2490,7 @@ const artUsed=name=>{
 };
 const rebootUsed=name=>(CFG.rebootUi||/^(boss_|fx_(fire|water|grass)_|element_|affinity_|sanct_|ab_)/.test(name))&&artUsed(name);
 
-return { get hyp() { return hyp; }, get LOBBY_FRAMES() { return LOBBY_FRAMES; }, get CFG() { return CFG; }, get DIFFS() { return DIFFS; }, get counterWin() { return counterWin; }, get isHard() { return isHard; }, get SKINS() { return SKINS; }, get BURST_CREST() { return BURST_CREST; }, get COMBAT_FEEL() { return COMBAT_FEEL; }, get UPDATE() { return UPDATE; }, get CLEAR_PRIZES() { return CLEAR_PRIZES; }, get STAMPS112() { return STAMPS112; }, get BOSS_PRIZES() { return BOSS_PRIZES; }, get EXTREME_JELLY() { return EXTREME_JELLY; }, get BOSS_REWARD() { return BOSS_REWARD; }, get CODEX_REWARDS() { return CODEX_REWARDS; }, get HATS() { return HATS; }, get SHOP() { return SHOP; }, get SITE_ART() { return SITE_ART; }, get EXPLORE() { return EXPLORE; }, get FORAGE() { return FORAGE; }, get TRAIL() { return TRAIL; }, get MANA() { return MANA; }, get SLIME_BASE() { return SLIME_BASE; }, get BRIGHT() { return BRIGHT; }, get PALETTE() { return PALETTE; }, get CHEST_COLS() { return CHEST_COLS; }, get FOREST() { return FOREST; }, get MODES() { return MODES; }, get PRIMAL() { return PRIMAL; }, get BREATH_CARD() { return BREATH_CARD; }, get WAVE_CARD() { return WAVE_CARD; }, get FORK() { return FORK; }, get SPECIES() { return SPECIES; }, get BIOMES() { return BIOMES; }, get BOSS_TINT() { return BOSS_TINT; }, get SPAWN_TINT() { return SPAWN_TINT; }, get WILD_TINT() { return WILD_TINT; }, get OBST_ART() { return OBST_ART; }, get DANGER() { return DANGER; }, get LOBBY_V2() { return LOBBY_V2; }, get LOBBY() { return LOBBY; }, get META() { return META; }, get STAGES() { return STAGES; }, get ENEMIES() { return ENEMIES; }, get STAGE_EVENTS() { return STAGE_EVENTS; }, get SLOT_N() { return SLOT_N; }, get SKILL_COST() { return SKILL_COST; }, get SKILLS() { return SKILLS; }, get EVOLUTION99() { return EVOLUTION99; }, get BUILD_RULES() { return BUILD_RULES; }, get BUILD_CARDS() { return BUILD_CARDS; }, get CARDS() { return CARDS; }, get SPRITES() { return SPRITES; }, get GOO() { return GOO; }, get JUICE() { return JUICE; }, get ELEMENTS() { return ELEMENTS; }, get STYLE96() { return STYLE96; }, get PAIRS96() { return PAIRS96; }, get PHASE96() { return PHASE96; }, get FIRST_ELEMENTS() { return FIRST_ELEMENTS; }, get ELEMENT_MATCHUPS() { return ELEMENT_MATCHUPS; }, get FIELD_DEFS() { return FIELD_DEFS; }, get FIELD_REACTIONS() { return FIELD_REACTIONS; }, get SKILL_DEFS() { return SKILL_DEFS; }, get DASH() { return DASH; }, get BURST147() { return BURST147; }, get SKILL_BRANCHES() { return SKILL_BRANCHES; }, get BRANCH_NAMES() { return BRANCH_NAMES; }, get branchName() { return branchName; }, get ULTIMATE_CONFIG() { return ULTIMATE_CONFIG; }, get CREATURE_MOVES() { return CREATURE_MOVES; }, get SALVO112() { return SALVO112; }, get BOSS_COMBAT() { return BOSS_COMBAT; }, get SIGNATURES() { return SIGNATURES; }, get EXTRA_ATTACKS() { return EXTRA_ATTACKS; }, get ORE_SPACE() { return ORE_SPACE; }, get FIELD_FLORA() { return FIELD_FLORA; }, get BUSH() { return BUSH; }, get ELEMENT_MOBS() { return ELEMENT_MOBS; }, get ELITE_ATTACKS() { return ELITE_ATTACKS; }, get ELITE_SPAWN_KINDS() { return ELITE_SPAWN_KINDS; }, get CARD_RECOMMEND_RARITY() { return CARD_RECOMMEND_RARITY; }, get RUSH113() { return RUSH113; }, get ELEMENT_CONCEPT113() { return ELEMENT_CONCEPT113; }, get ELEMENT_BAL() { return ELEMENT_BAL; }, get elBal() { return elBal; }, get ELEMENT_HARD() { return ELEMENT_HARD; }, get SCALE113() { return SCALE113; }, get TIER113() { return TIER113; }, get TACTICAL_WAVES() { return TACTICAL_WAVES; }, get PICKUP_TUNING() { return PICKUP_TUNING; }, get REACTION_LABELS() { return REACTION_LABELS; }, get REBOOT() { return REBOOT; }, get BOSS_DEFS() { return BOSS_DEFS; }, get DRAGON_OF() { return DRAGON_OF; }, get DRAGONS() { return DRAGONS; }, get SANCTUARY_NAMES() { return SANCTUARY_NAMES; }, get SANCTUARY() { return SANCTUARY; }, get FOREST_HUB() { return FOREST_HUB; }, get ELEMENT_BEHAVIOR() { return ELEMENT_BEHAVIOR; }, get ARENA() { return ARENA; }, get FIELD_RULES() { return FIELD_RULES; }, get RULE_HOME() { return RULE_HOME; }, get RULE_TEXT() { return RULE_TEXT; }, get FLOW() { return FLOW; }, get COMBOS125() { return COMBOS125; }, get BOSS_INTRO() { return BOSS_INTRO; }, get MOB_PREFIX() { return MOB_PREFIX; }, get MOB_BASE() { return MOB_BASE; }, get mobName() { return mobName; }, get CODEX() { return CODEX; }, get X122() { return X122; }, get BOSS_KINDS() { return BOSS_KINDS; }, get BOSS_FORM() { return BOSS_FORM; }, get artUsed() { return artUsed; }, get rebootUsed() { return rebootUsed; } };
+return { get hyp() { return hyp; }, get LOBBY_FRAMES() { return LOBBY_FRAMES; }, get CFG() { return CFG; }, get DIFFS() { return DIFFS; }, get counterWin() { return counterWin; }, get isHard() { return isHard; }, get SKINS() { return SKINS; }, get BURST_CREST() { return BURST_CREST; }, get COMBAT_FEEL() { return COMBAT_FEEL; }, get UPDATE() { return UPDATE; }, get CLEAR_PRIZES() { return CLEAR_PRIZES; }, get STAMPS112() { return STAMPS112; }, get BOSS_PRIZES() { return BOSS_PRIZES; }, get EXTREME_JELLY() { return EXTREME_JELLY; }, get BOSS_REWARD() { return BOSS_REWARD; }, get CODEX_REWARDS() { return CODEX_REWARDS; }, get HATS() { return HATS; }, get SHOP() { return SHOP; }, get SITE_ART() { return SITE_ART; }, get EXPLORE() { return EXPLORE; }, get FORAGE() { return FORAGE; }, get TRAIL() { return TRAIL; }, get MANA() { return MANA; }, get SLIME_BASE() { return SLIME_BASE; }, get BRIGHT() { return BRIGHT; }, get PALETTE() { return PALETTE; }, get CHEST_COLS() { return CHEST_COLS; }, get FOREST() { return FOREST; }, get MODES() { return MODES; }, get PRIMAL() { return PRIMAL; }, get BREATH_CARD() { return BREATH_CARD; }, get WAVE_CARD() { return WAVE_CARD; }, get FORK() { return FORK; }, get SPECIES() { return SPECIES; }, get BIOMES() { return BIOMES; }, get BOSS_TINT() { return BOSS_TINT; }, get SPAWN_TINT() { return SPAWN_TINT; }, get WILD_TINT() { return WILD_TINT; }, get OBST_ART() { return OBST_ART; }, get DANGER() { return DANGER; }, get LOBBY_V2() { return LOBBY_V2; }, get LOBBY() { return LOBBY; }, get META() { return META; }, get STAGES() { return STAGES; }, get ENEMIES() { return ENEMIES; }, get STAGE_EVENTS() { return STAGE_EVENTS; }, get SLOT_N() { return SLOT_N; }, get SKILL_COST() { return SKILL_COST; }, get SKILLS() { return SKILLS; }, get EVOLUTION99() { return EVOLUTION99; }, get BUILD_RULES() { return BUILD_RULES; }, get BUILD_CARDS() { return BUILD_CARDS; }, get CARDS() { return CARDS; }, get SPRITES() { return SPRITES; }, get GOO() { return GOO; }, get JUICE() { return JUICE; }, get ELEMENTS() { return ELEMENTS; }, get STYLE96() { return STYLE96; }, get PAIRS96() { return PAIRS96; }, get PHASE96() { return PHASE96; }, get FIRST_ELEMENTS() { return FIRST_ELEMENTS; }, get ELEMENT_MATCHUPS() { return ELEMENT_MATCHUPS; }, get FIELD_DEFS() { return FIELD_DEFS; }, get FIELD_REACTIONS() { return FIELD_REACTIONS; }, get SKILL_DEFS() { return SKILL_DEFS; }, get DASH() { return DASH; }, get BURST147() { return BURST147; }, get SKILL_BRANCHES() { return SKILL_BRANCHES; }, get BRANCH_NAMES() { return BRANCH_NAMES; }, get branchName() { return branchName; }, get ULTIMATE_CONFIG() { return ULTIMATE_CONFIG; }, get CREATURE_MOVES() { return CREATURE_MOVES; }, get SALVO112() { return SALVO112; }, get BOSS_COMBAT() { return BOSS_COMBAT; }, get SIGNATURES() { return SIGNATURES; }, get EXTRA_ATTACKS() { return EXTRA_ATTACKS; }, get ORE_SPACE() { return ORE_SPACE; }, get FIELD_FLORA() { return FIELD_FLORA; }, get BUSH() { return BUSH; }, get ELEMENT_MOBS() { return ELEMENT_MOBS; }, get ELITE_ATTACKS() { return ELITE_ATTACKS; }, get ELITE_SPAWN_KINDS() { return ELITE_SPAWN_KINDS; }, get CARD_RECOMMEND_RARITY() { return CARD_RECOMMEND_RARITY; }, get RUSH113() { return RUSH113; }, get ELEMENT_CONCEPT113() { return ELEMENT_CONCEPT113; }, get ELEMENT_BAL() { return ELEMENT_BAL; }, get elBal() { return elBal; }, get ELEMENT_HARD() { return ELEMENT_HARD; }, get SCALE113() { return SCALE113; }, get TIER113() { return TIER113; }, get TACTICAL_WAVES() { return TACTICAL_WAVES; }, get PICKUP_TUNING() { return PICKUP_TUNING; }, get REACTION_LABELS() { return REACTION_LABELS; }, get REBOOT() { return REBOOT; }, get BOSS_DEFS() { return BOSS_DEFS; }, get DRAGON_OF() { return DRAGON_OF; }, get DRAGON_KINDS() { return DRAGON_KINDS; }, get DRAGONS() { return DRAGONS; }, get SANCTUARY_NAMES() { return SANCTUARY_NAMES; }, get SANCTUARY() { return SANCTUARY; }, get FOREST_HUB() { return FOREST_HUB; }, get ELEMENT_BEHAVIOR() { return ELEMENT_BEHAVIOR; }, get ARENA() { return ARENA; }, get FIELD_RULES() { return FIELD_RULES; }, get RULE_HOME() { return RULE_HOME; }, get RULE_TEXT() { return RULE_TEXT; }, get FLOW() { return FLOW; }, get COMBOS125() { return COMBOS125; }, get BOSS_INTRO() { return BOSS_INTRO; }, get MOB_PREFIX() { return MOB_PREFIX; }, get MOB_BASE() { return MOB_BASE; }, get mobName() { return mobName; }, get CODEX() { return CODEX; }, get X122() { return X122; }, get BOSS_KINDS() { return BOSS_KINDS; }, get BOSS_FORM() { return BOSS_FORM; }, get artUsed() { return artUsed; }, get rebootUsed() { return rebootUsed; } };
 })();
 __M.resources = (() => {
 const {hyp} = __M.data;
@@ -3690,7 +3694,8 @@ const {X122: X,BOSS_DEFS,CFG,BOSS_COMBAT: BC,COMBAT_FEEL,isHard} = __M.data;
 let H={rand:()=>.5,hurt(){},dmg(){}};
 const setX122=h=>{H=h;};
 const X_RAND=s=>H.rand(s);
-const tuneOf=s=>tune(s),bossRestTime=s=>rest(s);
+const tuneOf=s=>tune(s);
+const bossRestTime=s=>rest(s);
 const tune=s=>X.diff[s.diff]||X.diff.normal;
 // (1.41) 뒤섞인 패턴 세기: 고대진화 어려움 · 극한 · 고대진화 극한 (그 밖에는 null)
 const wildOf=s=>s.diff==="extreme"?(s.event==="boss"?X.wild.both:X.wild.extreme):s.diff==="hard"&&s.event==="boss"?X.wild.evo:null;
@@ -3904,7 +3909,7 @@ function xMobZones(mode,{e,t,u,dx,dy,side,strong,A,ray,zones}){
   return false;
 }
 
-return { get setX122() { return setX122; }, get X_RAND() { return X_RAND; }, get tuneOf() { return tuneOf; }, get wildOf() { return wildOf; }, get inWedge() { return inWedge; }, get shot() { return shot; }, get pool() { return pool; }, get xStart() { return xStart; }, get xRun() { return xRun; }, get wallShots() { return wallShots; }, get xPassive() { return xPassive; }, get xShot() { return xShot; }, get xMobZones() { return xMobZones; } };
+return { get setX122() { return setX122; }, get X_RAND() { return X_RAND; }, get tuneOf() { return tuneOf; }, get bossRestTime() { return bossRestTime; }, get wildOf() { return wildOf; }, get inWedge() { return inWedge; }, get shot() { return shot; }, get pool() { return pool; }, get xStart() { return xStart; }, get xRun() { return xRun; }, get wallShots() { return wallShots; }, get xPassive() { return xPassive; }, get xShot() { return xShot; }, get xMobZones() { return xMobZones; } };
 })();
 __M.plus125 = (() => {
 // (1.25) 필드 규칙 · 숨은 카드 조합 · 도감 기록. 순수 로직(DOM 없음) · core가 setPlus로 필요한 함수를 넘겨줌
@@ -9848,7 +9853,8 @@ __M.i18n = (() => {
 // 다국어: 원문(한국어)을 키로 영어·일본어·중국어로 바꿔 보여 주는 번역 층. 기본값 = 한국어(goo.lang).
 // 화면의 글자(텍스트 노드)·aria-label·alt를 감시해서 바뀔 때마다 번역 → 게임 코드는 한국어 원문 그대로 둠.
 // 새 문구를 추가하면 D(정확히 같은 문장) 또는 RULES(숫자·이름이 들어가는 문장)에 영어·일본어를 넣는다. Unity: LocalizationTable
-const LANGS = { en: "English", ko: "한국어", ja: "日本語", zh: "简体中文" }, LX = { en: 0, ja: 1, zh: 2 };
+const LANGS = { en: "English", ko: "한국어", ja: "日本語", zh: "简体中文" };
+const LX = { en: 0, ja: 1, zh: 2 };
 let lang = "ko"; try { lang = LANGS[localStorage.getItem("goo10.lang")] ? localStorage.getItem("goo10.lang") : "ko"; } catch {}   // (0.903) 기본 언어 = 한국어
 const getLang = () => lang;
 // [영어, 일본어, 중국어 간체]  (중국어가 없으면 영어로 보임)
@@ -10148,7 +10154,7 @@ const D = {
 "화염 휩쓸기": ["Flame sweep", "火炎なぎ払い", "烈焰横扫"], "폭격 비행": ["Bombing run", "爆撃飛行", "轰炸飞行"], "불의 고리": ["Ring of fire", "炎の輪", "火之环"], "업화 파동": ["Inferno wave", "業火の波", "业火冲击波"], "하늘 급강하": ["Sky dive", "急降下", "天空俯冲"], "날개 돌풍": ["Wing gust", "翼の突風", "翼之狂风"], "운석 부르기": ["Meteor call", "隕石召喚", "召唤陨石"], "태양의 숨결": ["Breath of the sun", "太陽の息吹", "太阳吐息"],
 "수류 절단": ["Water cutter", "水流切断", "水流切割"], "물뱀 돌진": ["Serpent rush", "水蛇突進", "水蛇突袭"], "물방울 추적": ["Chasing bubbles", "追う水玉", "追踪水泡"], "해일 파동": ["Tidal wave", "津波の波動", "海啸冲击波"], "소용돌이 함정": ["Whirlpool trap", "渦の罠", "漩涡陷阱"], "밀물 벽": ["Tide wall", "満ち潮の壁", "涨潮之墙"], "간헐천 행진": ["Geyser march", "間欠泉の行進", "间歇泉行进"], "폭풍우": ["Rainstorm", "暴風雨", "暴风雨"],
 "꽃가루 숨결": ["Pollen breath", "花粉の息吹", "花粉吐息"], "뿌리 행진": ["Root march", "根の行進", "根须行进"], "고목 돌격": ["Old tree charge", "古木突撃", "古木冲锋"], "숲의 파동": ["Forest wave", "森の波動", "森林冲击波"], "가시 우리": ["Thorn cage", "とげの檻", "荆棘牢笼"], "대지 울림": ["Earthshake", "大地の響き", "大地轰鸣"], "씨앗 폭격": ["Seed barrage", "種の爆撃", "种子轰炸"], "만개": ["Full bloom", "満開", "盛开"],
-"새 보스! 고대 화염룡, 청룡, 수목룡이 나타나요. 용마다 패턴이 10가지예요": ["New bosses! Ancient fire, water and grass dragons appear, each with 10 patterns", "新ボス！古代の火竜、水竜、草竜が登場。それぞれ10種類の攻撃を使います", "新首领！远古火龙、水龙、树龙登场，每条龙有10种招式"],
+"새 보스! 원시 화염룡, 청룡, 수목룡이 나타나요. 용마다 패턴이 10가지예요": ["New bosses! Primal fire, water and grass dragons appear, each with 10 patterns", "新ボス！古代の火竜、水竜、草竜が登場。それぞれ10種類の攻撃を使います", "新首领！远古火龙、水龙、树龙登场，每条龙有10种招式"],
 "판마다 원래 보스 셋이나 용 셋 중 하나가 나와요. 고대진화에서는 언제나 용이 나와요": ["Each run brings either the original bosses or the three dragons. Ancient Evolution always brings dragons", "毎回、元のボス3体か竜3体のどちらかが登場。古代進化では必ず竜が登場します", "每局随机出现原首领或三条龙。远古进化模式必定出现龙"],
  "유성 횡단": ["Meteor lanes", "流星横断", "流星横贯"], "융단 폭염": ["Carpet of flame", "絨毯炎撃", "地毯式烈焰"], "쌍둥이 소용돌이": ["Twin maelstroms", "双子の大渦", "双生漩涡"], "급류 활강": ["Rapids run", "急流滑空", "激流滑翔"], "대지진": ["Great quake", "大地震", "大地震"], "숲길 질주": ["Forest stampede", "森路疾走", "林间狂奔"],
  "용이 되면 가까운 웅덩이를 저절로 빨아들여요": ["As a dragon, you draw in nearby puddles automatically", "竜になると近くの水たまりを自動で吸い寄せます", "变成龙后会自动吸收附近的水洼"],
@@ -10161,6 +10167,12 @@ const D = {
  "점액탄 분기가 2가지 더 생겼어요. 가까이서 강한 산탄과 두 발씩 나가는 쌍발이에요": ["Two new shot branches: a close-range scatter and a twin shot", "弾の分岐が2種類追加。近距離で強い散弾と、2発ずつ撃つ双発です", "新增两种弹分支：近距离强力的散射和一次两发的双发"],
  "자동 플레이가 끝났어요": ["Auto play has ended", "自動プレイが終わりました", "自动游玩已结束"],
  "자동 플레이가 적이 없을 때는 공격하지 않고, 한 판이 끝나면 스스로 꺼져요": ["Auto play no longer attacks when no foes are around, and turns itself off after a run", "自動プレイは敵がいない時に攻撃せず、1回終わると自動で切れます", "没有敌人时自动游玩不再攻击，一局结束后会自动关闭"],
+ "원시 화염룡": ["Primal fire dragon", "原始の火炎竜", "原始火焰龙"],
+ "원시 청룡": ["Primal azure dragon", "原始の青竜", "原始青龙"],
+ "원시 수목룡": ["Primal forest dragon", "原始の樹木竜", "原始树龙"],
+ "용 보스가 첫 공격 뒤에 멈추던 오류를 고쳤어요": ["Fixed dragon bosses freezing after their first attack", "竜ボスが最初の攻撃のあと止まる不具合を直しました", "修复了龙首领在第一次攻击后停住的问题"],
+ "아이폰에서 타이틀 화면이 위로 쏠리던 것을 고쳤어요": ["Fixed the title screen sitting too high on iPhone", "iPhoneでタイトル画面が上に寄る問題を直しました", "修复了 iPhone 上标题画面偏上的问题"],
+ "피해 숫자를 소수점 없이 보여 줘요": ["Damage numbers no longer show decimals", "ダメージの数字に小数を表示しなくなりました", "伤害数字不再显示小数"],
  "태고의 숨결": ["Primal breath", "太古の息吹", "太古之息"],
  "원소탄 대신 브레스를 뿜음 · 원소폭발 게이지를 함께 씀": ["Breathe instead of shooting · Shares the burst gauge", "元素弾の代わりにブレスを吐く · 元素爆発ゲージを共有", "以吐息代替元素弹 · 与元素爆发共用能量槽"],
  "개발자: 슬라임 브레스": ["Dev: slime breath", "開発者: スライムブレス", "开发者：史莱姆吐息"],
@@ -11107,7 +11119,7 @@ function setLang(l) {
   document.documentElement.lang = l; walk(document.body);
 }
 
-return { get LANGS() { return LANGS; }, get getLang() { return getLang; }, get tr() { return tr; }, get installI18n() { return installI18n; }, get setLang() { return setLang; } };
+return { get LANGS() { return LANGS; }, get LX() { return LX; }, get getLang() { return getLang; }, get tr() { return tr; }, get installI18n() { return installI18n; }, get setLang() { return setLang; } };
 })();
 __M.main = (() => {
 const {hyp} = __M.data;
@@ -11219,14 +11231,17 @@ const ORIENT = { auto: "자동", land: "가로 고정", port: "세로 고정" };
 const VPM = document.body.appendChild(Object.assign(document.createElement("div"), { id: "vpm" }));
 VPM.style.cssText = "position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1";
 function applyOrient() {
-  const R = VPM.getBoundingClientRect(), W = Math.ceil(R.width) || innerWidth, H = Math.ceil(R.height) || innerHeight, portrait = H > W;   // 올림: 회전 고정 시 오른쪽 얇은 빈 줄 방지
+  const R = VPM.getBoundingClientRect(), vv = window.visualViewport, big = (a, b, c) => { const m = Math.max(b || 0, (!vv || vv.scale < 1.01) && c || 0); return m > a + 1 && m < a * 1.35 ? m : a; };   // (1.48.1) 홈 화면 앱(iOS)은 켤 때 고정 상자가 실제 화면보다 짧게 잡힘 → 더 큰 실제 높이를 따름(타이틀이 위로 쏠리던 문제)
+  const W = Math.ceil(big(R.width, innerWidth, vv?.width)) || innerWidth, H = Math.ceil(big(R.height, innerHeight, vv?.height)) || innerHeight, portrait = H > W, short = H > Math.ceil(R.height) + 1 || W > Math.ceil(R.width) + 1;   // 올림: 회전 고정 시 오른쪽 얇은 빈 줄 방지
   document.documentElement.style.setProperty("--ui", String(Math.max(0.75, Math.min(1.25, Math.round(Math.min(W, H) / 480 * 8) / 8))));   // 인터페이스 배율(화면이 작으면 작게, 크면 크게)
   const rot = orient === "land" && portrait ? 90 : orient === "port" && !portrait ? -90 : 0;
   input.ui.rot = rot;
   document.body.classList.toggle("rot", !!rot); document.body.classList.toggle("rot90", rot === 90); document.body.classList.toggle("rotm90", rot === -90);
-  Object.assign(stage.style, rot ? { width: H + "px", height: W + "px", transform: rot === 90 ? `translateX(${W}px) rotate(90deg)` : `translateY(${H}px) rotate(-90deg)` } : { width: "", height: "", transform: "" });
+  Object.assign(stage.style, rot ? { width: H + "px", height: W + "px", transform: rot === 90 ? `translateX(${W}px) rotate(90deg)` : `translateY(${H}px) rotate(-90deg)` } : short ? { width: W + "px", height: H + "px", transform: "" } : { width: "", height: "", transform: "" });
 }
 addEventListener("resize", applyOrient); if (typeof ResizeObserver !== "undefined") new ResizeObserver(applyOrient).observe(VPM); window.visualViewport?.addEventListener("resize", applyOrient); applyOrient();
+for (const t of [100, 400, 1000, 2000]) setTimeout(applyOrient, t);     // 켜진 직후에는 크기 알림 없이 화면이 커지기도 함
+addEventListener("orientationchange", () => { setTimeout(applyOrient, 60); setTimeout(applyOrient, 400); }); addEventListener("pageshow", () => setTimeout(applyOrient, 60));
 // 진짜 전체화면: 첫 터치 때 전체화면 요청(안드로이드 등 지원 기기) + 가로 고정이면 기기 방향 잠금(되면 CSS 회전 없이 가로) — iOS 사파리는 미지원이라 위 측정 상자로 꽉 채움
 function goFull() {
   const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
@@ -12215,6 +12230,7 @@ function drawCards0() {
   $$("[data-card]").forEach((b, i) => { b.style.animationDelay = i * 0.06 + "s"; });   // 등장은 CSS 애니메이션만(카드 3장 JS 스프링 동시 구동 = 모바일 끊김 원인)
 }
 // (1.45) 흐름: 카드에 어느 흐름인지 + 고르면 켜지는 다음 효과
+const dmgInt = v => String(Math.max(1, Math.floor(v + 1e-6)));          // 피해 숫자: 소수점은 보이지 않게(실제 피해는 그대로)
 const flowPips = n => `<i class="fp">${[0, 1, 2].map(i => `<u${i < n ? ' class="on"' : ""}></u>`).join("")}</i>`;
 function flowTag(c) { const k = flowOf(s) && flowCard(c); return k ? `<span class="flow">${tr(FLOW.kinds[k].name + " 흐름")}${flowPips(flowLv(s, k))}</span>` : ""; }
 // (1.46) 원시의 기억: 지금 모습 · 채워진 정도
@@ -12675,14 +12691,14 @@ function dmgNumber(id, x, y, n, crit, tick) {
   const now = performance.now(), o = nums.get(id), merge = o && now - o.t < JUICE.debris.merge * 1000 && o.el.isConnected;
   const v = Math.round(((merge ? o.n : 0) + n) * 10) / 10;
   if (merge) {                                                      // 합치기: 요소를 새로 만들지 않고 숫자만 바꾸고 애니메이션을 처음부터(레이아웃 비용 없음)
-    o.el.textContent = v % 1 ? v.toFixed(1) : v; o.n = v; o.t = now; o.wx = x; o.wy = y;   // (1.13) 합칠 때 지금 맞은 적 위치로
+    o.el.textContent = dmgInt(v); o.n = v; o.t = now; o.wx = x; o.wy = y;   // (1.13) 합칠 때 지금 맞은 적 위치로
     if (crit && !o.crit) { o.crit = true; o.el.classList.add("crit"); }
     if (now - (o.re || 0) > 90) { o.re = now; if (o.an === undefined) o.an = o.el.getAnimations?.()[0] || null; if (o.an) o.an.currentTime = 0; }   // (0.8) 애니 핸들은 한 번만 찾고 다시 튀기는 건 0.09초에 한 번(스타일 재계산 비용↓)
     clearTimeout(o.tm); o.tm = setTimeout(() => o.el.remove(), 700); return;
   }
   if (fx.childElementCount > (userLow ? 12 : coarse ? 28 : 48)) return;   // 화면 숫자 상한(모바일·저사양은 적게)
   const d = render.toScreen(x, y - 8), el = document.createElement("div");
-  el.className = "num" + (crit ? " crit" : "") + (tick ? " tick" : ""); el.textContent = v % 1 ? v.toFixed(1) : v;
+  el.className = "num" + (crit ? " crit" : "") + (tick ? " tick" : ""); el.textContent = dmgInt(v);
   el.style.left = Math.round(d.x * scale + (Math.random() - 0.5) * 8) + "px"; el.style.top = Math.round(d.y * scale) + "px";
   fx.append(el);
   nums.set(id, { el, n: v, t: now, crit, wx: x, wy: y, jx: Math.round((Math.random() - 0.5) * 8), tm: setTimeout(() => el.remove(), 700) });
@@ -12903,7 +12919,7 @@ function loop(t) {
   catch (err) {
     const m = String(err && err.message || err);
     if (m !== loopErrMsg) { loopErrMsg = m; loopErrN = 0; }
-    if (loopErrN++ % 300 === 0) (window.__logErr || (() => {}))("루프: " + ((err && err.stack) || m).split("\n").slice(0, 4).join("\n"));
+    if (loopErrN++ % 300 === 0) (window.__logErr || (() => {}))("루프: " + m + "\n" + String((err && err.stack) || "").split("\n").filter(v => !v.includes(m)).slice(0, 4).join("\n"));
     if (s) { s.ev.length = 0; if (!Number.isFinite(s.p.x) || !Number.isFinite(s.p.y)) fixPos(); }
     redraw = true;
   }
