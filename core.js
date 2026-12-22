@@ -913,12 +913,7 @@ const BOSS_PAT = {
               shots(P.n); if (P.twice) e.ring2 = 0.45; s.ev.push({ type: "eshoot", x: e.x, y: e.y, big: true }); } },
   pools:  { act(s, e, P, tgt) { for (let i = 0; i < P.n; i++) { const a = i / P.n * Math.PI * 2 + rand(s), r = i ? P.spread : 0;
               s.epools.push({ x: tgt.x + Math.cos(a) * r, y: tgt.y + 2 + Math.sin(a) * r * 0.7, r: P.r, tele: 0.9, max: 0.9, life: P.life, col: e.col, affinity:e.affinity, provoked:!!e.provoked, owner:e.id, at: s.t }); }
-              if(s.el&&CFG.creatureMoves&&e.kind==="snail"){
-        const m=MOVES.snail;
-        if(d>32)hazard(s,e,(e.x+tgt.x)/2,(e.y+tgt.y)/2,m.radius,L.tele*.65,m.life);
-        if(d>55)hazard(s,e,e.x,e.y,m.radius,m.delay,m.life);
-      }
-      s.ev.push({ type: "layTele", x: tgt.x, y: tgt.y }); } },
+          s.ev.push({ type: "layTele", x: tgt.x, y: tgt.y }); } },
   prism:  { act(s, e, P) {                                            // 몸 색을 바꾸고 그 색 웅덩이를 뿌림 → 흡수해서 같은 색으로 맞추면 큰 피해
               const cols = Object.keys(GOO.spawn).filter(c => c !== e.col); e.col = cols[Math.floor(rand(s) * cols.length)];
               for (let i = 0; i < P.drops; i++) { const a = i / P.drops * Math.PI * 2 + rand(s); s.splats.push({ x: e.x + Math.cos(a) * P.spread, y: e.y + Math.sin(a) * P.spread * 0.7, kind: "bug", col: e.col, t: s.t, seed: s.nid++ }); }
@@ -2027,7 +2022,7 @@ const t113Fixed = c => c.kind !== "skill" && (TIER113.fixed.includes(c.id) || !O
 const t113Ok = (c, t) => !t113Fixed(c) || TIER113.order.indexOf(t) >= TIER113.order.indexOf(c.rarity);
 const pct = v => Math.round(v * 100);
 function t113Desc(fx) {
-  const L = { atk: v => `모든 피해 +${pct(v)}%`, rate: v => `모든 쿨타임 ${pct(v)}% 빨리 참`, spd: v => `이동 속도 +${pct(v)}%`, magnet: v => `강화석·웅덩이 흡수 범위 +${pct(v)}%`,
+  const L = { atk: v => `모든 피해 +${pct(v)}%`, rate: v => `쿨타임 회복 +${pct(v)}%`, spd: v => `이동 속도 +${pct(v)}%`, magnet: v => `강화석·웅덩이 흡수 범위 +${pct(v)}%`,
     goo: v => `웅덩이 충전 +${pct(v)}%`, decay: v => `게이지 ${pct(v)}% 천천히 줄어듦`, maxHp: v => `최대 하트 +${v}`, heal: v => v >= 99 ? "하트 모두 회복" : `하트 ${v} 회복` };
   return Object.entries(fx).filter(([k]) => L[k]).map(([k, v]) => L[k](v)).join(" · ");
 }

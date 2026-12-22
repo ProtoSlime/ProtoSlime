@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import {packArtModule,unpackArt} from "./pack-art.mjs";
 const ORDER = ["bossArt","lobbyArt", "rebootArt", "forageArt", "elementArt", "eliteArt", "pngArt", "data", "resources", "atlas", "pixelui", "forage", "elements", "elite", "x122", "bossmode", "bosses", "explore", "core", "autobot", "render", "input", "sfx", "juice", "meta", "i18n", "main"];
-import {CFG} from "../js/data.js";
+import {CFG,artUsed,rebootUsed} from "../js/data.js";
 const includeForest=CFG.forestLobby;
 const mods = ORDER.map(name => {
   let src = readFileSync(`js/${name}.js`, "utf8"), names = [];
@@ -15,6 +15,9 @@ const mods = ORDER.map(name => {
         return head+JSON.stringify(Object.fromEntries(active))+";";
       });
   }
+  // 화면에 안 나오는 그림은 빌드에서 뺌(원본 js 파일에는 그대로 있음)
+  const keep={rebootArt:["REBOOT_FRAMES",rebootUsed],pngArt:["PNG_ART",artUsed]}[name];
+  if(keep)src=src.replace(new RegExp("^(export const "+keep[0]+"\\s*=\\s*)(\\{[^\\n]+\\});$","m"),(_,head,json)=>head+JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(json)).filter(([k])=>keep[1](k))))+";");
   if(name.endsWith("Art"))src=packArtModule(src);
   src = src.replace(/^import \* as (\w+) from "\.\/(\w+)\.js";$/gm, (_, a, m) => `const ${a} = __M.${m};`)
            .replace(/^import \{([^}]+)\} from "\.\/(\w+)\.js";$/gm, (_, list, m) => `const {${list.replace(/ as /g, ": ")}} = __M.${m};`)

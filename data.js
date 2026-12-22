@@ -80,7 +80,7 @@ export const SKINS = {
   peach: { name: "복숭아",    cols: ["#ffe3cf", "#ff9a6b", "#c95a45"], mana: 15 },   // mana = 마나석 가격(슬라임 연못에서 구매)
   night: { name: "밤하늘",    cols: ["#c9c4ff", "#5b4bd6", "#2c2380"], mana: 25 },
   lemon: { name: "레몬",      cols: ["#fbffc4", "#e2f23a", "#8fa31c"], mana: 35 },
-  cursed: { name: "저주 받은", cols: ["#e6c6ff", "#9b3fd9", "#4e1f80"], curse: 15 },   // 저주 점수 15 이상으로 처음 클리어하면 받음
+  cursed: { name: "저주받은", cols: ["#e6c6ff", "#9b3fd9", "#4e1f80"], curse: 15 },   // 저주 점수 15 이상으로 처음 클리어하면 받음
 };
 // 업데이트 안내: ver가 바뀐 뒤 처음 실행할 때 한 번 팝업(저장 proto.ver)
 // 버전 표기: beta 0.1 · 큰 업데이트 = 소수 1자리(0.2) · 작은 업데이트 = 2자리(0.11) · 버그·수치 = 3자리(0.111) · 정수 = 아주 큰 변화
@@ -105,69 +105,14 @@ export const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-export const UPDATE = {ver:"1.23",label:"release",notes:[
-  "이벤트 모드 '고대진화': 원소 보스로 변신해 싸우기(보스 전용 기술·분기)",
-  "보스마다 고유 패턴 추가 · 2페이즈에 회전 탄과 낙하 공격",
-  "큰 유도탄은 대시로 튕겨내면 보스가 기절",
-  "일반 몬스터마다 새 공격 2개 추가",
-  "카드는 고른 뒤 아래 선택 버튼으로 확정",
-  "튜토리얼: 큰 웅덩이를 흡수해 원소폭발 충전 배우기",
-  "버튼 말랑한 느낌 복구 · 화면 정리",
-  "세로 로비: 점액 제단이 시작 위치와 겹치지 않게 오른쪽 아래로 이동",
-  "로비 시설에 가까이 가면 이름표가 노랗게 강조(큰 이름 중복 표시 제거)",
-  "충격파·장막·오라·개화·보스 돌진 전용 효과음(부드러운 소리) · 떠돌이 상인 잠시 숨김",
-  "원소 컨셉(불 공격 · 물 제어 · 풀 회복)과 원소 전용 갈래 카드 · 원소 밸런스",
-  "치장이 몸과 함께 통통 · 바라보는 쪽으로 · 예전 치장 정리 · 데미지 숫자는 맞은 적 옆",
-  "로비 세로 배치·시설 부피 · 타이틀 깜빡임 수정 · 개발자 자동 플레이",
-  "점액 분신 → 점액 충격파 · 보스가 화면 밖이면 돌진 후 연속 탄막 · 화면 정보 간소화 · ㅋ 글자 수정",
-  "새 버전이 올라오면 자동으로 최신 파일을 불러옴",
-  "보스 공격 간격이 난이도별로 달라짐(어려움은 쉬지 않고 연속) · 기술 아이콘 색감 진하게",
-  "화면 주사율 자동 인식(90·120·144Hz는 그만큼 출력) · 기술 버튼 그리기 최적화",
-  "슬라임 강화 창 대신 강화 카드가 더 자주 · 강화석 하나로 통일",
-  "보스가 멀어지면 투사체와 함께 장거리 돌진 · 장판 사이 안전 띠 확대",
-  "원소색 기술 아이콘 · 원소색 속박 효과 · 크림색 일시정지 버튼",
-  "원소를 고르면 슬라임도 그 원소 모습으로 · 연못 치장 탭 개선",
-  "역류 → 튕김탄: 탄이 근처 적에게 튕겨 감 · 대시 효과 위치 조정",
-  "원소폭발: 2회 강타로 위력 대폭 상승",
-  "첫 판 튜토리얼(전용 연습 몬스터) · 보스 체력바·도망 상자 순간이동 버그 수정",
-  "강화 카드: 모든 등급이 같은 카드 풀 · 등급은 수치 · 추천 2장까지",
-  "어려움 강화 · 보스 장판 연계 · 원소색 기술 버튼 · 상인 품목당 1회",
-  "난이도별 탄막과 원소 승리 도장",
-  "원소 결정 · 숨은 상자 · 희귀 웅덩이 · 제단과 정예 토벌",
-  "탄환 흡수와 반격 · 원소폭발 변신",
-  "보스 처치 후 공격 전환 카드 6종의 진화를 선택해요",
-  "픽셀 데이터 무손실 압축 · 중복 파일 정리",
-  "원소폭발 지속 피해 · 보스 처치 후 카드 진화 · 필드별 웅덩이",
-  "원소별 전투 방식 · 추가 조합 3종 · 보스 2페이즈",
-  "공격 전환 카드 6종 · 조합 효과 3종",
-  "난이도별 승리 수집품 · 탄막 가독성 개선",
-  "보스 탄막과 안전지대 · 원소생물 신규 공격",
-  "상자 자동 획득 · 난이도별 정산 배율",
-  "원소생물별 새 공격 · 보스 원소색 웅덩이",
-  "한글 글꼴 가독성 개선",
-  "모바일 화면 방향 자동 맞춤",
-  "로비 시설 그림자 수정 · 화면 방향에 관계없이 배치 유지",
-  "일반 모드 보스의 공격 직후를 노리세요",
-  "대시로 탄을 흡수하고 2.4초 안에 공격하세요",
-  "퍼펙트 회피와 카운터 후 다음 한 발 강화",
-  "옆걸음 사격은 더 빠르게 · 연속 처치로 대시 대기시간 단축",
-  "연못 스킨 3종 추가 · 모든 모드 개방",
-  "첫 카드에서 이번 판의 원소를 선택하세요",
-  "로비 시설 복원과 필드 식생 추가",
-  "원소 전환과 상성 해제 · 원소생물 공격 개선",
-  "픽셀 인터페이스 정리 및 로비 화면 채우기",
-  "숲속 초원 로비 및 시설 애니메이션 추가",
-  "원소생물 습성·원소폭발 개선 및 섬 로비 개편",
-  "기존 기술창 복원 및 삼원소 직접 강화 연동",
-  "ESC 및 키보드 단축키 입력 충돌 수정",
-  "기존 UI·로비·타이틀 복원 및 원소 표시 개선",
-  "적 밀도 감소·체력·원소 반응 강화, 황금 점액 비활성화",
-  "직접 기술 강화 · 카드 진행도 분리 · 카메라와 자원 흡수 개선",
-  "정식 UI 아이콘 및 원소 기술 분기 아이콘 적용",
-  "삼원소 원정 전용 리부트 · 독립 저장",
-  "다섯 원소 필드와 다섯 보스 · 전용 공격 모션",
-  "원소 내성과 원소폭발 리워크 · 원소 부착 표시",
-  "원소 성소 로비 및 시설 리워크"
+export const UPDATE = {ver:"1.24",label:"release",notes:[
+  "새 이벤트 '고대진화': 원소 보스로 변신해 싸워 보세요",
+  "보스마다 고유 공격이 생기고, 체력이 절반이 되면 분노해요",
+  "크고 느린 유도탄은 대시로 튕겨 보스를 기절시켜요",
+  "몬스터마다 새 공격이 두 가지씩 늘었어요",
+  "게임이 더 빨리 켜지고, 보스전이 한결 부드러워졌어요",
+  "고대진화의 움직임과 그림자를 자연스럽게 다듬었어요",
+  "어색한 문장과 어긋난 화면을 고쳤어요",
 ] };
 // 치장(모자): only = 장착 가능한 스킨. Unity: CosmeticDef
 // mana = 상인 가격(마나석) · only 없으면 모든 스킨. shop:false = 상점에 안 나옴(명예 보상 등)
@@ -448,10 +393,10 @@ export const META = {
   perks: [
     { id: "atk",      br: "atk",  parent: null,                  ico: "icoAtk",  name: "단단한 점액",   desc: "공격력 +6%",                         cost: [50, 110, 200, 320, 480], mod: { atk: 0.06 } },
     { id: "boss",     br: "atk",  parent: "atk",                 ico: "icoAtk",  name: "왕 사냥꾼",     desc: "보스에게 주는 피해 +10%",            cost: [70, 160, 300],           mod: { boss: 0.1 } },
-    { id: "dash2",    br: "atk",  parent: "boss", ex: "dashF",   ico: "icoDash", name: "미끄러운 발",   desc: "돌진 2회 충전(연속 돌진)",           cost: [200],                    mod: { dash: 1 } },
+    { id: "dash2",    br: "atk",  parent: "boss", ex: "dashF",   ico: "icoDash", name: "미끄러운 발",   desc: "대시 2회 충전(연속 대시)",           cost: [200],                    mod: { dash: 1 } },
     { id: "dashLong", br: "atk",  parent: "boss", ex: "dashF",   ico: "icoDash", name: "공명 강화",     desc: "공격력 +12%", cost: [200],                    mod: { atk: 0.12 } },   // (0.9) 긴 돌진(거리 +50%) → 리워크(id 유지 = 세이브 호환)
     { id: "chainUp",  br: "atk",  parent: ["dash2", "dashLong"], ico: "icoSpd",  name: "원소 증폭",     desc: "공격력 +8%",     cost: [150, 300],               mod: { atk: 0.08 } },
-    { id: "dashPool", br: "atk",  parent: "chainUp", cap: true,  ico: "icoTrail", name: "웅덩이 진공",   desc: "돌진 중 웅덩이 흡수 범위 3배 · 흡수할 때마다 돌진 쿨타임 -0.2초", cost: [600], mod: { dashPool: 1 } },   // (0.9) 점액 발자국 → 리워크(웅덩이 색 시스템과 연결)
+    { id: "dashPool", br: "atk",  parent: "chainUp", cap: true,  ico: "icoTrail", name: "웅덩이 진공",   desc: "대시 중 웅덩이 흡수 범위 3배 · 흡수할 때마다 대시 쿨타임 -0.2초", cost: [600], mod: { dashPool: 1 } },   // (0.9) 점액 발자국 → 리워크(웅덩이 색 시스템과 연결)
     { id: "hp",       br: "surv", parent: null,                  ico: "heart",   name: "말랑 체력",     desc: "최대 하트 +1",                       cost: [60, 150, 320],           mod: { hp: 1 } },
     { id: "inv",      br: "surv", parent: "hp",                  ico: "heart",   name: "질긴 막",       desc: "맞은 뒤 무적 시간 +20%",             cost: [120, 260],               mod: { inv: 0.2 } },
     { id: "heartFind",br: "surv", parent: "inv", ex: "lifeF",    ico: "heart",   name: "하트 냄새",     desc: "필드 하트 발견 +40%",                cost: [100, 220],               mod: { heartFind: 0.4 } },
@@ -467,11 +412,11 @@ export const META = {
   achievements: [
     { id: "first",     name: "첫 걸음",       desc: "판 하나 끝내기",                 test: { total: { k: "runs", gte: 1 } },       reward: { jelly: 20 } },
     { id: "boss1",     name: "원소 탐험가",  desc: "보스 3마리 처치",          test: { run: { k: "bossKills", gte: 3 } },   reward: { jelly: 40 } },
-    { id: "boss2",     name: "원소 개척자",   desc: "보스 4마리 처치",           test: { run: { k: "bossKills", gte: 4 } },   reward: { jelly: 60 } },
-    { id: "clear",     name: "삼원소의 달인",   desc: "5개 필드 돌파",          test: { run: { k: "clear", eq: true } },     reward: { skin: "mint", jelly: 100 } },
+    { id: "boss2",     name: "원소 개척자",   desc: "무한 모드에서 보스 4마리 처치",           test: { run: { k: "bossKills", gte: 4 } },   reward: { jelly: 60 } },
+    { id: "clear",     name: "삼원소의 달인",   desc: "세 보스를 모두 쓰러뜨리기",          test: { run: { k: "clear", eq: true } },     reward: { skin: "mint", jelly: 100 } },
     { id: "absorb100", name: "웅덩이 미식가", desc: "웅덩이 누적 100개 흡수",          test: { total: { k: "absorbed", gte: 100 } }, reward: { jelly: 50 } },
     { id: "kill300",   name: "대청소",        desc: "한 판에 300마리 처치",            test: { run: { k: "kills", gte: 300 } },     reward: { skin: "sun" } },
-    { id: "chain8",    name: "원소 정복",        desc: "5개 필드 돌파",                   test: { run: { k: "bossKills", gte: 5 } },    reward: { skin: "lilac" } },
+    { id: "chain8",    name: "원소 정복",        desc: "무한 모드에서 보스 5마리 처치",                   test: { run: { k: "bossKills", gte: 5 } },    reward: { skin: "lilac" } },
     { id: "combo100",  name: "멈추지 않는 손", desc: "콤보 100 달성",                 test: { run: { k: "maxCombo", gte: 100 } },  reward: { jelly: 50 } },
     { id: "hard1",     name: "단단한 각오",   desc: "어려움에서 보스 3마리 처치",       test: { run: { k: "hardBoss", gte: 3 } },    reward: { jelly: 60 } },
   ],
@@ -664,7 +609,7 @@ export const EVOLUTION99={
     ],
     [
       "생명 흡수",
-      "주탄이 8번 튕겨 맞힐 때마다 하트 1개 회복"
+      "탄이 8번 튕겨 맞힐 때마다 하트 1 회복"
     ]
   ],
   "mirror95": [
@@ -714,7 +659,7 @@ export const BUILD_RULES={
 };
 export const BUILD_CARDS=[
  {id:"cleave95",evolved:"첫 적중 시 세 갈래로 분열",name:"분열 탄환",desc:"첫 적중 시 두 갈래로 분열",pair:"reflux95",combo:"파편도 튕겨 나감"},
- {id:"reflux95",evolved:"튕긴 탄이 적 5명 연쇄 타격",name:"튕김탄",desc:"적중하거나 사거리가 끝나면 근처 적에게 튕겨 감",pair:"cleave95",combo:"파편도 튕겨 나감"},
+ {id:"reflux95",evolved:"튕긴 탄이 적 5명 연쇄 타격",name:"튕김탄",desc:"탄이 근처 적에게 튕겨 나감",pair:"cleave95",combo:"파편도 튕겨 나감"},
  {id:"mirror95",evolved:"대시가 끝나면 더 강한 원소 충격파",name:"점액 충격파",desc:"대시가 끝난 자리에 원소 충격파",pair:"fan95",combo:"충격파 때 네 방향 탄 발사"},
  {id:"fan95",evolved:"공격 2회마다 양옆에 탄 추가",name:"세 갈래",desc:"세 번째 공격마다 양옆에 탄 추가",pair:"mirror95",combo:"충격파 때 네 방향 탄 발사"},
  {id:"feast95",evolved:"흡수 후 적 4명을 관통하는 거대 탄",name:"포식탄",desc:"웅덩이 흡수 후 거대 관통탄 발사",pair:"nova95",combo:"원소폭발 추가탄도 관통"},
@@ -736,17 +681,17 @@ export const CARDS = {
   skillRarity: ["common", "common", "rare", "rare", "epic"],   // 장착 기술 Lv0→1 … Lv4→분기
   pool: [
     // (1.13) 원소 전용 갈래: 고른 원소에서만 나옴 · 고점(실력이 받쳐주면 강함) / 저점(가만히 있어도 꾸준) · 장마다 단계 +1(최대 3)
-    { id: "fireHigh",  el: "fire",  line: "high", kind: "passive", rarity: "rare",   max: 3, icon: "icoAtk", name: "열기 축적", desc: "연속 명중마다 피해 +3% 쌓임(1.5초 끊기면 초기화 · 단계마다 최대 6중첩 증가)", fx: {} },
+    { id: "fireHigh",  el: "fire",  line: "high", kind: "passive", rarity: "rare",   max: 3, icon: "icoAtk", name: "열기 축적", desc: "연달아 맞힐 때마다 피해 +3%(1.5초 쉬면 초기화 · 단계마다 최대 6번 더 쌓임)", fx: {} },
     { id: "fireLow",   el: "fire",  line: "low",  kind: "passive", rarity: "common", max: 3, icon: "icoGlob", name: "불꽃 오라", desc: "1초마다 주변 적에게 불꽃 피해(단계마다 위력 증가)", fx: {} },
-    { id: "waterHigh", el: "water", line: "high", kind: "passive", rarity: "rare",   max: 3, icon: "icoShot", name: "정밀 반사", desc: "대시로 흡수해 되쏜 탄 위력 +50%(단계마다 +50%)", fx: {} },
-    { id: "waterLow",  el: "water", line: "low",  kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "물의 장막", desc: "피해를 한 번 막는 장막이 주기적으로 생김(단계마다 빨리)", fx: {} },
+    { id: "waterHigh", el: "water", line: "high", kind: "passive", rarity: "rare",   max: 3, icon: "icoShot", name: "정밀 반사", desc: "대시로 삼켜 되쏜 탄 위력 +50%(단계마다 +50%)", fx: {} },
+    { id: "waterLow",  el: "water", line: "low",  kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "물의 장막", desc: "피해를 한 번 막아 주는 물 장막이 주기적으로 생김(단계마다 더 자주)", fx: {} },
     { id: "grassHigh", el: "grass", line: "high", kind: "passive", rarity: "rare",   max: 3, icon: "icoShot", name: "개화 일격", desc: "0.5초 멈춰 있다 쏜 원소탄 위력 +40%(단계마다 +40%)", fx: {} },
-    { id: "grassLow",  el: "grass", line: "low",  kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "광합성",   desc: "주기적으로 하트 1 회복(단계마다 빨리)", fx: {} },
+    { id: "grassLow",  el: "grass", line: "low",  kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "광합성",   desc: "주기적으로 하트 1 회복(단계마다 더 자주)", fx: {} },
     { id: "hp",     kind: "passive", rarity: "common", max: 3, icon: "heart",   name: "말랑 심장",   desc: "최대 하트 +1, 하트 1 회복",     fx: { maxHp: 1, heal: 1 } },
     { id: "snack",  kind: "passive", rarity: "common", max: 9, icon: "heart",   name: "젤리 간식",   desc: "하트 2 회복",                  fx: { heal: 2 }, need: "hurt" },
     { id: "spd",    kind: "passive", rarity: "common", max: 3, icon: "icoSpd",  name: "미끄덩",      desc: "이동 속도 +8%",                fx: { spd: 0.08 } },
     { id: "atk",    kind: "passive", rarity: "rare",   max: 4, icon: "icoAtk",  name: "단단해짐",    desc: "모든 피해 +10%",               fx: { atk: 0.1 } },
-    { id: "cdr",    kind: "passive", rarity: "rare",   max: 3, icon: "icoCd",   name: "빠른 반죽",   desc: "모든 쿨타임 8% 빨리 참",        fx: { rate: 0.08 } },
+    { id: "cdr",    kind: "passive", rarity: "rare",   max: 3, icon: "icoCd",   name: "빠른 반죽",   desc: "쿨타임 회복 +8%",        fx: { rate: 0.08 } },
     { id: "magnet", kind: "passive", rarity: "common", max: 2, icon: "stone",   name: "끈끈 자석",   desc: "강화석·웅덩이 흡수 범위 +60%",  fx: { magnet: 0.6 } },
     { id: "red",    kind: "goo", col: "red",    rarity: "common", max: 3, icon: "drop@red",    name: "불타는 점액", desc: "빨강 효과: 화상 피해 +60%",        fx: { burn: 0.6 } },
     { id: "blue",   kind: "goo", col: "blue",   rarity: "common", max: 3, icon: "drop@blue",   name: "차가운 점액", desc: "파랑 효과: 둔화 더 강하고 길게",    fx: { chill: 1 } },
@@ -759,23 +704,23 @@ export const CARDS = {
     { id: "zap",      kind: "syn", rarity: "epic", max: 1, icon: "drop@yellow", req: { card: "yellow" }, name: "과충전", desc: "노랑이 켜져 있으면 이동 +15%·피해 +15%", fx: { zap: 0.15 } },
     { id: "rainbow",  kind: "syn", rarity: "epic", max: 1, icon: "drop@wild", req: { goos: 2 }, name: "무지개 점액", desc: "세 색이 모두 켜지면 피해 +40%",   fx: { rainbow: 0.4 } },
     { id: "tasty",    kind: "syn", rarity: "rare", max: 1, icon: "icoDevour", req: { skill: "devour" }, name: "맛있는 웅덩이", desc: "포식하면 삼킨 적 색 게이지 +2", fx: { tasty: 2 } },
-    { id: "splash",   kind: "syn", rarity: "rare", max: 1, icon: "icoDash",   req: { skill: "dash" },   name: "물보라 돌진",  desc: "돌진 중엔 웅덩이를 3배 넓게 흡수", fx: { splash: 3 } },
+    { id: "splash",   kind: "syn", rarity: "rare", max: 1, icon: "icoDash",   req: { skill: "dash" },   name: "물보라 대시",  desc: "대시 중엔 웅덩이를 3배 넓게 흡수", fx: { splash: 3 } },
     { id: "tough",    kind: "passive", rarity: "epic", max: 2, icon: "heart",  name: "탱탱한 껍질", desc: "최대 하트 +1 · 모든 피해 +8%",  fx: { maxHp: 1, atk: 0.08 } },
-    { id: "swift",    kind: "passive", rarity: "epic", max: 2, icon: "icoSpd", name: "번개 점액",   desc: "이동 +10% · 쿨타임 10% 빨리 참", fx: { spd: 0.1, rate: 0.1 } },
+    { id: "swift",    kind: "passive", rarity: "epic", max: 2, icon: "icoSpd", name: "번개 점액",   desc: "이동 +10% · 쿨타임 회복 +10%", fx: { spd: 0.1, rate: 0.1 } },
     // 전설: 보스를 잡았을 때만 나옴(판마다 한 번씩)
     // (0.914) 새 카드 10장(기존 효과 조합)
     { id: "stickyStep", kind: "passive", rarity: "common", max: 2, icon: "icoSpd", name: "끈적 발걸음", desc: "이동 +5% · 흡수 범위 +30%", fx: { spd: 0.05, magnet: 0.3 } },
-    { id: "rubber",     kind: "passive", rarity: "common", max: 3, icon: "icoCd",  name: "고무 반죽",   desc: "쿨타임 5% 빨리 참 · 피해 +4%", fx: { rate: 0.05, atk: 0.04 } },
+    { id: "rubber",     kind: "passive", rarity: "common", max: 3, icon: "icoCd",  name: "고무 반죽",   desc: "쿨타임 회복 +5% · 피해 +4%", fx: { rate: 0.05, atk: 0.04 } },
     { id: "gooShield",  kind: "passive", rarity: "rare",   max: 2, icon: "heart",  name: "점액 방패",   desc: "최대 하트 +1 · 하트 2 회복", fx: { maxHp: 1, heal: 2 } },
     { id: "deepGulp",   kind: "goo",     rarity: "rare",   max: 2, icon: "drop@wild", name: "깊은 흡수", desc: "웅덩이 충전 +20% · 게이지 20% 천천히 줄어듦", fx: { goo: 0.2, decay: 0.2 } },
     { id: "hotTongue",  kind: "syn", rarity: "rare", max: 1, icon: "drop@red",    req: { card: "red" },    name: "뜨거운 혀",   desc: "화상 피해 +40% · 웅덩이 충전 +15%", fx: { burn: 0.4, goo: 0.15 } },
     { id: "frostSkin",  kind: "syn", rarity: "rare", max: 1, icon: "drop@blue",   req: { card: "blue" },   name: "서리 피부",   desc: "둔화 더 강하게 · 둔화된 적 피해 +15%", fx: { chill: 1, shatter: 0.15 } },
     { id: "sparkJelly", kind: "syn", rarity: "rare", max: 1, icon: "drop@yellow", req: { card: "yellow" }, name: "전기 젤리",   desc: "쿨타임 가속 +10% · 이동 +5%", fx: { haste: 0.1, spd: 0.05 } },
     { id: "bigBelly",   kind: "syn", rarity: "epic", max: 1, icon: "icoDevour",   req: { skill: "devour" }, name: "포식가의 위장", desc: "포식하면 색 게이지 +2 · 하트 1 회복", fx: { tasty: 2, heal: 1 } },
-    { id: "dashMuscle", kind: "syn", rarity: "rare", max: 2, icon: "icoDash",     req: { skill: "dash" },   name: "돌진 근육",   desc: "피해 +8% · 이동 +5%", fx: { atk: 0.08, spd: 0.05 } },
-    { id: "jellyStorm", kind: "passive", rarity: "legend", max: 1, icon: "icoAtk", name: "젤리 폭풍", desc: "피해 +20% · 쿨타임 15% 빨리 참 · 이동 +10%", fx: { atk: 0.2, rate: 0.15, spd: 0.1 } },
+    { id: "dashMuscle", kind: "syn", rarity: "rare", max: 2, icon: "icoDash",     req: { skill: "dash" },   name: "대시 근육",   desc: "피해 +8% · 이동 +5%", fx: { atk: 0.08, spd: 0.05 } },
+    { id: "jellyStorm", kind: "passive", rarity: "legend", max: 1, icon: "icoAtk", name: "젤리 폭풍", desc: "피해 +20% · 쿨타임 회복 +15% · 이동 +10%", fx: { atk: 0.2, rate: 0.15, spd: 0.1 } },
     { id: "crown",    kind: "passive", rarity: "legend", max: 1, icon: "icoAtk",    name: "왕의 점액",   desc: "모든 피해 +35%",                         fx: { atk: 0.35 } },
-    { id: "overclock",kind: "passive", rarity: "legend", max: 1, icon: "icoCd",     name: "폭주 반죽",   desc: "모든 쿨타임 30% 빨리 참",                 fx: { rate: 0.3 } },
+    { id: "overclock",kind: "passive", rarity: "legend", max: 1, icon: "icoCd",     name: "폭주 반죽",   desc: "쿨타임 회복 +30%",                 fx: { rate: 0.3 } },
     { id: "undying",  kind: "passive", rarity: "legend", max: 1, icon: "heart",     name: "불사의 젤리", desc: "쓰러지면 한 번 하트 절반으로 부활",       fx: { revive: 1 } },
     { id: "golden",   kind: "passive", rarity: "legend", max: 1, icon: "heart",     name: "황금 심장",   desc: "최대 하트 +2, 하트 모두 회복",            fx: { maxHp: 2, heal: 99 } },
     { id: "prismGoo", kind: "goo",     rarity: "legend", max: 1, icon: "drop@wild", name: "삼원색 폭주", desc: "세 색 게이지 즉시 가득 · 줄어드는 속도 절반", fx: { fillGoo: 1, decay: 0.5 } },
@@ -960,7 +905,7 @@ export const PHASE96={
 };
 export const FIRST_ELEMENTS=[
   {element:"fire",fr:"pink",desc:"공격형 · 원소 피해 +35% · 세 번째 적중에 폭발"},   // (1.13) 원소 컨셉을 앞에
-  {element:"water",fr:"sky",desc:"제어형 · 맞힌 적 둔화 · 물방울 도탄 · 한 번 더 돌진"},
+  {element:"water",fr:"sky",desc:"제어형 · 맞힌 적 둔화 · 휘어 가는 물방울 · 연속 대시"},
   {element:"grass",fr:"mint",desc:"회복형 · 30마리 처치마다 하트 1 · 씨앗 발아"}
 ];
 export const ELEMENT_MATCHUPS = {
@@ -1197,7 +1142,7 @@ export const X122={
 // (1.22) 이벤트 '고대진화': 원소를 고르면 그 원소의 보스로 변신. 체력 1.6배 · 몸집 큼 · 3갈래 탄 · 대시 끝 충격파
 // 원소폭발 = 보스 전용 기술(불 분화 탄막 · 물 소용돌이 · 풀 고목 강림) · 보스 전용 패시브 = 몸 주위를 도는 구체
 export const BOSS_FORM={
-  hpMul:1.6,size:1.3,speed:.92,art:{fire:"fire_tortoise",water:"water_angler",grass:"grass_stag"},
+  hpMul:1.6,size:1.3,speed:.92,art:{fire:"fire_tortoise",water:"water_angler",grass:"grass_stag"},head:{fire:[11,18],water:[5,22],grass:[6,30]},   // head = 발끝 가운데에서 머리 위까지(모자 자리)
   fan:{n:2,spread:.3,power:.5},shock:{r:30,power:.9},
   orbit:{n:3,per:2,rad:22,spin:3.2,hit:8,cd:.45,power:.5},
   nova:{n:16,waves:2,gap:.3,speed:150,life:.9,power:.2},spiral:{time:1.6,every:.07,arms:3,turn:5,speed:140,life:.9,power:.09},
@@ -1217,3 +1162,13 @@ export const BOSS_FORM={
       ult:{name:"고목 강림",up:"보스 전용: 고목 강림 피해 증가",A:["고목 강림 · 숲의 분노","넓은 가시밭 + 꽃가루 탄막"],B:["고목 강림 · 대지의 뿌리","적을 오래 묶는 가시밭"]}}
   }
 };
+
+// (1.24) 실제로 화면에 나오는 그림만 시트에 올림(빌드에서도 제외 → 파일·메모리·시작 시간 절약). 예전 화면으로 되돌리는 CFG를 켜면 자동으로 다시 포함
+export const artUsed=name=>{
+  if(/^boss_(electric|ice)_/.test(name))return false;                                   // 삼원소 판에는 나오지 않는 보스
+  if(/^sanct_/.test(name))return !CFG.legacyLobby&&!CFG.forestLobby;
+  if(/^lob_(gate|pond|hatch|hall|altar|cart)\d$/.test(name))return !CFG.legacyLobby&&!CFG.forestLobby;
+  if(/^hat_/.test(name))return !!HATS[name.slice(4)];
+  return true;
+};
+export const rebootUsed=name=>(CFG.rebootUi||/^(boss_|fx_(fire|water|grass)_|element_|affinity_|sanct_|ab_)/.test(name))&&artUsed(name);

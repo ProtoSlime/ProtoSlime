@@ -4,7 +4,7 @@ import { REBOOT_FRAMES } from "./rebootArt.js";
 import { ELITE_FRAMES } from "./eliteArt.js";
 import { MOB_FRAMES } from "./elementArt.js";
 // 그리드/플레이스홀더 → 런타임 아틀라스. 팔레트 밖 색은 생성 단계에서 차단.
-import { FIELD_FLORA, ELEMENTS, PALETTE, SPRITES, SKINS, GOO, ENEMIES, CFG, BOSS_TINT, SPAWN_TINT, WILD_TINT } from "./data.js";
+import { artUsed, rebootUsed, FIELD_FLORA, ELEMENTS, PALETTE, SPRITES, SKINS, GOO, ENEMIES, CFG, BOSS_TINT, SPAWN_TINT, WILD_TINT } from "./data.js";
 import { PNG_ART } from "./pngArt.js";
 
 const parse = rows => {
@@ -14,6 +14,8 @@ const parse = rows => {
     return [...r].map(c => (c === "." ? 0 : parseInt(c, 16)));
   }) };
 };
+const HEX = new Uint8Array(128); for (let i = 0; i < 16; i++) HEX[i.toString(16).charCodeAt(0)] = HEX[i.toString(16).toUpperCase().charCodeAt(0)] = i;
+const hexPx = (str, lut) => { const n = str.length, px = new Array(n); for (let i = 0; i < n; i++) px[i] = lut[HEX[str.charCodeAt(i)]]; return px; };   // "0a3…" → 팔레트 번호
 const recolor = (s, map) => ({ ...s, px: s.px.map(i => (i in map ? map[i] : i)) });
 const allTo = (s, c) => ({ ...s, px: s.px.map(i => (i ? c : 0)) });
 const circle = (r, fill, ring) => {
@@ -73,7 +75,7 @@ export function buildAtlas() {
       const [cx, cy, rx, ry, m] = T.oval; return (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1 && m[h]) || T.map[h] || h; };
     const tint = (id, h, x, y) => { if (CFG.spawnTint && id.startsWith("lob_spawn")) return spawnTint(PNG_ART[id], h, x, y); const T = CFG.bossTint && BOSS_TINT[id.slice(0, -1)]; if (!T) return h;
       const A = (T.area?.[id] || []).find(([x0, y0, x1, y1, m]) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && m[h]); return A ? A[4][h] : T.map[h] || h; };
-    for (const [id, d] of Object.entries(PNG_ART)) if (CFG.pngSlime || !id.startsWith("slime")) out[id] = { w: d.w, h: d.h, px: [...d.px].map((c, k) => { const v = parseInt(c, 16); return v ? idx(tint(id, d.pal[v - 1], k % d.w, (k / d.w) | 0)) : 0; }) };
+    for (const [id, d] of Object.entries(PNG_ART)) if (artUsed(id) && (CFG.pngSlime || !id.startsWith("slime"))) out[id] = { w: d.w, h: d.h, px: [...d.px].map((c, k) => { const v = parseInt(c, 16); return v ? idx(tint(id, d.pal[v - 1], k % d.w, (k / d.w) | 0)) : 0; }) };
     if (!CFG.minionCrown) { const M = Object.fromEntries(Object.entries(WILD_TINT).map(([a, b]) => [idx(a), idx(b)]));   // 정예 = 보라 몸
       for (const K of Object.values(ENEMIES)) if (K.colored && K.tier !== "boss") for (const id of K.frames) if (PNG_ART[id] && !PNG_ART[id + "@wild"]) out[id + "S@wild"] = out[id + "@wild"] = recolor(out[id], M); }
     if (CFG.pngSlime) for (const sk in SKINS) if (PNG_ART["slime@" + sk]) { out[`slimeG@${sk}`] = allTo(out["slime@" + sk], SKINS[sk].idx[2]); out[`slimeG2@${sk}`] = out[`slimeG@${sk}`]; }
@@ -98,14 +100,14 @@ export function buildAtlas() {
   out.phoneH = { w: out.phoneV.h, h: out.phoneV.w, px: Array.from({ length: out.phoneV.w * out.phoneV.h }, (_, k) => { const x = k % out.phoneV.h, y = (k / out.phoneV.h) | 0; return out.phoneV.px[(out.phoneV.h - 1 - x) * out.phoneV.w + y]; }) };   // 가로 폰 = 세로 폰 90° 회전(도트 그대로)
   if((CFG.elements && CFG.elementMobs) || CFG.eliteMobs) {
     const indices=new Map();
-    for(const [name,d] of Object.entries({...BOSS_ART,...((CFG.elements && CFG.elementMobs)?MOB_FRAMES:{}),...(CFG.eliteMobs?ELITE_FRAMES:{}),...(CFG.rebootUi?REBOOT_FRAMES:Object.fromEntries(Object.entries(REBOOT_FRAMES).filter(([name])=>/^(boss_|fx_(fire|water|grass)_|element_|affinity_|sanct_|ab_)/.test(name))))})) {
+    for(const [name,d] of Object.entries({...BOSS_ART,...((CFG.elements && CFG.elementMobs)?MOB_FRAMES:{}),...(CFG.eliteMobs?ELITE_FRAMES:{}),...Object.fromEntries(Object.entries(REBOOT_FRAMES).filter(([name])=>rebootUsed(name)))})) {
       const lut=[0,...d.pal.map(color=>{
         if(/^bp_grass_|^fx_grass_|^atk_.*_grass/.test(name))color=({"#ffea36":"#c6f56b","#aff008":"#7fd847"})[color]||color;   // (1.13) 풀 원소 탄·효과의 노랑 → 초록
         if(!indices.has(color)) indices.set(color,PALETTE.length+EXT.push(color)-1);
         return indices.get(color);
       })];
-      out[name]={w:d.w,h:d.h||d.w,px:Array.from(d.px,c=>lut[parseInt(c,16)])};
-      out[name+"W"]=allTo(out[name],12);
+      out[name]={w:d.w,h:d.h||d.w,px:hexPx(d.px,lut)};
+      if(/^(boss|elite|mob)_/.test(name))out[name+"W"]=allTo(out[name],12);   // 흰 실루엣은 맞는 대상(적)만
     }
   }
   if(CFG.forestLobby || CFG.legacyLobby) {
@@ -113,7 +115,7 @@ export function buildAtlas() {
     for(const [name,d] of Object.entries(FOREST_LOBBY_ART)){
       if(!CFG.forestLobby&&!/^forest_(gate|hall|altar|cart|pond|hatch)(_anim[1-7])?$/.test(name))continue;
       const lut=[0,...d.pal.map(c=>{if(!ix.has(c))ix.set(c,PALETTE.length+EXT.push(c)-1);return ix.get(c);})];
-      out[name]={w:d.w,h:d.h,px:Array.from(d.px,c=>lut[parseInt(c,16)])};
+      out[name]={w:d.w,h:d.h,px:hexPx(d.px,lut)};
     }
   }
   // Compact masks on transparent 16px cells. One pixel of contour, upper left glint.
@@ -166,31 +168,44 @@ export function buildAtlas() {
           const lum=((rgb>>16)*3+((rgb>>8)&255)*6+(rgb&255))/10;
           return tones[Math.min(4,Math.floor(lum/49))];
         })];
-        out[field+"_"+plant]={w:d.w,h:d.h,px:Array.from(d.px,c=>lut[parseInt(c,16)])};
+        out[field+"_"+plant]={w:d.w,h:d.h,px:hexPx(d.px,lut)};
       }
     }
   }
   const rgb = [...PALETTE, ...EXT].map(h => [1, 3, 5, 7].map(i => parseInt(h.slice(i, i + 2), 16)));
+  // 보스 그림자용: 발끝 줄 · 발밑 폭 · 그림 평균색을 어둡게 한 색
+  const footInfo = (s, rgb) => {
+    let last = s.px.length - 1; while (last > 0 && !s.px[last]) last--;
+    const foot = Math.floor(last / s.w); let lo = s.w, hi = 0, r = 0, g = 0, b = 0, n = 0;
+    for (let y = foot; y >= Math.max(0, foot - 3); y--) for (let x = 0; x < s.w; x++) if (s.px[y * s.w + x]) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+    for (const i of s.px) { if (!i) continue; const c = rgb[i]; if (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 > 70) { r += c[0]; g += c[1]; b += c[2]; n++; } }
+    return { foot, footW: hi > lo ? (hi - lo + 1) * 1.05 : s.w * 0.8, shade: n ? `rgb(${r / n * 0.32 | 0},${g / n * 0.3 | 0},${b / n * 0.38 | 0})` : "#2a2140" };
+  };
   const W = 512, pad = 2, rects = {};
   let x = pad, y = pad, rowH = 0;
   const list = Object.entries(out).sort((a, b) => b[1].h - a[1].h);
   list.forEach(([id, s]) => {
     if (x + s.w + pad > W) { x = pad; y += rowH + pad; rowH = 0; }
-    const first=s.px.findIndex(i=>i!==0);
-    rects[id] = { x, y, w: s.w, h: s.h, top:first<0?s.h:Math.floor(first/s.w) }; x += s.w + pad; rowH = Math.max(rowH, s.h);
+    let first=0;const n=s.px.length;while(first<n&&!s.px[first])first++;if(first===n)first=-1;
+    const R0 = rects[id] = { x, y, w: s.w, h: s.h, top:first<0?s.h:Math.floor(first/s.w) };
+    if (id.startsWith("boss_") || CFG.elements === false && /^(bug|thief|beetle|spit)/.test(id)) Object.assign(R0, footInfo(s, rgb));
+    x += s.w + pad; rowH = Math.max(rowH, s.h);
   });
   const H = y + rowH + pad;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const ctx = cv.getContext("2d"), img = ctx.createImageData(W, H);
-  list.forEach(([id, s]) => {
-    const r = rects[id];
-    s.px.forEach((i, k) => {
-      if (!(i >= 0 && i < rgb.length)) throw new Error(`팔레트 밖 색 ${id}:${i}`);
-      if (!i) return;
-      const o = ((r.y + ((k / s.w) | 0)) * W + r.x + (k % s.w)) * 4;
-      const c=rgb[i]; img.data[o]=c[0]; img.data[o+1]=c[1]; img.data[o+2]=c[2]; img.data[o+3]=255;
-    });
-  });
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(W, H), D32 = new Uint32Array(img.data.buffer);
+  const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1, C32 = rgb.map(c => LE ? (0xff000000 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0 : (c[0] << 24 | c[1] << 16 | c[2] << 8 | 255) >>> 0);
+  for (const [id, s] of list) {
+    const r = rects[id], px = s.px;
+    for (let k = 0, y0 = 0; y0 < s.h; y0++) for (let x0 = 0, o = (r.y + y0) * W + r.x; x0 < s.w; x0++, k++, o++) {
+      const i = px[k]; if (!i) continue;
+      if (!(i > 0 && i < C32.length)) throw new Error(`팔레트 밖 색 ${id}:${i}`);
+      D32[o] = C32[i];
+    }
+  }
   ctx.putImageData(img, 0, 0);
-  return { canvas: cv, rects };   // rects = Unity Sprite Editor 슬라이스 좌표와 동일
+  // 버튼·창 아이콘용 원본 색 번호(게임 안에서만 쓰는 큰 그림은 빼서 메모리 절약)
+  const src = {}; for (const id in out) if (!/^(boss|elite|mob|fx|bp|atk|forest|lob|pBoss|lava|abyss|rainforest)_?/.test(id) && !/[a-z0-9]W$/.test(id)) src[id] = out[id];
+  const colorAt = (id, x, y) => { const s = src[id], i = s && x >= 0 && y >= 0 && x < s.w && y < s.h ? s.px[y * s.w + x] : 0; return i ? rgb[i] : null; };
+  return { canvas: cv, rects, colorAt };   // rects = Unity Sprite Editor 슬라이스 좌표와 동일
 }

@@ -1,7 +1,7 @@
 import { FOREST_LOBBY_ART, FOREST_LOBBY_MAPS, MEADOW_BG } from "./lobbyArt.js";
 import {bossOrigin,bossFrame,bossPattern,bossPaths} from "./bosses.js";
 import {clearOfOre} from "./resources.js";
-import {BOSS_FORM,SKILL_DEFS,SITE_ART,BOSS_DEFS,BURST_CREST,COMBAT_FEEL as FEEL} from "./data.js";
+import {BOSS_FORM,SITE_ART,BOSS_DEFS,BURST_CREST,COMBAT_FEEL as FEEL} from "./data.js";
 import {eliteAttack,eliteSprite,eliteElement,elitePaths} from "./elite.js";
 import { MOB_ANIM } from "./elementArt.js";
 import { CREATURE_MOVES, FIELD_FLORA, ELEMENT_MOBS } from "./data.js";
@@ -39,8 +39,18 @@ function noise(x, y) {            // 값 노이즈(지형 패치)
 // 지형: 월드 도트 좌표 기준 연속 노이즈 → 청크(128도트) 단위로 한 번만 그려 캐시. 청크끼리 이음새 없음
 const isGrass = (wx, wy) => noise(wx / 112, wy / 112) * 0.7 + noise(wx / 40 + 50, wy / 40) * 0.3 > 0.56;
 const CH = 128, CELL = 2, NC = CH / CELL, NW = NC + 2;
+const NR = new Float64Array(NW);
 const RGB = PALETTE.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
-function paint(im, x, y, c) { const o = (y * CH + x) * 4, r = RGB[c]; im.data[o] = r[0]; im.data[o + 1] = r[1]; im.data[o + 2] = r[2]; im.data[o + 3] = 255; }
+const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1, RGB32 = Uint32Array.from(RGB, c => LE ? (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0 : (c[0] << 24 | c[1] << 16 | c[2] << 8 | 255) >>> 0);
+// isGrass를 청크 한 칸 분량 한꺼번에 계산(결과는 isGrass와 같음): 격자 모서리 값은 줄마다 한 번만 구함
+function noiseRow(out, wy, x0, step, n, div, addX, gain, add) {
+  const v = wy / div, iy = Math.floor(v), fy = smooth(v - iy); let li = NaN, a = 0, b = 0;
+  for (let i = 0; i < n; i++) {
+    const u = (x0 + i * step) / div + addX, ix = Math.floor(u);
+    if (ix !== li) { const t0 = hash(ix, iy), t1 = hash(ix, iy + 1), s0 = hash(ix + 1, iy), s1 = hash(ix + 1, iy + 1); a = t0 + (t1 - t0) * fy; b = s0 + (s1 - s0) * fy; li = ix; }
+    const w = a + (b - a) * smooth(u - ix); out[i] = add ? out[i] + w * gain : w * gain;
+  }
+}
 const TILES = {}, TILE_CALM = 0.45;
 const PNGC = {};                                                    // (0.903) PNG 스프라이트 → 캔버스 캐시(바닥 청크에 찍을 때)
 function pngCanvas(id) { if (PNGC[id]) return PNGC[id]; const d = PNG_ART[id], c = document.createElement("canvas"); c.width = d.w; c.height = d.h; const g = c.getContext("2d"), im = g.createImageData(d.w, d.h);
@@ -59,16 +69,19 @@ function buildGround(cx, cy, B) {                                     // B = 바
   const FB = B || { floor: 38, floorShade: 39, speck: 12, patch: FOREST.field.grass, patchDark: FOREST.field.dark, patchEdge: FOREST.field.edge, flowers: true };
   const c = document.createElement("canvas"); c.width = c.height = CH;
   const g = c.getContext("2d"), im = g.createImageData(CH, CH), x0 = cx * CH, y0 = cy * CH, G = new Uint8Array(NW * NW);
-  for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) G[j * NW + i] = isGrass(x0 + (i - 1) * CELL + 1, y0 + (j - 1) * CELL + 1) ? 1 : 0;
-  for (let py = 0; py < CH; py++) for (let px = 0; px < CH; px++) {
-    const i = (px >> 1) + 1, j = (py >> 1) + 1, k = j * NW + i, wx = x0 + px, wy = y0 + py, h = hash(wx, wy);
-    let col;
-    if (G[k]) {                                                     // 풀: 아래가 모래면 짙은 턱(입체감)
-      col = !G[k + NW] && (py & 1) ? FB.patchDark : !G[k - NW] && !(py & 1) ? FB.patchEdge : h < 0.035 ? FB.patchEdge : FB.patch;   // 테두리·그늘 = 얼룩색의 어두운 단계
-    } else {                                                        // 모래: 위가 풀이면 그림자
-      col = G[k - NW] && !(py & 1) ? FB.floorShade : h < 0.02 ? FB.floorShade : h > 0.992 ? FB.speck : FB.floor;   // 바닥 그늘 = 바닥의 어두운 단계
+  const D32 = new Uint32Array(im.data.buffer), nr = NR;
+  for (let j = 0; j < NW; j++) {
+    const wy = y0 + (j - 1) * CELL + 1; noiseRow(nr, wy, x0 - CELL + 1, CELL, NW, 112, 0, 0.7, false); noiseRow(nr, wy, x0 - CELL + 1, CELL, NW, 40, 50, 0.3, true);
+    for (let i = 0; i < NW; i++) G[j * NW + i] = nr[i] > 0.56 ? 1 : 0;
+  }
+  const C = k => RGB32[k], cDark = C(FB.patchDark), cEdge = C(FB.patchEdge), cPatch = C(FB.patch), cShade = C(FB.floorShade), cSpeck = C(FB.speck), cFloor = C(FB.floor);
+  for (let py = 0, o = 0; py < CH; py++) {
+    const hy = Math.imul(y0 + py, 668265263), odd = py & 1, row = ((py >> 1) + 1) * NW + 1;
+    for (let px = 0; px < CH; px++, o++) {
+      const k = row + (px >> 1); let h = Math.imul(x0 + px, 374761393) + hy; h = Math.imul(h ^ (h >>> 13), 1274126177); h = (h ^ (h >>> 16)) >>> 0;   // = hash() × 2^32
+      D32[o] = G[k] ? (odd ? !G[k + NW] ? cDark : h < 150323855 ? cEdge : cPatch : !G[k - NW] || h < 150323855 ? cEdge : cPatch)   // 풀: 아래가 모래면 짙은 턱(입체감) · 테두리 = 얼룩색의 어두운 단계
+        : !odd && G[k - NW] || h < 85899346 ? cShade : h > 4260607557 ? cSpeck : cFloor;                                            // 모래: 위가 풀이면 그림자
     }
-    paint(im, px, py, col);
   }
   g.putImageData(im, 0, 0);
   const TK = !B?.elementField && CFG.pngTiles && (Object.keys(BIOMES).find(k => BIOMES[k] === B) || "meadow"), TL = TK && tileCanvas("tile_" + TK);   // (0.902) PNG 바닥 타일(32×32 이어 붙임) · 끄면 위 도트 바닥
@@ -275,6 +288,28 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   const R = atlas.rects, img = atlas.canvas;
   let ox = 0, oy = 0, screenShiftX=0, screenShiftY=0;                                                    // 월드→화면 오프셋(정수 도트)
   const visible=(x,y,rx=0,ry=rx)=>x+rx>=ox && y+ry>=oy && x-rx<=ox+st.vw && y-ry<=oy+st.vh;
+  // ── 도장(stamp) 캐시 ── 매 프레임 점 수십~수백 개로 그리던 테두리·장판·불티를 처음 한 번만 그려 두고 그림 한 장으로 찍음
+  // 작은 것은 작은 시트 여러 장에 모음(시트에 새로 그리면 그 시트가 통째로 복사되므로 작게 나눔) · 큰 것은 따로. 시트가 다 차면 가장 오래된 장부터 비워 씀
+  const STW = 144, ST = { pages: [], at: -1, map: new Map(), big: new Map() };
+  function stamp(key, w, h, draw) {
+    let q = ST.map.get(key) || ST.big.get(key); if (q) return q;
+    if (w > 72 || h > 72) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); if (g) draw(g);   // 캔버스 메모리 한도면 null
+      if (ST.big.size >= 90) ST.big.delete(ST.big.keys().next().value);
+      ST.big.set(key, q = { c, x: 0, y: 0, w, h }); return q;
+    }
+    let P = ST.pages[ST.at];
+    if (P && P.x + w > STW) { P.x = 0; P.y += P.row + 1; P.row = 0; }
+    if (!P || P.y + h > STW) {
+      ST.at = (ST.at + 1) % 24; P = ST.pages[ST.at];
+      if (!P) { const c = document.createElement("canvas"); c.width = c.height = STW; P = ST.pages[ST.at] = { c, g: c.getContext("2d"), keys: [] }; }
+      else { P.g.clearRect(0, 0, STW, STW); for (const k of P.keys) ST.map.delete(k); P.keys.length = 0; }
+      P.x = P.y = P.row = 0;
+    }
+    const g = P.g; if (g) { g.save(); g.beginPath(); g.rect(P.x, P.y, w, h); g.clip(); g.translate(P.x, P.y); draw(g); g.restore(); }
+    ST.map.set(key, q = { c: P.c, x: P.x, y: P.y, w, h }); P.keys.push(key); P.x += w + 1; P.row = Math.max(P.row, h); return q;
+  }
+  const put = (q, x, y) => ctx.drawImage(q.c, q.x, q.y, q.w, q.h, x, y, q.w, q.h);
   const spr = (id, x, y) => { const r = R[id]; if(x+r.w<ox || y+r.h<oy || x>ox+st.vw || y>oy+st.vh) return; ctx.drawImage(img, r.x, r.y, r.w, r.h, Math.round(x - ox), Math.round(y - oy), r.w, r.h); };
   const cen = (id, x, y) => { const r = R[id]; spr(id, x - (r.w >> 1), y - (r.h >> 1)); };
   // (0.901) 적 바라보는 방향: 실제 x 이동으로 판정(작은 떨림은 무시) · 멈춰 있으면 플레이어 쪽. 그림이 오른쪽을 보면 왼쪽 갈 때 뒤집음
@@ -288,61 +323,45 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     return artR === null ? false : artR !== F.r;
   };
   // (0.914) 보스 그림자: 스프라이트 실제 색(투명·외곽선 제외 평균)을 어둡게 → 보스마다·색 변형마다 자기 색 그림자. 너비 = 발밑 줄의 실제 폭
-  const SHC = new Map();
-  const shadowInfo = id => { if (SHC.has(id)) return SHC.get(id); const r = R[id]; let o = { c: "#2a2140", w: r ? r.w * 0.8 : 16 };
-    if (r) { try { const d = img.getContext("2d").getImageData(r.x, r.y, r.w, r.h).data; let R0 = 0, G0 = 0, B0 = 0, n = 0, lo = r.w, hi = 0;
-      for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const L = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; if (L > 70) { R0 += d[i]; G0 += d[i + 1]; B0 += d[i + 2]; n++; } }
-      for (let y = r.h - 1; y >= Math.max(0, r.h - 4); y--) for (let x = 0; x < r.w; x++) if (d[(y * r.w + x) * 4 + 3]) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
-      if (n) o.c = `rgb(${R0 / n * 0.32 | 0},${G0 / n * 0.3 | 0},${B0 / n * 0.38 | 0})`; if (hi > lo) o.w = (hi - lo + 1) * 1.05; } catch {} }
-    SHC.set(id, o); return o; };
+  const shadowInfo = id => { const r = R[id]; return { c: r?.shade || "#2a2140", w: r?.footW ?? (r ? r.w * 0.8 : 16) }; };   // 값은 시트를 만들 때 계산(atlas.js)
+  // 도트 타원 그림자: 크기·색별로 한 번만 그려 재사용
+  const shadowEll = (cx, cy, rx, ry, c, al) => { const q = stamp("sh" + rx + "," + ry + c, rx * 2 + 1, ry * 2 + 1, g => { g.fillStyle = c;
+      for (let y = -ry; y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(1 - (y / (ry + 0.5)) ** 2)); g.fillRect(rx - hw, ry + y, hw * 2, 1); } });
+    ctx.globalAlpha = al; put(q, cx - rx, cy - ry); ctx.globalAlpha = 1; };
+  // 고대진화 그림자: 발끝(p.y+5) 바로 아래 가운데 · 몸 너비에 맞춤 · 떠다니는 보스는 떨어진 만큼 작게. 걸음마다 크기가 바뀌지 않게 기본 자세 폭만 씀
+  const formShadow = (s, p) => { const el = s.el.id, S = shadowInfo("boss_" + BOSS_FORM.art[el] + "_move_0"), fly = BFORM[el][1] > 0, k = p.size / BOSS_FORM.size;
+    const rx = Math.max(6, Math.round((fly ? 10 : S.w * 0.5 + 2) * k)), ry = Math.max(2, Math.round(rx * 0.3)), cx = Math.round(p.x - ox), cy = Math.round(p.y + (fly ? 6 : 4) - oy);
+    shadowEll(cx, cy, rx, ry, S.c, 0.45); };
   const bossShadow = (e, K, lift, base) => { const id = R[`${base}@${e.col}`] ? `${base}@${e.col}` : base, S = shadowInfo(id), z = (K.scale || 1) * (e.size || 1) * (lift ? Math.max(0.4, 1 - lift / 160) : 1);
     const rx = Math.max(4, Math.round(S.w * z / 2)), ry = Math.max(2, Math.round(rx * 0.32)), cx = Math.round(e.x - ox), cy = Math.round(e.y + 2 - oy);
-    ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = S.c;
-    for (let y = -ry; y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(1 - (y / (ry + 0.5)) ** 2)); ctx.fillRect(cx - hw, cy + y, hw * 2, 1); }   // 도트 타원(줄 단위)
-    ctx.restore(); };
-  const TOPS = new Map();                                            // (0.902) 스프라이트 맨 윗줄(투명 아닌 첫 행) 캐시 → 모자 위치
-  const topRow = id => { if (TOPS.has(id)) return TOPS.get(id); const r = R[id]; if(r?.top!==undefined)return r.top; let t = 3;
-    if (r) { try { const d = img.getContext("2d").getImageData(r.x, r.y, r.w, r.h).data; t = r.h; for (let i = 3; i < d.length; i += 4) if (d[i]) { t = Math.floor((i >> 2) / r.w); break; } } catch { t = 3; } }
-    TOPS.set(id, t); return t; };
+    shadowEll(cx, cy, rx, ry, S.c, 0.5); };
+  const topRow = id => R[id]?.top ?? 3;                              // (0.902) 투명하지 않은 첫 줄 → 모자·이름표 위치
   const squish = (id, fx, fy, sx, sy, dx, dy) => {
     const r = R[id]; if(!visible(fx,fy,(Math.abs(dx)+r.w)*Math.abs(sx),(Math.abs(dy)+r.h)*Math.abs(sy))) return; ctx.setTransform(sx, 0, 0, sy, Math.round(fx - ox), Math.round(fy - oy));   // (0.8) save/restore 대신 변환 직접 설정(기본 변환 = 단위 행렬) → 적이 많을 때 프레임 비용↓
     ctx.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, r.w, r.h); ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
   const px = (x, y, c, w = 1, h = 1) => { if(x+w<ox || y+h<oy || x>ox+st.vw || y>oy+st.vh) return; ctx.fillStyle = PALETTE[c]; ctx.fillRect(Math.round(x - ox), Math.round(y - oy), w, h); };
   // 고리 이펙트: (0.6) 반지름(정수)·색·납작함별로 한 번만 그려 스프라이트 캐시 → 매 프레임 점 수십 개 대신 drawImage 1번
-  const ringC = new Map();
   const ring = (x, y, r, c, ry = 0.8, skip = 0) => {
     if (!Number.isFinite(r) || r <= 0 || !visible(x,y,r+3,r*ry+3)) return;
-    const R0 = Math.round(r), key = `${R0},${c},${ry},${skip ? 1 : 0}`, H = Math.ceil(R0 * ry);
-    let g = ringC.get(key);
-    if (!g) {
-      if (ringC.size > 300) ringC.clear();
-      g = document.createElement("canvas"); g.width = R0 * 2 + 3; g.height = H * 2 + 3; const q = g.getContext("2d"); if (!q) return;
+    const R0 = Math.round(r), H = Math.ceil(R0 * ry);
+    put(stamp("rg" + R0 + "," + c + "," + ry + (skip ? "s" : ""), R0 * 2 + 3, H * 2 + 3, q => {
       q.fillStyle = PALETTE[c]; const n = Math.max(8, R0 * 3 | 0);
       for (let i = 0; i < n; i++) { if (skip && i % 2) continue; const a = i / n * Math.PI * 2; q.fillRect(Math.round(R0 + 1 + Math.cos(a) * R0), Math.round(H + 1 + Math.sin(a) * R0 * ry), 1, 1); }
-      ringC.set(key, g);
-    }
-    ctx.drawImage(g, Math.round(x - ox) - R0 - 1, Math.round(y - oy) - H - 1);
+    }), Math.round(x - ox) - R0 - 1, Math.round(y - oy) - H - 1);
   };
   // 타원(웅덩이·장판·폭탄): 모양별로 한 번만 그려 캐시 → 매 프레임 fillRect 수천 번 대신 drawImage 1번
-  const discC = new Map();
   const disc = (x, y, r, fill, rim, ry = 0.6, dither = false) => {
     if (!Number.isFinite(r) || !Number.isFinite(x) || !Number.isFinite(y) || !visible(x,y,r+2,r*ry+2)) return;
-    const R0 = Math.max(1, Math.round(r)), h = Math.max(1, Math.round(R0 * ry)), key = `${R0},${h},${fill},${rim},${dither ? 1 : 0}`;   // 팔레트가 늘어도 키 충돌 없음
-    let c = discC.get(key);
-    if (!c) {
-      if (discC.size > 400) discC.clear();
-      c = document.createElement("canvas"); c.width = R0 * 2 + 1; c.height = h * 2 + 1;
-      const g = c.getContext("2d"); if (!g) return;                    // 캔버스 메모리 한도 초과 시 null → 건너뜀
+    const R0 = Math.max(1, Math.round(r)), h = Math.max(1, Math.round(R0 * ry));
+    put(stamp("dc" + R0 + "," + h + "," + fill + "," + rim + (dither ? "d" : ""), R0 * 2 + 1, h * 2 + 1, g => {
       for (let dy = -h; dy <= h; dy++) {
         if (dither && dy & 1) continue;
         const w = Math.round(R0 * Math.sqrt(1 - (dy / (h + 0.5)) ** 2));
         g.fillStyle = PALETTE[fill]; g.fillRect(R0 - w, h + dy, w * 2 + 1, 1);
         g.fillStyle = PALETTE[rim]; g.fillRect(R0 - w, h + dy, 1, 1); g.fillRect(R0 + w, h + dy, 1, 1);
       }
-      c._r = R0; c._h = h; discC.set(key, c);
-    }
-    ctx.drawImage(c, Math.round(x - ox) - c._r, Math.round(y - oy) - c._h);
+    }), Math.round(x - ox) - R0, Math.round(y - oy) - h);
   };
 
   // 은은한 간접 조명: 같은 팔레트 색을 아주 옅게 '스크린' 합성으로 2단 원(계단식, 그라데이션 없음). 사용자 결정 예외(반투명)
@@ -716,6 +735,31 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   // (0.902) PNG 이펙트(CFG.pngFx): 5프레임 스프라이트 애니. 각성 불꽃·빙결·번개, 터짐, 점액 튐, 반짝임
   const FXMAP = { awRed: "fire", awFreeze: "ice", awZap: "bolt", pop: "pop", blobPop: "pop", goopHit: "pop", globLand: "splash", bombLand: "splash", evolve: "spark", upgrade: "spark", perfect: "spark", slotOpen: "spark" };
   const bossFx=[];
+  // ── 고대진화: 보스 몸 움직임 ── 그림마다 발 높이가 달라 자세가 바뀔 때 몸이 튀던 문제 → 발끝을 맞춰 그림
+  // 걸음 = 움직인 거리만큼만 · 서 있을 때 = 느린 숨쉬기 · 공격 자세 = 대시와 보스 기술에만(연사 중 자세 깜빡임 없음)
+  const BFORM = { fire: ["boss1", 0], water: ["bossThief", 1.6], grass: ["boss2", 0] };   // 마지막 값 = 떠다니는 높이(심해아귀)
+  const footRow = id => R[id].foot ?? R[id].h - 1;
+  function bossFormStep(s, p, dt, spd, dashing) {
+    const F = st.bf || (st.bf = { walk: 0, step: 0, lean: 0, face: 1, faceT: 0, cast: 0 });
+    F.faceT -= dt; F.cast = Math.max(0, F.cast - dt);
+    if (Math.abs(p.fx) > 0.35 && Math.sign(p.fx) !== F.face && F.faceT <= 0) { F.face = Math.sign(p.fx); F.faceT = 0.16; }
+    if (!dashing && spd > 10) {
+      F.walk += spd * dt / 20;                                         // 20도트마다 한 걸음
+      const n = Math.floor(F.walk); if (n !== F.step) { F.step = n; if (n % 2) { hooks.step?.(); burst(p.x - F.face * 4, p.y + 5, 2, [13, 15], 16, 0.22); } }
+    } else if (F.walk % 2 > 0.01) F.walk = Math.ceil(F.walk / 2) * 2;     // 멈추면 두 발을 모은 자세로
+    F.lean += ((dashing ? 0.07 : 0) - F.lean) * Math.min(1, dt * 11);  // 대시 때만 부드럽게 늘어남(출렁임 없음)
+  }
+  function drawBossForm(s, p) {
+    const el = s.el.id, F = st.bf || { walk: 0, lean: 0, face: 1, cast: 0 }, art = "boss_" + BOSS_FORM.art[el] + "_", pat = BOSS_DEFS[BFORM[el][0]].patterns;
+    const moving = F.walk % 2 >= 1, cast = F.cast > 0 ? (F.cast > 0.4 ? 0 : F.cast > 0.14 ? 1 : 2) : -1;
+    const id = p.dashT > 0 ? art + pat[0].id + "_1" : cast >= 0 ? art + pat[1].id + "_" + cast : art + "move_" + (moving ? 1 + (Math.floor(F.walk / 2) % 2) : 0);
+    const key = R[id] ? id : art + "move_0", r = R[key], k = p.size / BOSS_FORM.size, breath = !moving && cast < 0 && p.dashT <= 0 && Math.sin(s.t * 2.3) > 0.1 ? 1 / r.h : 0, float = BFORM[el][1] ? Math.round(BFORM[el][1] + Math.sin(s.t * 1.9) * BFORM[el][1]) : 0;
+    const orb = o => bossShot({ x: o.x, y: o.y, vx: -Math.sin(o.a), vy: Math.cos(o.a), affinity: el, phase: o.i * 2, big: 0.8 }, s.t);
+    for (const o of s.bm.orbs || []) if (Math.sin(o.a) < 0) orb(o);      // 뒤로 도는 구체는 몸 뒤에
+    squish(key, p.x, p.y + 5 - float, F.face * k * (1 + F.lean), k * (1 - F.lean * 0.6 + breath), -(r.w >> 1), -footRow(key) - 1);
+    if (s.hat && R["hat_" + s.hat]) { const h = R["hat_" + s.hat], [hx, hy] = BOSS_FORM.head[el]; squish("hat_" + s.hat, p.x + F.face * hx * k, p.y + 5 - float - hy * k * (1 + breath), F.face * 0.8, 0.8, -(h.w >> 1), -h.h + (HATS[s.hat]?.sink ?? 2)); }
+    for (const o of s.bm.orbs || []) if (Math.sin(o.a) >= 0) orb(o);
+  }
   function bossStamp(id,x,y,angle,size,anchor=.5){
     const r=R[id];if(!r||!visible(x,y,size))return;
     ctx.save();ctx.translate(Math.round(x-ox),Math.round(y-oy));ctx.rotate(angle);
@@ -735,6 +779,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     if (CFG.pngFx) { const a = FXMAP[e.type === "fx" ? e.k : e.type]; if (a && R[`fx_${a}0`] && st.anims.length < 40) st.anims.push({ id: "fx_" + a, x: e.x ?? p.x, y: (e.y ?? p.y) - (a === "bolt" || a === "fire" || a === "ice" ? 0 : 3), t: 0, bottom: a === "bolt" || a === "fire" || a === "ice" || a === "splash" }); }
     switch (e.type) {
       case "dash": { const K = (SKINS[s.skin] || SKINS.base).idx; kickDir(e.dx, e.dy, J.dashStretch); st.u.x = -0.12; burst(p.x - e.dx * 9*p.size, p.y - 3 - e.dy * 9*p.size, 6, [K[0], K[1], 12], 24, 0.18); break; }   // 돌진 먼지 = 스킨 색
+      case "bossUlt": if (st.bf) st.bf.cast = 0.62; break;            // 고대진화: 보스 기술 = 준비 → 분출 → 마무리 자세
       case "dashEnd": { const K = (SKINS[s.skin] || SKINS.base).idx; st.q.x = J.landSquash * 0.7; st.q.v = 0; burst(p.x, p.y + 3, 4, [K[1], K[0]], 25, 0.25); break; }
       // 타격·처치의 파편·흔들림·번쩍임은 JuiceManager(juice.js)가 처리. 여기선 몸 반응만
       case "capture110": {
@@ -871,9 +916,11 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     st.red -= dt;
     if (frozen) return;
     const spd = Math.hypot(p.vx, p.vy), dashing = p.dashT > 0;
+    if (s.bm) bossFormStep(s, p, dt, spd, dashing);
     const qT = dashing ? J.dashStretch * 0.7 * (Math.abs(p.dx) - Math.abs(p.dy)) : (Math.abs(p.vx) - Math.abs(p.vy)) / CFG.player.speed * 0.08;
     spStep(st.q, qT, dt); spStep(st.u, Math.sin(s.t * 3) * 0.03, dt, SP.k * 0.8, SP.d * 0.8);
-    if (!dashing && spd > 12) {
+    if (s.bm) st.hop = 0;                                             // 고대진화: 슬라임처럼 통통 튀지 않음(걸음은 bossFormStep)
+    else if (!dashing && spd > 12) {
       st.moveT += dt * J.hopRate * Math.min(1.2, spd / CFG.player.speed);
       const sn = Math.sin(st.moveT), sg = Math.sign(sn) || 1; st.hop = Math.abs(sn) * J.hopH;
       if (sg !== st.lastHopSign) { st.lastHopSign = sg; st.q.x = Math.max(st.q.x, J.landSquash * 0.5);
@@ -895,6 +942,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     for (const g of st.goo) g.life -= dt; st.goo = st.goo.filter(g => g.life > 0).slice(-60);
     for (const a of st.anims) a.t += dt; if (st.blame && (st.blame.t -= dt) <= 0) st.blame = null; if (st.melt) st.melt.t += dt; st.anims = st.anims.filter(a => a.t < FXDUR);
     for (const r of st.rings) { r.life -= dt; r.r += (r.max - r.r) * Math.min(1, dt * 12); } st.rings = st.rings.filter(r => r.life > 0);
+    if (st.en.size > 200) { const live = new Set(s.en.map(e => e.id)); for (const id of st.en.keys()) if (!live.has(id)) st.en.delete(id); }   // 멀어져 사라진 적의 흔들림 정보 정리
     for (const k of st.sucks) k.t += dt; st.sucks = st.sucks.filter(k => k.t < 0.14);
     for (const k of st.deaths) k.t += dt; if (st.deaths.length) st.deaths = st.deaths.filter(k => k.t < 0.24);
     for(const [id,f] of st.oreFx){f.shake-=dt;f.flash-=dt;if(f.shake<=0&&f.flash<=0)st.oreFx.delete(id);}
@@ -916,6 +964,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   function siteArt(s,o,frame){
     if(!s.explore||o.site==="cache")return;
     const id=s.explore.element,[edge,light,body,dark]=ELEMENTS[id].pal;
+    if(!visible(o.x,o.y-10,24,30))return;
     const x=Math.round(o.x),y=Math.round(o.y),t=Math.floor(s.t*6);
     const k=[edge,light,body,dark,7,3];
     disc(x,y+1,9,34,34,.33);
@@ -932,16 +981,15 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     }
     const rows=SITE_ART[o.site];
     if(!rows)return;
-    const top=y-rows.length-(o.site==="hunt"?6:0);
-    for(let j=0;j<rows.length;j++){
-      for(let i=0;i<rows[j].length;i++){
-        const c=rows[j][i];
-        if(c===".")continue;
-        const wave=o.site==="hunt"&&i>5?Math.round(Math.sin(t*.7+i*.6)):0;
-        const lift=o.site==="altar"&&j<3?1+t%2:0;
-        px(x-7+i,top+j+wave-lift,k[+c]);
+    const top=y-rows.length-(o.site==="hunt"?6:0),n=rows.length,w=Math.max(...rows.map(r=>r.length));
+    const f=o.site==="hunt"?t%9:o.site==="altar"?t%2:0;                  // 움직이는 모양은 몇 장뿐(깃발 9장 · 제단 2장)
+    put(stamp("site"+o.site+id+f,w,n+6,g=>{
+      for(let j=0;j<n;j++)for(let i=0;i<rows[j].length;i++){
+        const c=rows[j][i];if(c===".")continue;
+        const wave=o.site==="hunt"&&i>5?Math.round(Math.sin(f*Math.PI*2/9+i*.6)):0,lift=o.site==="altar"&&j<3?1+f:0;
+        g.fillStyle=PALETTE[k[+c]];g.fillRect(i,3+j+wave-lift,1,1);
       }
-    }
+    }),x-7-ox,top-3-oy);
     if(o.site==="hunt")px(x-5,y-7,dark,2,7);
     if(o.site==="crystal"){
       if(o.n===1){px(x-2,y-8,edge,3,1);px(x,y-7,edge,2,1);}
@@ -984,37 +1032,38 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       px(x+side*(10+(n>>1)),y-n,pal[n%2?1:4],n<3?2:1,1);
     }
   }
+  // 원소 불티: 모양은 원소마다 몇 장뿐 → 도장으로 찍음. 
   function mote(id,x,y,t,small=false) {
-    const [edge,light,body,shade,core]=ELEMENTS[id].pal;
-    if(id==="fire") {
-      px(x-1,y,shade,3,2); px(x,y-2,body,2,3); px(x+(t%2?1:0),y-3,core); px(x,y,light);
-    } else if(id==="water") {
-      px(x-1,y-1,shade,3,3); px(x,y-2,body,1,3); px(x-1,y-1,light,2,1);
-      if(!small) px(x+2,y+1,light);
-    } else {
-      const d=t%2?1:-1;
-      px(x-d,y+1,edge); px(x-1,y-1,shade,3,2); px(x+d,y-2,body,1,2); px(x,y-1,light);
-    }
+    if(!visible(x,y,4))return;
+    const odd=t%2?1:0,q=stamp("mo"+id+(id==="water"?(small?"s":""):odd),9,9,g=>{
+      const px=(a,b,c,w=1,h=1)=>{g.fillStyle=PALETTE[c];g.fillRect(4+a,4+b,w,h);},[edge,light,body,shade,core]=ELEMENTS[id].pal;
+      if(id==="fire"){px(-1,0,shade,3,2);px(0,-2,body,2,3);px(odd,-3,core);px(0,0,light);}
+      else if(id==="water"){px(-1,-1,shade,3,3);px(0,-2,body,1,3);px(-1,-1,light,2,1);if(!small)px(2,1,light);}
+      else{const d=odd?1:-1;px(-d,1,edge);px(-1,-1,shade,3,2);px(d,-2,body,1,2);px(0,-1,light);}
+    });
+    put(q,Math.round(x-ox)-4,Math.round(y-oy)-4);
   }
-  // Pixel animation is visual only. Never offset the collision centre.
   function elementSpark(id,x,y,time,phase=0){
-    const [edge,light,base,dark,glint]=ELEMENTS[id].pal;
-    const tick=Math.floor(time*15+phase),k=tick%6;
-    if(id==="fire"){
-      const sway=[-1,0,1,1,0,-1][k],h=[4,6,5,7,5,6][k];
-      px(x-2,y-2,dark,5,3);px(x-1,y-h+2,base,3,h-1);
-      px(x+sway,y-h,glint,2,h-1);px(x,y-2,light,2,2);
-      px(x-sway*2,y-6-k,glint,1,2);
-    }else if(id==="water"){
-      const a=x+Math.round(Math.sin(tick)*1.6),b=y-k*2;
-      px(a-1,b-2,dark,3,5);px(a-2,b-1,base,5,3);
-      px(a-1,b-1,light,2,1);px(a,b+1,glint);px(a+3,b-4,light);
-    }else{
-      const side=k<3?1:-1;
-      px(x,y-2,edge,1,4);px(x-2,y-1,dark,5,2);
-      px(x+side*2-1,y-3,base,3,3);px(x+side*3,y-4,light);
-      px(x-side*3,y-1-k,glint,2,1);px(x-side*3,y-2-k,light,1,3);
-    }
+    if(!visible(x,y,8,16))return;
+    const tick=Math.floor(time*15+phase),k=((tick%6)+6)%6,q=stamp("sp"+id+k,13,22,g=>{
+      const px=(a,b,c,w=1,h=1)=>{g.fillStyle=PALETTE[c];g.fillRect(6+a,16+b,w,h);},[edge,light,base,dark,glint]=ELEMENTS[id].pal;
+      if(id==="fire"){
+        const sway=[-1,0,1,1,0,-1][k],h=[4,6,5,7,5,6][k];
+        px(-2,-2,dark,5,3);px(-1,-h+2,base,3,h-1);
+        px(sway,-h,glint,2,h-1);px(0,-2,light,2,2);
+        px(-sway*2,-6-k,glint,1,2);
+      }else if(id==="water"){
+        const b=-k*2;
+        px(-1,b-2,dark,3,5);px(-2,b-1,base,5,3);
+        px(-1,b-1,light,2,1);px(0,b+1,glint);px(3,b-4,light);
+      }else{
+        const side=k<3?1:-1;
+        px(0,-2,edge,1,4);px(-2,-1,dark,5,2);
+        px(side*2-1,-3,base,3,3);px(side*3,-4,light);
+        px(-side*3,-1-k,glint,2,1);px(-side*3,-2-k,light,1,3);
+      }
+    });
+    put(q,Math.round(x-ox)-6+(id==="water"?Math.round(Math.sin(tick)*1.6):0),Math.round(y-oy)-16);
   }
   function bossWedge(q,time,warning){   // (1.22) 120도 휩쓸기 장판
     const [edge,light,base,dark]=ELEMENTS[q.affinity].pal;
@@ -1051,21 +1100,20 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   function bossFloor(q,time,warning=false){
     if(q.arc)return bossWedge(q,time,warning);
     const [edge,light,base,dark]=ELEMENTS[q.affinity].pal;
-    const x=Math.round(q.x-ox),y=Math.round(q.y-oy),r=q.r,inner=q.inner||0;
-    const h=q.round?r:Math.round(r*.6),t=Math.floor(time*10);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x,y,r,0,Math.PI*2);
-    if(inner){ctx.moveTo(x+inner,y);ctx.arc(x,y,inner,0,Math.PI*2);}
-    if(!q.round){ctx.beginPath();ctx.ellipse(x,y,r,h,0,0,Math.PI*2);}
-    ctx.clip("evenodd");
-    ctx.globalAlpha=warning?.12+.2*q.k:.42;ctx.fillStyle=PALETTE[dark];
-    ctx.fillRect(x-r,y-h,2*r,2*h);
-    ctx.globalAlpha=warning?.45:.65;ctx.fillStyle=warning?stripePat():PALETTE[base];
-    if(warning)ctx.fillRect(x-r,y-h,2*r,2*h);
-    else for(let j=-h;j<h;j+=3)ctx.fillRect(x-r,y+j+(t%3),r*2,1);
-    ctx.restore();
-    ctx.save();
+    const x=Math.round(q.x-ox),y=Math.round(q.y-oy),r=Math.round(q.r),inner=Math.round(q.inner||0);
+    const h=q.round?r:Math.round(r*.6),t=Math.floor(time*10),H=q.round?r:h,W=2*r+2;
+    const shape=(tag,paint)=>stamp("bf"+tag+q.affinity+r+","+H+","+inner,W,2*H+2,g=>{   // 바닥 모양(타원·고리)으로 오려 낸 채색
+      g.beginPath();
+      if(q.round){g.arc(r+1,H+1,r,0,Math.PI*2);if(inner){g.moveTo(r+1+inner,H+1);g.arc(r+1,H+1,inner,0,Math.PI*2);}}
+      else g.ellipse(r+1,H+1,r,H,0,0,Math.PI*2);
+      g.clip("evenodd");paint(g);
+    }),X=x-r-1,Y=y-H-1;
+    ctx.globalAlpha=warning?.12+.2*q.k:.42;
+    put(shape("d",g=>{g.fillStyle=PALETTE[dark];g.fillRect(0,0,W,2*H+2);}),X,Y);
+    ctx.globalAlpha=warning?.45:.65;
+    if(warning)put(shape("w",g=>{g.fillStyle=stripePat();g.fillRect(0,0,W,2*H+2);}),X,Y);
+    else put(shape("a"+t%3,g=>{g.fillStyle=PALETTE[base];for(let j=-H;j<H;j+=3)g.fillRect(1,H+1+j+t%3,r*2,1);}),X,Y);
+    ctx.globalAlpha=1;
     ctx.fillStyle=PALETTE[edge];dotRing(x,y,r,h,1);
     ctx.fillStyle=PALETTE[warning&&q.k>.76&&t%2?light:base];dotRing(x,y,r-1,h-1,1);
     if(inner){
@@ -1086,7 +1134,6 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       const a=i*Math.PI*2/n,reach=inner?inner+14+((i*13+t)%36):r*.56;
       elementSpark(q.affinity,q.x+Math.cos(a)*reach,q.y+Math.sin(a)*reach*h/r,time,i*2);
     }
-    ctx.restore();
   }
   function drawElements(s,frame) {
     for(const z of s.el.seeds||[]){
@@ -1143,6 +1190,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     const r=R[id];
     if(!r||!visible(x,y,22))return;
     const left=Math.round(x-ox)-(r.w>>1),base=Math.round(y-oy),cut=r.h>>1;
+    if(!wind){ctx.drawImage(img,r.x,r.y,r.w,r.h,left,base-r.h,r.w,r.h);return;}
     ctx.drawImage(img,r.x,r.y,r.w,cut,left+wind,base-r.h,r.w,cut);
     ctx.drawImage(img,r.x,r.y+cut,r.w,r.h-cut,left,base-r.h+cut,r.w,r.h-cut);
   }
@@ -1172,16 +1220,24 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   }
   function drawWorld(s) {
     const cx0 = Math.floor(ox / CH), cy0 = Math.floor(oy / CH), cx1 = Math.floor((ox + st.vw) / CH), cy1 = Math.floor((oy + st.vh) / CH);
+    const bi = (s && s.stage) || 0, B = biomeOf(s.el ? (s.el.field==="rainforest"?2:0) : bi), kf = (CFG.legacyFieldArt?"":s.el?.field||"") + (B.obst ? B.obst.kind : B.floor) + ":";   // (0.6) 바이옴별 캐시
+    let built = false;
+    const chunk = (cx, cy) => { const k = kf + cx + "," + cy; let gc = ground.get(k);
+      if (!gc) { built = true; gc = buildGround(cx, cy, CFG.legacyFieldArt?B:s.el?.field ? {...B,...FIELD_DEFS[s.el.field].theme,elementField:true} : B); ground.set(k, gc); if (ground.size > 160) ground.delete(ground.keys().next().value); }
+      return gc; };
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
-      const bi = (s && s.stage) || 0, B = biomeOf(s.el ? (s.el.field==="rainforest"?2:0) : bi), k = (CFG.legacyFieldArt?"":s.el?.field||"") + (B.obst ? B.obst.kind : B.floor) + ":" + cx + "," + cy;   // (0.6) 바이옴별 캐시
-      let gc = ground.get(k);
-      if (!gc) { gc = buildGround(cx, cy, CFG.legacyFieldArt?B:s.el?.field ? {...B,...FIELD_DEFS[s.el.field].theme,elementField:true} : B); ground.set(k, gc); if (ground.size > 160) ground.delete(ground.keys().next().value); }
+      const gc = chunk(cx, cy);
       ctx.drawImage(gc, cx * CH - ox, cy * CH - oy);
       if(gc.flowers)for(const [x,y] of gc.flowers){
-        if(!clearOfOre(s.ores,x,y,2,2,2))continue;
-        px(x-1,y,12,3,1);px(x,y-1,12,1,3);px(x,y,3);
+        if(!visible(x,y,3)||!clearOfOre(s.ores,x,y,2,2,2))continue;
+        put(stamp("flower",3,3,g=>{g.fillStyle=PALETTE[12];g.fillRect(0,1,3,1);g.fillRect(1,0,1,3);g.fillStyle=PALETTE[3];g.fillRect(1,1,1,1);}),Math.round(x-ox)-1,Math.round(y-oy)-1);
       }
     }
+    // 화면 바로 바깥 땅을 한 프레임에 한 칸씩 미리 만들어 둠 → 이동 중 새 땅이 나올 때 한꺼번에 만들며 끊기던 것 방지(가는 방향 먼저)
+    if (!built) { const vx = s.p.vx, vy = s.p.vy; let best = null, bs = -1e9;
+      for (let cy = cy0 - 1; cy <= cy1 + 1; cy++) for (let cx = cx0 - 1; cx <= cx1 + 1; cx++) { if (cx >= cx0 && cx <= cx1 && cy >= cy0 && cy <= cy1 || ground.has(kf + cx + "," + cy)) continue;
+        const sx = cx < cx0 ? -vx : cx > cx1 ? vx : 1e-3, sy = cy < cy0 ? -vy : cy > cy1 ? vy : 1e-3; if (sx <= 0 || sy <= 0) continue; const sc = sx + sy; if (sc > bs) { bs = sc; best = [cx, cy]; } }
+      if (best) chunk(best[0], best[1]); }
     const field=s.el?.field;
     if(!CFG.livingWorld||!FIELD_FLORA[field]||CFG.legacyFieldArt)return;
     for(let cy=cy0-1;cy<=cy1+1;cy++)for(let cx=cx0-1;cx<=cx1+1;cx++){
@@ -1298,7 +1354,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     for (const it of s.items) disc(it.x + 1, it.y + 2, 3, 37, 37, 0.34);
     const sw = Math.max(0.55, 1 - st.hop * 0.15) * (1 + st.q.x * 0.6) * p.size * Math.max(0.45, 1 - st.lift / 44);   // 도약 중엔 그림자가 작아짐
     const PSH = (SKINS[s.skin] || SKINS.base).idx[2];                    // 슬라임 그림자 = 스킨의 가장 어두운 색
-    if (s.splitT <= 0) disc(p.x + 1, p.y + 3, Math.max(3, Math.round(6 * sw)), PSH, PSH, 0.25);
+    if (s.bm) formShadow(s, p); else if (s.splitT <= 0) disc(p.x + 1, p.y + 3, Math.max(3, Math.round(6 * sw)), PSH, PSH, 0.25);
     for (const m of s.minis) disc(m.x + 1, m.y + 2, m.twin ? 5 : 3, PSH, PSH, 0.34);
     for (const m of s.blobs || []) disc(m.x + 1, m.y + 2, 3, 23, 23, 0.34);
 
@@ -1434,7 +1490,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
 
     // 슬라임
     const gk = R["slimeG@" + s.skin] ? "@" + s.skin : "@base";                // 돌진 잔상 = 지금 스킨 색
-    if (s.splitT <= 0) for (const g of st.ghosts) if(Math.hypot(g.x-p.x,g.y-p.y)>19*p.size)squish((g.life > 0.08 ? "slimeG" : "slimeG2") + gk, g.x, g.y + 3, g.sx * p.size, g.sy * p.size, -8, -13);
+    if (s.splitT <= 0 && !s.bm) for (const g of st.ghosts) if(Math.hypot(g.x-p.x,g.y-p.y)>19*p.size)squish((g.life > 0.08 ? "slimeG" : "slimeG2") + gk, g.x, g.y + 3, g.sx * p.size, g.sy * p.size, -8, -13);
     if(s.el&&p.dashT>0&&p.castDash){
       const r=R["fx_"+p.castDash.element+"_dash_"+Math.floor(s.t*12)%4];
       if(r){
@@ -1471,18 +1527,14 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       else if (SL) { const k = 1 - Math.max(0, SL.t) / SL.air, e2 = k < 0.5 ? 0.2 * (1 - k * 2) : 0.24 * (k * 2 - 1); yy -= st.lift; bx = sx * (1 - e2); by = sy * (1 + e2); }   // 도약: 오를 때·떨어질 때 길쭉
       else if (mo) { bid = "slimeO" + sk2; const k = Math.min(1, p.castT / 0.3), g = 1 + 0.35 * Math.min(1, k * 1.6) / (p.size || 1); bx = sx * g; by = sy * g; }   // 포식: 커지며 입을 크게 벌림
       const form=CFG.burstForm110&&s.el&&(s.el.live97?.some(q=>s.t-q.t<q.span&&(q.kind!=="lock97"||s.en.some(o=>o.id===q.targetId&&!o.dead)))||s.el.orbs?.length);
-      if(form){
+      if(form&&!s.bm){
         const bounce=Math.sin(s.t*17)*.045;
         bx*=1.13+bounce;by*=1.13-bounce;
         crest110(s.el.id,p.x,yy+(oy2+topRow(bid))*by+4,s.t);
       }
       const BF=s.bm&&BOSS_FORM.art[s.el.id];                             // (1.22) 고대진화: 원소 보스 그림(걷기 · 쏠 때 공격 자세)
       if(BF){
-        const pat=BOSS_DEFS[{fire:"boss1",water:"bossThief",grass:"boss2"}[s.el.id]].patterns,shooting=s.cd.shot>SKILL_DEFS.shot.cd*.55,dash=p.dashT>0;
-        const mv=Math.hypot(p.vx,p.vy)>8?Math.floor(s.t*7)%3:Math.floor(s.t*2)%2;
-        const id=dash?"boss_"+BF+"_"+pat[0].id+"_1":shooting?"boss_"+BF+"_"+pat[1].id+"_1":"boss_"+BF+"_move_"+mv,r=R[id]||R["boss_"+BF+"_move_0"];
-        const k=.72/1.3;if(r)squish(R[id]?id:"boss_"+BF+"_move_0",p.x,yy+2,(p.fx<0?-1:1)*bx*k,by*k,-Math.round(r.w/2),-r.h+4);
-        for(const o of s.bm.orbs||[])bossShot({x:o.x,y:o.y,vx:-Math.sin(o.a),vy:Math.cos(o.a),affinity:s.el.id,phase:o.i*2,big:.8},s.t);
+        drawBossForm(s,p);
       }else squish(bid, p.x, yy, bx, by, -8, oy2);
       if(CFG.absorb110&&p.caught110?.until>s.t){
         const id=p.caught110.element,pal=ELEMENTS[id].pal,x=p.x-12,y=yy-7+Math.round(Math.sin(s.t*11)*2);
@@ -1497,7 +1549,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       }
       { const top = Math.round(yy + (oy2 + topRow(bid)) * by);   // (0.902) 그림마다 맨 윗줄을 찾아 모자를 얹음(새 PNG 슬라임은 프레임마다 키가 다름)                                                   // by에 이미 몸집(p.size)이 들어 있음 → 한 번만(예전: 제곱되어 커질수록 모자가 떠오름)                                   // 머리 위 치장(정수 좌표·확대 없음 = 픽셀 원칙)
         // (1.13) 치장: 몸과 같이 늘었다 줄었다(통통) · 바라보는 쪽으로 뒤집힘 · 머리 위 기준점에서 그림
-        if (s.hat && R["hat_" + s.hat]) { const r = R["hat_" + s.hat], L = st.face === "L", kx = bx / (p.size || 1), ky = by / (p.size || 1), hb = top + (HATS[s.hat]?.sink ?? 2);
+        if (s.hat && !s.bm && R["hat_" + s.hat]) { const r = R["hat_" + s.hat], L = st.face === "L", kx = bx / (p.size || 1), ky = by / (p.size || 1), hb = top + (HATS[s.hat]?.sink ?? 2);
           squish("hat_" + s.hat, p.x, hb, (L ? -1 : 1) * kx, ky, -(r.w >> 1) - (L ? 1 : 0), -r.h); } }
       if (p.veil113 && s.mode === "play") ring(p.x, p.y - 4, 11, ELEMENTS.water.pal[1], 0.55, true);   // (1.13) 물의 장막
       if (p.inv > 0 && !jv.blinking() && s.mode === "play" && (frame >> 2) % 2) ring(p.x, p.y - 2, 10, JUICE.flash.invRing, 0.85, true);   // 남은 무적 시간 표시
@@ -1738,21 +1790,22 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   }
   // 줄무늬 패턴(사선 경고 줄무늬): 한 번 만들어 재사용
   let stripe = null;
-  const stripePat = () => { if (!stripe) { const c = document.createElement("canvas"); c.width = c.height = 6; const g = c.getContext("2d");
-    g.fillStyle = DZ.fill; for (let i = 0; i < 6; i++) { g.fillRect(i, (6 - i) % 6, 1, 1); g.fillRect(i, (7 - i) % 6, 1, 1); } stripe = ctx.createPattern(c, "repeat"); } return stripe; };
+  let stripeCv = null;
+  const stripeC = () => { if (!stripeCv) { const c = stripeCv = document.createElement("canvas"); c.width = c.height = 6; const g = c.getContext("2d");
+    g.fillStyle = DZ.fill; for (let i = 0; i < 6; i++) { g.fillRect(i, (6 - i) % 6, 1, 1); g.fillRect(i, (7 - i) % 6, 1, 1); } } return stripeCv; };
+  const stripePat = () => stripe || (stripe = ctx.createPattern(stripeC(), "repeat"));
   // 원(착지·폭발·내려찍기·독 장판): 도트 타원 줄 단위. 옅은 바탕 → 흐르는 사선 → 가운데서 차오르는 진한 원 → 차오름 앞선 밝은 테 → 바깥 도트 테두리 + 십자 조준
   function zCirc(z, fade, hot, T) {
     const [wx, wy, r0] = z.circ, R0 = Math.max(3, Math.round(r0)), H = Math.max(2, Math.round(R0 * 0.7)), cx = Math.round(wx - ox), cy = Math.round(wy - oy);
     const row = (dy, rr, hh) => Math.round(rr * Math.sqrt(Math.max(0, 1 - (dy / (hh + 0.5)) ** 2)));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!z.thin) {
-      ctx.globalAlpha = 0.24 * fade; ctx.fillStyle = DZ.fill;
-      for (let dy = -H; dy <= H; dy++) { const w = row(dy, R0, H); ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
-      ctx.globalAlpha = 0.32 * fade; ctx.fillStyle = stripePat(); const sh = (T * 10 | 0) % 6;
-      ctx.save(); ctx.translate(sh, 0); for (let dy = -H; dy <= H; dy++) { const w = row(dy, R0, H); ctx.fillRect(cx - w - sh, cy + dy, w * 2 + 1, 1); } ctx.restore();
+      const ell = (rr, hh, tag, paint) => stamp("ze" + tag + rr + "," + hh, rr * 2 + 1, hh * 2 + 1, g => { paint(g); for (let dy = -hh; dy <= hh; dy++) { const w = row(dy, rr, hh); g.fillRect(rr - w, hh + dy, w * 2 + 1, 1); } });
+      const solid = g => { g.fillStyle = DZ.fill; }, sh = (T * 10 | 0) % 6;
+      ctx.globalAlpha = 0.24 * fade; put(ell(R0, H, "f", solid), cx - R0, cy - H);
+      ctx.globalAlpha = 0.32 * fade; put(ell(R0, H, "s" + sh, g => { const m = new DOMMatrix(); m.e = sh; const p = g.createPattern(stripeC(), "repeat"); p.setTransform?.(m); g.fillStyle = p; }), cx - R0, cy - H);
       const r = Math.max(1, Math.round(R0 * z.k)), h = Math.max(1, Math.round(H * z.k));
-      ctx.globalAlpha = (0.35 + z.k * 0.3) * fade; ctx.fillStyle = DZ.fill;
-      for (let dy = -h; dy <= h; dy++) { const w = row(dy, r, h); ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1); }
+      ctx.globalAlpha = (0.35 + z.k * 0.3) * fade; put(ell(r, h, "f", solid), cx - r, cy - h);
       ctx.globalAlpha = 0.85 * fade; ctx.fillStyle = DZ.edge; dotRing(cx, cy, r, h, 1);   // 차오르는 앞선
     }
     ctx.fillStyle = DZ.dark; ctx.globalAlpha = 0.75 * fade; dotRing(cx, cy, R0 + 1, H + 1, z.thin ? 2 : 1);   // 바깥 어두운 테(모래·풀 위에서도 또렷)
@@ -1761,13 +1814,18 @@ export function createRenderer(ctx, atlas, hooks = {}) {
   }
   // 도트 타원 테두리(빈틈 없는 1px 외곽선). step 2 = 점선
   function dotRing(cx, cy, r, h, step) {
-    const W = dy => Math.abs(dy) > h ? -1 : Math.round(r * Math.sqrt(Math.max(0, 1 - (dy / (h + 0.5)) ** 2)));
-    for (let dy = -h; dy <= h; dy++) {
-      if (step > 1 && (dy + h) % 2) continue;
-      const w = W(dy), wn = W(dy + (dy < 0 ? -1 : 1)), n = Math.max(1, w - wn);   // 바깥쪽 이웃 줄과 이어지게
-      if (Math.abs(dy) === h) { ctx.fillRect(cx - w, cy + dy, w * 2 + 1, 1); continue; }
-      ctx.fillRect(cx - w, cy + dy, n, 1); ctx.fillRect(cx + w - n + 1, cy + dy, n, 1);
-    }
+    if (r < 0 || h < 0) return;
+    const col = ctx.fillStyle, q = stamp("dr" + r + "," + h + "," + step + col, r * 2 + 1, h * 2 + 1, g => {
+      g.fillStyle = col;
+      const W = dy => Math.abs(dy) > h ? -1 : Math.round(r * Math.sqrt(Math.max(0, 1 - (dy / (h + 0.5)) ** 2)));
+      for (let dy = -h; dy <= h; dy++) {
+        if (step > 1 && (dy + h) % 2) continue;
+        const w = W(dy), wn = W(dy + (dy < 0 ? -1 : 1)), n = Math.max(1, w - wn);   // 바깥쪽 이웃 줄과 이어지게
+        if (Math.abs(dy) === h) { g.fillRect(r - w, h + dy, w * 2 + 1, 1); continue; }
+        g.fillRect(r - w, h + dy, n, 1); g.fillRect(r + w - n + 1, h + dy, n, 1);
+      }
+    });
+    put(q, cx - r, cy - h);
   }
   // 직선(돌진·조준): 옅은 띠 + 시전자에서 끝까지 차오름 + 방향으로 흐르는 쐐기(›) + 끝 화살촉 + 도트 가장자리
   const zSpr = new Map(), zSeen = new Map();                         // 직선 예고 정적 부분 캐시 · 같은 경로가 3프레임 이상 이어질 때만 캐시

@@ -3,18 +3,27 @@
 import { PALETTE, ELEMENTS } from "./data.js";
 
 const K = 3;   // UI 픽셀 배율(고정: 화면 해상도와 무관)
-function toURL(w, h, fn) {
-  const c = document.createElement("canvas"); c.width = w * K; c.height = h * K;
-  const g = c.getContext("2d");
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = fn(x, y); if (i) { g.fillStyle = PALETTE[i]; g.fillRect(x * K, y * K, K, K); } }
-  return `url(${blobURL(c)})`;
+// 색 번호 그림 → PNG(색표 방식, 압축 없음) → blob URL. 캔버스·toDataURL을 거치지 않아 시작이 빠르고 결과가 기기마다 같음
+const CRC = (() => { const T = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } return T; })();
+export function pngURL(w, h, at, k = 1) {                                // at(x, y) = "#rrggbb" 또는 [r,g,b] 또는 빈 값(투명) · k = 확대 배율
+  const W = w * k, H = h * k, ix = new Map(), pal = [0, 0, 0], row = new Uint8Array(w), raw = new Uint8Array((W + 1) * H);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) { const c = at(x, y); if (!c) { row[x] = 0; continue; }
+      let i = ix.get(c); if (i === undefined) { const v = typeof c === "string" ? [1, 3, 5].map(q => parseInt(c.slice(q, q + 2), 16)) : c; i = pal.length / 3; if (i > 255) throw new Error("색이 너무 많음"); pal.push(v[0], v[1], v[2]); ix.set(c, i); } row[x] = i; }
+    const o0 = y * k * (W + 1); for (let x = 0, o = o0 + 1; x < w; x++) for (let q = 0; q < k; q++) raw[o++] = row[x];
+    for (let q = 1; q < k; q++) raw.copyWithin(o0 + q * (W + 1), o0, o0 + W + 1);
+  }
+  const blocks = Math.ceil(raw.length / 65535), z = new Uint8Array(2 + raw.length + blocks * 5 + 4); z[0] = 0x78; z[1] = 1;
+  let p = 2, a = 1, b = 0;
+  for (let i = 0; i < raw.length; i += 65535) { const n = Math.min(65535, raw.length - i); z[p++] = i + n >= raw.length ? 1 : 0; z[p++] = n & 255; z[p++] = n >> 8; z[p++] = ~n & 255; z[p++] = (~n >> 8) & 255; z.set(raw.subarray(i, i + n), p); p += n; }
+  for (let i = 0; i < raw.length;) { const e = Math.min(raw.length, i + 3800); for (; i < e; i++) { a += raw[i]; b += a; } a %= 65521; b %= 65521; }
+  z[p++] = b >> 8; z[p++] = b & 255; z[p++] = a >> 8; z[p++] = a & 255;
+  const u32 = v => [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+  const chunk = (type, data) => { const u = new Uint8Array(data.length + 12); u.set(u32(data.length)); for (let i = 0; i < 4; i++) u[4 + i] = type.charCodeAt(i); u.set(data, 8);
+    let c = 0xffffffff; for (let i = 4; i < data.length + 8; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); u.set(u32((c ^ 0xffffffff) >>> 0), data.length + 8); return u; };
+  return URL.createObjectURL(new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", [...u32(W), ...u32(H), 8, 3, 0, 0, 0]), chunk("PLTE", pal), chunk("tRNS", [0]), chunk("IDAT", z), chunk("IEND", [])], { type: "image/png" }));
 }
-// data URL 대신 blob URL: CSS 변수 문자열이 짧아져 스타일 재계산(특히 iOS Safari)이 가벼워짐
-export function blobURL(canvas) {
-  const d = canvas.toDataURL(), bin = atob(d.slice(d.indexOf(",") + 1)), u = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-  return URL.createObjectURL(new Blob([u], { type: "image/png" }));
-}
+const toURL = (w, h, fn) => `url(${pngURL(w, h, (x, y) => { const i = fn(x, y); return i ? PALETTE[i] : 0; }, K)})`;
 // 12×12 테두리: 둥근 픽셀 모서리 · 외곽선 · 위 하이라이트 · 아래 두께(그림자)
 function frame(fill, light, shade, pressed = false) {
   const n = 12;

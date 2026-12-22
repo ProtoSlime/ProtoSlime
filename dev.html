@@ -32,7 +32,7 @@ addEventListener("error", e => {
 /* 영어·일본어: 도트 글꼴 하나로 통일 · 제목은 한국어 포함 모든 언어 같은 도트 글꼴 · 제목은 16의 배수 크기 */
 html[lang=en],html[lang=ja]{--g9:"Proto Pond Bold",system-ui,sans-serif;--g11:"Proto Pond Bold",system-ui,sans-serif;--g14:"Proto Pond Bold",system-ui,sans-serif}
 html #ov h1{font-family:"Proto Pond Bold",system-ui,sans-serif;font-size:64px;font-weight:400;letter-spacing:6px;text-shadow:-2px -2px 0 currentColor,-2px 0px 0 currentColor,-2px 2px 0 currentColor,0px -2px 0 currentColor,0px 2px 0 currentColor,2px -2px 0 currentColor,2px 0px 0 currentColor,2px 2px 0 currentColor}   /* 도트 글꼴 제목: 테두리 없이 같은 색 2px로 획만 굵게(사용자 선택) */
-@media (max-width:520px){html #ov h1{font-size:48px}}
+@media (max-width:520px){html #ov h1{font-size:48px}html body.scene-title #ov h1{font-size:40px;letter-spacing:2px}}@media (max-width:389px){html body.scene-title #ov h1{font-size:36px;letter-spacing:1px}}
 html[lang=en] body,html[lang=ja] body{font-family:"Proto Pond Bold",system-ui,sans-serif}
 :root{color-scheme:light;--ink:#3b2d4f;--hp:27px}
 *{box-sizing:border-box;min-width:0}
@@ -45,7 +45,7 @@ body.rot #stage{inset:auto;left:0;top:0;transform-origin:0 0}
 body.rot90 #hud,body.rot90 #jellyHud{left:52px}body.rot90 #side,body.rot90 #trio{right:44px}
 body.rotm90 #side,body.rotm90 #trio{right:52px}body.rotm90 #hud,body.rotm90 #jellyHud{left:44px}
 /* 시작 시 회전 안내(모바일 세로) */
-#rotDim{background:#3b2d4f;z-index:40}
+#rotDim{background:#3b2d4f;z-index:40;overflow-y:auto}
 .rotwrap{display:grid;gap:16px;justify-items:center;text-align:center;color:#fff7ec;text-shadow:2px 2px 0 var(--ink);animation:cardIn .16s ease-out}
 .rotwrap h2{margin:0;font-size:24px;font-family:var(--g11);font-weight:700;color:#ffd55a}
 .rotwrap p{margin:0;font-size:12px;font-family:var(--g11)}
@@ -101,7 +101,7 @@ body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 /* (0.8) 카드 고르기 이중 확인: 고른 카드는 살짝 떠오름 + 아래 '선택' 버튼 · 갈림길도 같은 카드 창 */
 .cslot{display:grid;gap:8px;align-content:start}.cslot .card{width:100%;transition:transform .12s}.cslot.sel .card{translate:0 -2px;filter:drop-shadow(0 4px 0 var(--ink))}
 .cpick{height:46px;font-size:16px;font-family:var(--g11);visibility:hidden}.cslot.sel .cpick{visibility:visible}
-#cards .cpick,#cards .carrow{display:none!important}.cgo{display:block;margin:12px auto 0;min-width:180px;height:50px;font-size:18px;font-family:var(--g11)}.cgo:disabled{opacity:.45;filter:grayscale(.6)}   /* (1.22) 강화 카드 확정 = 아래 버튼 하나 */
+#cards .cpick,#cards .carrow{display:none!important}.cgo{display:block;margin:12px auto 0;min-width:180px;height:50px;font-size:18px;font-family:var(--g11)}#cardDim h2,#cardDim .sub{text-align:center}.cgo:disabled{opacity:.45;filter:grayscale(.6)}   /* (1.22) 강화 카드 확정 = 아래 버튼 하나 */
 .cslot.one{grid-column:2}.ffoot{display:flex;justify-content:center}.ffoot .jelly{min-width:180px;height:50px;font-size:16px;font-family:var(--g11)}
 .card.fork .rar{background:#7a64a8}
 .carrow{display:none;width:24px;height:24px;image-rendering:pixelated;transform:rotate(90deg)}   /* 화살표는 고른 카드(왼쪽)를 가리킴 */.card small{overflow-wrap:anywhere;word-break:keep-all}
@@ -159,7 +159,7 @@ body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 #hearts{display:flex;gap:3px}
 .h{position:relative;width:var(--hp);height:calc(var(--hp)*8/9)}
 .h b{position:absolute;inset:0;background:var(--heart) 0 0/100% 100%;image-rendering:pixelated}
-.h b:first-child{clip-path:inset(0 50% 0 0)}.h b:last-child{clip-path:inset(0 0 0 50%)}
+.h b:last-child{display:none}.h.break b:first-child{clip-path:inset(0 50% 0 0)}.h.break b:last-child{display:block;clip-path:inset(0 0 0 50%)}   /* 평소엔 한 장으로 그림(반쪽 둘을 맞대면 화면 배율에 따라 가운데 세로줄이 보임) · 깨질 때만 반으로 나눔 */
 .h.empty b{background-image:var(--heartE)}
 .h.tmp b{background-image:var(--heartT)}.h.tmp[hidden]{display:none}
 .h.tmp.blink{animation:tmpB .6s ease-in-out infinite alternate}@keyframes tmpB{to{transform:scale(1.15)}}   /* 임시 하트: 사라지기 5초 전부터 커졌다 작아짐 */
@@ -173,7 +173,7 @@ body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 #res{display:flex;gap:6px;align-items:center;padding:2px 8px 2px 4px;font-size:12px;font-family:var(--g11)}
 #res img{width:18px;height:18px}
 /* (1.13) HUD 간소화: 원소 모드는 강화석 · 지대 · 보스 시간을 한 상자로(지대·보스 상자 숨김) */
-#resInfo{display:none}body.tri #resInfo{display:grid;grid-template-columns:auto auto;column-gap:4px;align-items:center;line-height:1.05;font-size:.78em;white-space:nowrap;padding-left:6px;border-left:2px solid #3b2d4f33}body.tri #resInfo span:first-child{grid-column:1/3;max-width:7em;overflow:hidden;text-overflow:ellipsis}   /* (1.22) 맵 이름 위 · 보스 시간 아래(가로로 길어지지 않게) */#resInfo i{font-style:normal;color:#b02f6e}#resInfo.soon i{animation:hs .5s steps(2) infinite}
+#resInfo{display:none}body.tri #resInfo{display:grid;grid-template-columns:auto auto;column-gap:4px;align-items:center;line-height:1.05;font-size:.78em;white-space:nowrap;padding-left:6px;border-left:2px solid #3b2d4f33}body.tri #resInfo span:first-child{grid-column:1/3;max-width:11em;overflow:hidden;text-overflow:ellipsis}   /* (1.22) 맵 이름 위 · 보스 시간 아래(가로로 길어지지 않게) */#resInfo i{font-style:normal;color:#b02f6e}#resInfo.soon i{animation:hs .5s steps(2) infinite}
 body.tri #elMeter,body.tri #stageLbl{display:none!important}
 body.tri #boons b{box-shadow:none;border:6px solid transparent;border-image:var(--fr-cream) 12 fill / 6px;border-left-width:6px;padding:0 4px;position:relative}body.tri #boons b::before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:3px;background:var(--bc,#ffd55a)}
 @media (max-width:719px){body.tri #combo{left:auto;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 96px);text-align:right;font-size:16px}}
@@ -473,7 +473,8 @@ html:not(.pxui) #go{background:#3fd06c;border:4px solid #3b2d4f}   /* 픽셀 UI 
 #err{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:8px;background:#fff7ec;color:#b02f6e;border:4px solid #3b2d4f;font:12px/1.4 monospace;white-space:pre-wrap;user-select:text}
 #go,#lobbyBtn{justify-self:center;min-height:64px;padding:0 28px;font-size:20px;font-family:var(--g9)}
 #tip{top:calc(max(10px,env(safe-area-inset-top)) + 150px)}
-@media (max-width:719px){#bossbar{top:calc(max(10px,env(safe-area-inset-top)) + 168px);width:calc(100% - 48px)!important}#tip{top:calc(max(10px,env(safe-area-inset-top)) + 216px)}}
+@media (max-width:719px){#bossbar{top:calc(max(10px,env(safe-area-inset-top)) + 100px);width:calc(100% - 48px)!important}body.boss #tut{top:calc(max(10px,env(safe-area-inset-top)) + 156px)}#tip{top:calc(max(10px,env(safe-area-inset-top)) + 216px)}}
+@media (max-width:719px) and (orientation:landscape){#bossbar{top:max(10px,env(safe-area-inset-top));width:min(300px,calc(100% - 360px))!important}#tut{top:calc(max(10px,env(safe-area-inset-top)) + 6px)}body.boss #tut{top:calc(max(10px,env(safe-area-inset-top)) + 56px)}}   /* 작은 가로 화면: 위 가운데가 비어 있으니 그 자리에 */
 /* 회전 고정(폰은 세로, 화면은 가로)·낮은 가로 화면: 미디어 쿼리는 실제 폰 기준이라 가로 배치를 따로 지정 */
 @media (max-height:500px){.diffwrap{gap:8px}.diffs{flex-direction:row;gap:8px}.diffs button{height:84px;flex:1}.diffs button b{font-size:20px;font-family:var(--g9)}.diffwrap h2{font-size:20px;font-family:var(--g9)}.starts button{width:60px;height:60px}.starts img{width:28px;height:28px}}
 body.rot90 .diffwrap{gap:8px}body.rot90 .diffs{flex-direction:row;gap:8px}body.rot90 .diffs button{height:84px;flex:1}body.rot90 .diffs button b{font-size:20px;font-family:var(--g9)}body.rot90 .diffwrap h2{font-size:20px;font-family:var(--g9)}
@@ -685,34 +686,33 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
         <div class="keys"><span class="kc">Space</span></div><span><span data-tri="원소 대시">기술 1 (처음엔 돌진)</span></span>
         <div class="keys"><span class="kc">E</span><span class="kc">엔터</span><span class="kc">좌클릭</span></div><span><span data-tri="원소탄">기술 2</span></span>
         <div class="keys"><span class="kc">Shift</span></div><span><span data-tri="원소폭발">기술 3</span></span>
-        <div class="keys"><span class="kc">F</span></div><span>로비 오브젝트 상호작용</span>
-        <div class="keys"><span class="kc">R</span></div><span>슬라임 강화 창</span>
+        <div class="keys"><span class="kc">F</span></div><span>로비 시설 이용</span>
         <div class="keys"><span class="kc">Esc</span></div><span>설정 · 창 닫기</span>
       </div>
       <p class="note combatHelp" hidden>흰 화살표가 모이면 대시로 반격하세요. 대시 시작 0.1초 안에 탄을 튕기면 다음 한 발도 강해져요.</p>
-      <p class="note siteHelp" hidden>결정은 공격하거나 돌진해서 깨세요. 금빛 웅덩이는 하트와 원소폭발 게이지를 채워요.</p>
-      <p class="note siteHelp" hidden>제단과 토벌 깃발 근처에서 F키나 화면 버튼을 누르세요. 보스가 나타나면 토벌은 끝나요.</p>
-      <p class="note combatHelp" hidden>강화탄은 2.4초 안에 발사하세요. 일반 모드에서는 보스의 금색 막대가 보일 때 직접 공격이 32% 강해져요.</p>
-      <p class="note" data-tri="웅덩이를 밟아 원소폭발을 충전하세요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 게이지를 누르면 설명.</p>
+      <p class="note siteHelp" hidden>결정은 공격이나 대시로 깨요. 금빛 웅덩이는 하트와 폭발 게이지를 채워 줘요.</p>
+      <p class="note siteHelp" hidden>제단이나 토벌 깃발 곁에서 F키나 화면 버튼을 눌러 시작해요. 보스가 나타나면 토벌은 끝나요.</p>
+      <p class="note combatHelp" hidden>삼킨 탄은 2.4초 안에 쏴야 해요. 보스에게 금색 막대가 뜨면 빈틈! 직접 공격이 32% 강해져요.</p>
+      <p class="note" data-tri="웅덩이를 밟으면 원소폭발이 차올라요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 게이지를 누르면 설명.</p>
       <button class="jelly px butter wide tutAgain">튜토리얼 다시 하기</button>
-      <p class="note" data-tri="공격 예고를 보고 대시로 피하세요">빈 칸의 키를 누르면 강화 창이 열려요. 누르고 있으면 준비될 때마다 사용돼요. 숫자 1~7 = 연출 켜고 끄기(디버그).</p>
+      <p class="note" data-tri="붉은 예고가 보이면 대시로 피해요">빈 칸의 키를 누르면 강화 창이 열려요. 누르고 있으면 준비될 때마다 사용돼요. 숫자 1~7 = 연출 켜고 끄기(디버그).</p>
     </div>
     <div class="pane" data-pane="mo" hidden>
       <div class="mock"><span class="mj"></span><span class="mt"><i></i><i></i><i></i></span>
         <small style="left:8px;top:8px">왼쪽 아무 곳: 조이스틱</small><small style="right:8px;top:8px">오른쪽 아래: 기술 3개</small></div>
       <div class="krow">
-        <span class="kc">드래그</span><span>화면 왼쪽 절반 어디서든 끌면 원형 조이스틱으로 이동</span>
+        <span class="kc">드래그</span><span>화면 왼쪽을 끌면 움직여요</span>
         <span class="kc">위 원</span><span><span data-tri="원소 대시">칸 1 (처음엔 돌진)</span></span>
         <span class="kc">아래 두 원</span><span><span data-tri="원소탄과 원소폭발">칸 2 · 3 (적을 처치하면 열려요)</span></span>
-        <span class="kc">상호작용</span><span>로비에서 오브젝트 가까이 가면 나타나요</span>
+        <span class="kc">상호작용</span><span>로비 시설에 다가가면 나타나요</span>
       </div>
       <p class="note">기술은 화면 안의 가장 가까운 적을 자동으로 노려요.</p>
       <button class="jelly px butter wide tutAgain">튜토리얼 다시 하기</button>
       <p class="note combatHelp" hidden>흰 화살표가 모이면 대시로 반격하세요. 대시 시작 0.1초 안에 탄을 튕기면 다음 한 발도 강해져요.</p>
-      <p class="note siteHelp" hidden>결정은 공격하거나 돌진해서 깨세요. 금빛 웅덩이는 하트와 원소폭발 게이지를 채워요.</p>
-      <p class="note siteHelp" hidden>제단과 토벌 깃발 근처에서 F키나 화면 버튼을 누르세요. 보스가 나타나면 토벌은 끝나요.</p>
-      <p class="note combatHelp" hidden>강화탄은 2.4초 안에 발사하세요. 일반 모드에서는 보스의 금색 막대가 보일 때 직접 공격이 32% 강해져요.</p>
-      <p class="note" data-tri="웅덩이를 밟아 원소폭발을 충전하세요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 왼쪽 위 게이지를 누르면 설명.</p>
+      <p class="note siteHelp" hidden>결정은 공격이나 대시로 깨요. 금빛 웅덩이는 하트와 폭발 게이지를 채워 줘요.</p>
+      <p class="note siteHelp" hidden>제단이나 토벌 깃발 곁에서 F키나 화면 버튼을 눌러 시작해요. 보스가 나타나면 토벌은 끝나요.</p>
+      <p class="note combatHelp" hidden>삼킨 탄은 2.4초 안에 쏴야 해요. 보스에게 금색 막대가 뜨면 빈틈! 직접 공격이 32% 강해져요.</p>
+      <p class="note" data-tri="웅덩이를 밟으면 원소폭발이 차올라요">웅덩이: 같은 색을 흰 눈금까지 모으면 모든 공격에 효과(빨강 화상 · 파랑 둔화 · 노랑 쿨타임 가속). 왼쪽 위 게이지를 누르면 설명.</p>
     </div>
   </div></div>
 
@@ -726,13 +726,13 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
     <div class="lbl"><span class="classic-hint">기술 목록</span><span class="element-hint">강화 분기</span></div>
     <div class="tiles" id="tiles"></div>
     <p class="hint element-hint">기술 아이콘을 눌러 강화석으로 강화하세요</p>
-    <p class="hint element-hint" id="choiceHint">공격 예고를 보고 대시로 피하세요</p>
+    <p class="hint element-hint" id="choiceHint">붉은 예고가 보이면 대시로 피해요</p>
     <p class="hint classic-hint">한 번 누르면 장착 · 칸으로 끌어다 놓기 · 길게 누르면 설명 · 장착된 칸을 누르면 설명 · 강화는 카드로</p>
   </div></div>
 
   <div class="dim" id="skinDim" hidden><div class="panel px" role="dialog" aria-label="슬라임 연못">
     <h2><span class="grow">슬라임 연못</span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
-    <p class="hint">스킨은 외형만 바뀌며 전투 능력은 같아요</p>
+    <p class="hint">모습만 바뀌고 능력은 그대로예요</p>
     <div class="skins" id="skins"></div>
     <div class="skins hats" id="hats" hidden></div>
   </div></div>
@@ -784,7 +784,7 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
     <input id="codeIn" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD2345" aria-label="백업 코드 8자리">
     <p id="codeMsg" aria-live="polite"></p>
     <button class="jelly px mint wide" id="codeGo">저장 찾기</button>
-    <p class="hint">바꾸면 이 기기의 지금 진행도는 사라져요</p>
+    <p class="hint">불러오면 이 기기의 진행도는 사라져요</p>
   </div></div>
   <div class="dim" id="shopDim" hidden><div class="panel px" role="dialog" aria-label="떠돌이 상인">
     <h2><span class="grow">떠돌이 상인</span><span class="jbadge px"><i class="mic"></i><b id="shopMana">0</b></span><button class="jelly px pink x" data-close aria-label="닫기"><img class="i-close" alt=""></button></h2>
@@ -801,12 +801,12 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
     <p class="sub spc" id="spcSub" hidden></p>
     <p class="sub" id="startsSub">시작 기술 하나 · 보스를 잡을 때마다 기술이 하나씩 늘어나요</p>
     <div class="starts" id="starts"></div>
-    <p class="sub">난이도 보상 · 젤리와 마나석</p>
+    <p class="sub">난이도</p>
     <div class="diffs" id="diffs"></div>
     <button class="jelly px lilac back" data-close>돌아가기</button>
   </div></div>
   <div class="dim" id="cardDim" hidden><div class="cardwrap" role="dialog" aria-label="강화 카드 선택">
-    <h2><span id="cardTitle">강화 카드!</span><i id="cardTimer" aria-hidden="true"></i></h2><p class="sub">한 장을 골라요 · 강화석이 모일 때마다 나와요</p>
+    <h2><span id="cardTitle">강화 카드!</span><i id="cardTimer" aria-hidden="true"></i></h2><p class="sub">마음에 드는 한 장을 골라요</p>
     <div class="cards" id="cards"></div>
     <button class="jelly px mint cgo" id="cardGo" disabled>선택</button>
   </div></div>
@@ -828,7 +828,7 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
     <h2>가로 화면을 추천해요</h2>
     <div class="rotph" aria-hidden="true"></div>
     <p>폰을 가로로 돌리면 더 넓게 보여요.<br>설정에서 언제든 바꿀 수 있어요.</p>
-    <div class="btns"><button class="jelly px mint" id="rotLand">가로 화면으로 고정</button><button class="jelly px lilac" id="rotPort">세로 그대로</button></div>
+    <div class="btns"><button class="jelly px mint" id="rotLand">가로 화면으로 고정</button><button class="jelly px lilac" id="rotPort">세로로 하기</button></div>
   </div></div>
   <div id="ov">
     <h1>ProtoSlime</h1>

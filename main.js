@@ -8,7 +8,7 @@ import { forageInit } from "./forage.js";
 import { manualElementUpgrade, elementUpgradeCost, recommendCard, recommendCards, restoreElements, createGame, step, equip, unequip, upgrade, upgradeCost, skillMax, createLobby, stepLobby, canUse, pickCard, cardCost, gooNeed, gooAwake, lobbyRoom, forkChoose, forkBuy, forkCost, stageDur } from "./core.js";
 import { createRenderer } from "./render.js";
 import { createInput, keyCode, editableKeyTarget } from "./input.js";
-import { installPixelUI, blobURL } from "./pixelui.js";
+import { installPixelUI, pngURL } from "./pixelui.js";
 import * as sfx from "./sfx.js";
 import { brain as botBrain, choose as botPick, mkRng as botRngOf, SKILL as BOT_SKILL } from "./autobot.js";
 import { createJuice } from "./juice.js";
@@ -124,38 +124,27 @@ input.ui.onSkillKey = i => {
 const UI_ALIASES={heart:"heart_full",heartE:"heart_empty",heartT:"heart_temp",stone:"upgrade_stone",mana:"mana_stone",jelly:"jelly",uiGear:"settings",uiClose:"close",uiSound:"sound",uiMute:"mute",uiKey:"keyboard",uiPhone:"mobile",uiGlobe:"language",icoSpd:"speed",icoAtk:"atk",uiArrow:"target_arrow",slimeUp:"charge",uiPause:"pause",icoCd:"cooldown",forkShop:"shop",forkEvent:"luck",forkHunt:"atk"};
 function icon(id, k = 4) {
   if(CFG.rebootUi&&UI_ALIASES[id]&&atlas.rects["ab_ui_"+UI_ALIASES[id]])id="ab_ui_"+UI_ALIASES[id];                                           // (0.902) CFG.pngUi: PNG 아이콘(ui_*)이 있으면 그것을, 원래 크기와 같게 보이도록 배율 조정
-  const u = !CFG.rebootUi && CFG.pngUi && !id.startsWith("heart") && !["icoShot", "icoDevour", "icoAcid", "icoSlam", "stone"].includes(id) && atlas.rects["ui_" + id],   /* (1.13) 강화석 = 바닥에 떨어지는 푸른 강화석 그림으로 통일 */   /* (0.904) 하트 · (0.911) 물방울탄·포식·산성·내려찍기 아이콘은 옛 도트 유지(돌진·분열·점액 폭탄만 새 그림) */ o = atlas.rects[id], r = u || o, c = document.createElement("canvas");
+  const u = !CFG.rebootUi && CFG.pngUi && !id.startsWith("heart") && !["icoShot", "icoDevour", "icoAcid", "icoSlam", "stone"].includes(id) && atlas.rects["ui_" + id],   /* (1.13) 강화석 = 바닥에 떨어지는 푸른 강화석 그림으로 통일 */   /* (0.904) 하트 · (0.911) 물방울탄·포식·산성·내려찍기 아이콘은 옛 도트 유지(돌진·분열·점액 폭탄만 새 그림) */ o = atlas.rects[id], r = u || o, key = u ? "ui_" + id : id;
   if (u) k = o ? Math.max(1, Math.round(k * o.w / u.w)) : 2;
-  if (!r) return ""; c.width = r.w * k; c.height = r.h * k;
-  const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(atlas.canvas, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
-  return blobURL(c);
+  return r ? pngURL(r.w, r.h, (x, y) => atlas.colorAt(key, x, y), k) : "";
 }
-const ICO = Object.fromEntries(["heart", "heartE", "stone", "slime", "uiGear", "uiClose", "uiSound", "uiMute", "uiKey", "uiPhone",
+// 아이콘은 처음 쓰일 때 만듦(시작할 때 100여 장을 한꺼번에 만들지 않음)
+const lazyIco = (map, id, k) => Object.defineProperty(map, id, { enumerable: true, configurable: true, get() { const v = icon(id, k); Object.defineProperty(map, id, { value: v, enumerable: true, configurable: true, writable: true }); return v; } });
+const ICO = {}; for (const id of ["heart", "heartE", "stone", "slime", "uiGear", "uiClose", "uiSound", "uiMute", "uiKey", "uiPhone",
   "heartT", "mana", "forkShop", "forkEvent", "forkHunt", "jelly", "uiGlobe", "icoSpd", "icoAtk", "uiArrow", "phoneV", "phoneH", "slimeUp", "uiPause", "icoCd", "beetle", ...Object.keys(HATS).map(k => "hat_" + k), "drop@red", "drop@blue", "drop@yellow", "drop@wild",
-  ...Object.values(SKILLS).map(k => k.icon), ...META.perks.map(P => P.ico), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)].map(id => [id, icon(id)]));
+  ...Object.values(SKILLS).map(k => k.icon), ...META.perks.map(P => P.ico), ...Object.keys(SKINS).filter(k => k !== "base").map(k => "slime@" + k)]) lazyIco(ICO, id);
 const AB = CFG.rebootUi?Object.fromEntries(Object.keys(atlas.rects).filter(k=>k.startsWith("ab_ui_")&&!k.endsWith("W")).map(k=>[k.slice(6),icon(k,2)])):{};
 // (1.13) 기술 버튼 아이콘: 원소별 기술 아이콘에 잉크 외곽선을 미리 구워 둠(CSS drop-shadow 4겹은 쿨타임 원이 바뀔 때마다 다시 그려 모바일 GPU 부담)
 const OUTLINED = new Map();
 function outlined(id, k = 2) {
   if (OUTLINED.has(id)) return OUTLINED.get(id);
   const r = atlas.rects[id]; if (!r) return "";
-  const c = document.createElement("canvas"); c.width = r.w * k + 2 * k; c.height = r.h * k + 2 * k;
-  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
-  const sil = document.createElement("canvas"); sil.width = r.w * k; sil.height = r.h * k; const sg = sil.getContext("2d"); sg.imageSmoothingEnabled = false;
-  sg.drawImage(atlas.canvas, r.x, r.y, r.w, r.h, 0, 0, sil.width, sil.height); sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#3b2d4f"; sg.fillRect(0, 0, sil.width, sil.height);
-  for (const [dx, dy] of [[0, k], [2 * k, k], [k, 0], [k, 2 * k]]) g.drawImage(sil, dx, dy);
-  g.drawImage(atlas.canvas, r.x, r.y, r.w, r.h, k, k, r.w * k, r.h * k);
+  const at = (x, y) => atlas.colorAt(id, x - 1, y - 1), INK = [59, 45, 79], memo = new Map();
   // 색감을 원소 아이콘처럼 진하게: 채도 1.45배 · 아주 밝은 면은 살짝 낮춤(흰 반짝임은 유지)
-  const d = g.getImageData(0, 0, c.width, c.height), q = d.data;
-  for (let i = 0; i < q.length; i += 4) {
-    if (!q[i + 3]) continue;
-    const R = q[i], G = q[i + 1], B = q[i + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B);
-    if (mx - mn < 18) continue;
-    const m = (R + G + B) / 3, f = mx > 225 ? .9 : 1;
-    q[i] = Math.max(0, Math.min(255, (m + (R - m) * 1.45) * f)); q[i + 1] = Math.max(0, Math.min(255, (m + (G - m) * 1.45) * f)); q[i + 2] = Math.max(0, Math.min(255, (m + (B - m) * 1.45) * f));
-  }
-  g.putImageData(d, 0, 0);
-  const u = blobURL(c); OUTLINED.set(id, u); return u;
+  const rich = c => { let v = memo.get(c); if (v) return v; const mx = Math.max(...c), mn = Math.min(...c), m = (c[0] + c[1] + c[2]) / 3, f = mx > 225 ? .9 : 1;
+    v = mx - mn < 18 ? c : c.map(q => Math.round(Math.max(0, Math.min(255, (m + (q - m) * 1.45) * f)))); memo.set(c, v); return v; };
+  const u = pngURL(r.w + 2, r.h + 2, (x, y) => { const c = at(x, y) || (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1) ? INK : null); return c && rich(c); }, k);
+  OUTLINED.set(id, u); return u;
 }
 const hudIcon = (skill, element, branch) => {
   if (!ELEMENTS[element]) return ICO[SKILL_DEFS[skill].icon];          // 원소 고르기 전
@@ -171,9 +160,7 @@ const actionIcon=(skill,element,branch)=>{
 const trophyIco = (a, b, got) => {
   if(CFG.rebootUi&&got&&AB.trophy)return AB.trophy;                                     // 슬라임 모양 트로피(픽셀, 팔레트 색)
   const G = ["..1111..", ".1aabb1.", "1abbbbb1", "1b1bb1b1", "1bbbbbb1", ".111111.", "..1771..", "...77...", "..1771..", ".111111."];
-  const c = document.createElement("canvas"); c.width = 8; c.height = 10; const g = c.getContext("2d");
-  G.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === ".") return; g.fillStyle = PAL[ch === "a" ? (got ? a : 13) : ch === "b" ? (got ? b : 15) : ch === "7" ? (got ? 7 : 15) : 1]; g.fillRect(x, y, 1, 1); }));
-  const k = document.createElement("canvas"); k.width = 32; k.height = 40; const q = k.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(c, 0, 0, 32, 40); return blobURL(k);
+  return pngURL(8, 10, (x, y) => { const ch = G[y]?.[x]; return !ch || ch === "." ? 0 : PAL[ch === "a" ? (got ? a : 13) : ch === "b" ? (got ? b : 15) : ch === "7" ? (got ? 7 : 15) : 1]; }, 4);
 };
 const skinIco = k => ICO[k === "base" ? "slime" : "slime@" + k];
 const css = document.documentElement.style;
@@ -184,9 +171,10 @@ if(CFG.rebootUi){
   if(AB.confirm)css.setProperty("--confirm-art",`url(${AB.confirm})`);
   document.documentElement.classList.add("ab-icons");
 }
-{ const d = (c, n = 2) => { const k = document.createElement("canvas"); k.width = k.height = n; const g = k.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 1, 1); g.fillRect(1, 1, 1, 1); return `url(${blobURL(k)})`; };
+{ const d = c => `url(${pngURL(2, 2, (x, y) => (x === y ? c : 0))})`;
   css.setProperty("--dith", d("#7a64a8")); css.setProperty("--dithInk", d("#3b2d4f")); }   // 반투명 대신 체크무늬(도트) 어둡게
 if (ICO.jelly) document.head.insertAdjacentHTML("beforeend", `<style>.jic{background:url(${ICO.jelly}) center/100% 100% no-repeat!important;image-rendering:pixelated}</style>`);   // (0.902) 젤리 아이콘 PNG
+css.setProperty("--ph-v", `url(${ICO.phoneV})`); css.setProperty("--ph-h", `url(${ICO.phoneH})`);   // 화면 방향 안내 그림
 css.setProperty("--heart", `url(${ICO.heart})`); css.setProperty("--heartE", `url(${ICO.heartE})`); css.setProperty("--heartT", `url(${ICO.heartT})`); css.setProperty("--mana", `url(${ICO.mana})`);
 $("slimeIco").src = ICO.slimeUp; $("gearIco").src = ICO.uiGear; $("stoneIco").src = ICO.stone; $("pStoneIco").src = ICO.stone;
 $$(".i-globe").forEach(i => (i.src = ICO.uiGlobe)); $$(".i-close").forEach(i => (i.src = ICO.uiClose)); $$(".i-key").forEach(i => (i.src = ICO.uiKey)); $$(".i-phone").forEach(i => (i.src = ICO.uiPhone));
@@ -217,7 +205,7 @@ function jelly(el, onTap, snd = "click", onLong = null) {
       const hx = r.left - c.left < m ? "0%" : c.right - r.right < m ? "100%" : "50%", vy = r.top - c.top < m ? "0%" : "100%";
       el.style.transformOrigin = hx + " " + vy;
     }
-    e.stopPropagation(); sfx.unlock(); o.target = 0.055; o.x = 0.045; o.v = 0.55; o.long = false; o.moved = false; o.sx = e.clientX; o.sy = e.clientY;
+    e.stopPropagation(); sfx.unlock(); jAct.add(el); o.target = 0.055; o.x = 0.045; o.v = 0.55; o.long = false; o.moved = false; o.sx = e.clientX; o.sy = e.clientY;
     if (snd) sfx.play(snd);
     if (onLong) o.timer = setTimeout(() => { if (o.moved) return; o.long = true; o.target = 0; o.gt = 0.06; o.gv += 0.45; sfx.play("boing"); navigator.vibrate?.(15);
       setTimeout(() => { o.gt = 0; onLong(); }, 220); }, 420);
@@ -236,16 +224,16 @@ function jelly(el, onTap, snd = "click", onLong = null) {
     }
   };
   el.addEventListener("pointerup", release); el.addEventListener("pointercancel", release);
-  el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { o.v += 0.45; sfx.play("hover"); } });
-  el.addEventListener("keydown", e => { if (!e.repeat && !e.isComposing && !el.disabled && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); o.x = 0.055; o.v = 0; sfx.play(snd || "click"); activate(e); } });
+  el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { jAct.add(el); o.v += 0.45; sfx.play("hover"); } });
+  el.addEventListener("keydown", e => { if (!e.repeat && !e.isComposing && !el.disabled && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); jAct.add(el); o.x = 0.055; o.v = 0; sfx.play(snd || "click"); activate(e); } });
   jellies.set(el, o); return o;
 }
-const kick = (el, a = 0.25) => { const o = jellies.get(el); if (o) { o.x = Math.min(a,0.075); o.v = 0; } };
+const kick = (el, a = 0.25) => { const o = jellies.get(el); if (o) { o.x = Math.min(a,0.075); o.v = 0; jAct.add(el); } };
 // (0.8) 말캉 버튼: 매 프레임 전체를 돌지 않고 움직이는 것만(누르기·꾹 누르기·코드가 흔들 때 jAct에 넣음)
-const jAct = new Set();
+const jAct = new Set(); let jSweep = 0;
 function tickJelly(dt) {
   dt=Math.min(dt,1/30);
-  for(const [el,o] of jellies){if(!el.isConnected){jellies.delete(el);jAct.delete(el);clearTimeout(o.timer);continue;}if(o.target||o.gt||o.v||o.gv||o.x||o.g)jAct.add(el);}   // 바깥 코드가 값을 바꾼 버튼도 잡음(가벼운 숫자 검사만)
+  if((jSweep=(jSweep+1)&63)===0)for(const [el,o] of jellies)if(!el.isConnected){jellies.delete(el);jAct.delete(el);clearTimeout(o.timer);}   // 사라진 버튼 정리는 1초에 한 번
   for (const el of jAct) {
     const o = jellies.get(el);
     if (!o || !el.isConnected) { jAct.delete(el); if (o && !el.isConnected) jellies.delete(el); continue; }
@@ -343,7 +331,7 @@ function featNews() {                                                // 새로 �
 }
 const lobbyFlags = () => ({ pond: !!meta.fresh.pond, hall: !!meta.fresh.hall, honors: [...meta.honors], shop: meta.total.runs > 0 && meta.shopSeen !== dayKey() });   // 로비 그림용: 새 항목 느낌표 · 트로피
 function goLobby() {
-  iris(() => { ov.hidden = true; s = createLobby({ skin, hat: hatOn(), flags: lobbyFlags(), portrait: VH > VW, hide: lobbyHide(), species: curSpecies() }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; syncRunBtn(); if (!updNews()) featNews(); if (s.lobby.v === 2 && meta.total.runs === 0) tip("lobbyV2", "시설 이름을 보고 가까이 가면 F / 버튼으로 열어요 · 워프 게이트에서 출발!", 1); });   // 업데이트 공지 뜨면 기능 알림은 다음 로비로(겹침 금지)
+  iris(() => { ov.hidden = true; s = createLobby({ skin, hat: hatOn(), flags: lobbyFlags(), portrait: VH > VW, hide: lobbyHide(), species: curSpecies() }); setScene("lobby"); sfx.setBgm("lobby"); acc = 0; syncRunBtn(); if (!updNews()) featNews(); if (s.lobby.v === 2 && meta.total.runs === 0) tip("lobbyV2", "모험은 워프 게이트에서 시작해요!", 1); });   // 업데이트 공지 뜨면 기능 알림은 다음 로비로(겹침 금지)
 }
 function start() {
   redraw = true; ov.hidden = true; setScene("game"); COMBO.hidden = true; sfx.setBgm(stageSong(0));
@@ -355,7 +343,7 @@ function start() {
   syncRules();
   if (D) s.dailyRec = !D.done;
   document.body.classList.toggle("nogoo", !s.feat.goo);
-  if(!s.el?.pending)setTimeout(() => (s?.el ? banner("삼원소","웅덩이를 밟아 원소폭발을 충전하세요") : gm === "rush" ? banner(MODES.rush.name, `${MODES.rush.dur}초 뒤 첫 보스`) : gm === "daily" ? banner(MODES.daily.name, D.done ? "연습 판(기록은 오늘 첫 판만)" : `${SPECIES[D.species].name} · ${triMode?"삼원소":SKILLS[D.skill].name}`) : banner(STAGES[0].name, gm === "endless" ? "5단계 뒤에도 계속" : "보스 처치 시 기술 해금")), 500); acc = 0; selSlot = 0; settled = null;
+  if(!s.el?.pending)setTimeout(() => (s?.el ? banner("삼원소","웅덩이를 밟으면 원소폭발이 차올라요") : gm === "rush" ? banner(MODES.rush.name, `${MODES.rush.dur}초 뒤 첫 보스`) : gm === "daily" ? banner(MODES.daily.name, D.done ? "연습 판(기록은 오늘 첫 판만)" : `${SPECIES[D.species].name} · ${triMode?"삼원소":SKILLS[D.skill].name}`) : banner(STAGES[0].name, gm === "endless" ? "3단계 뒤에도 계속" : "보스 처치 시 기술 해금")), 500); acc = 0; selSlot = 0; settled = null;
   juice.reset(); buildHearts(); hud(true); pickKey = ""; drawPicker(); unlockMsg = ""; holdCard = 0;          // 기술 창은 미리 만들어 둠
   warmPopups();
 }
@@ -511,21 +499,21 @@ function drawBackup() {
   const c = bkCode && bkCode.code, t = $("backupTxt"); t.textContent = c || "--------"; t.classList.toggle("long", !!c && c.length > CODE_N);
   $("backupCopy").disabled = !c; $("backupCopy").classList.toggle("dim", !c); $("backupCopy").classList.toggle("butter", !!c);
   $("backupAt").textContent = !c ? "아직 만든 코드가 없어요" : `${dayTx(bkCode.at)} 저장`;
-  $("backupNote").textContent = c && c.length > CODE_N ? "여기는 서버가 없어서 긴 코드로 만들어요" : "코드는 만든 순간의 진행도를 담아요. 더 플레이했으면 새로 만들어요";
+  $("backupNote").textContent = c && c.length > CODE_N ? "여기는 서버가 없어서 긴 코드로 만들어요" : "코드를 만든 때까지의 진행도만 담겨요. 더 플레이했다면 새로 만들어 주세요";
 }
 jelly($("backupBtn"), () => { drawBackup(); openDim("backupDim"); }, "click");
 jelly($("backupNew"), async () => { if (bkBusy) return; bkBusy = true; $("backupNew").textContent = "만드는 중...";
   try { const N = await within(net(), 10000); let code;
     if (N) { let d = await packSave(); if (d.length > 240000) d = await packSave(true); code = await within(netPut(N, d), 15000); } else code = await packSave();
     bkCode = { code, at: Date.now() }; try { localStorage.setItem("goo10.backup", JSON.stringify(bkCode)); } catch {} drawBackup(); sfx.play("buy");
-  } catch { sfx.play("locked"); toast("서버에 연결하지 못했어요. 잠시 뒤 다시 눌러요"); }
+  } catch { sfx.play("locked"); toast("서버에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요"); }
   bkBusy = false; $("backupNew").textContent = "새 코드 만들기"; }, "click");
-jelly($("backupCopy"), () => { if (!bkCode) return; const no = () => toast("코드를 길게 눌러 직접 복사해요"); try { navigator.clipboard.writeText(bkCode.code).then(() => toast("코드를 복사했어요"), no); } catch { no(); } }, "click");
+jelly($("backupCopy"), () => { if (!bkCode) return; const no = () => toast("코드를 길게 눌러 복사해 주세요"); try { navigator.clipboard.writeText(bkCode.code).then(() => toast("코드를 복사했어요"), no); } catch { no(); } }, "click");
 // 백업 코드 입력 창: 찾기 → 저장 내용 확인 → 한 번 더 눌러 바꾸기
 let found = null, codeSeq = 0;
 const CI = $("codeIn"), codeMsg = (tx, bad) => { $("codeMsg").textContent = tx; $("codeMsg").classList.toggle("bad", !!bad); };
 const isLong = v => /^\s*PSL10A\d\./.test(v);
-function codeReset() { found = null; codeSeq++; const command=CI.value==="DEV"; const ok = command || isLong(CI.value) || CI.value.length === CODE_N; $("codeGo").textContent = tr(command?(devUnlocked?"개발자 옵션 끄기":"개발자 옵션 켜기"):"저장 찾기"); $("codeGo").classList.toggle("dim", !ok); $("codeGo").classList.toggle("mint", ok); $("codeGo").classList.remove("pink"); codeMsg("백업 코드 8자리를 입력해요"); }
+function codeReset() { found = null; codeSeq++; const command=CI.value==="DEV"; const ok = command || isLong(CI.value) || CI.value.length === CODE_N; $("codeGo").textContent = tr(command?(devUnlocked?"개발자 옵션 끄기":"개발자 옵션 켜기"):"저장 찾기"); $("codeGo").classList.toggle("dim", !ok); $("codeGo").classList.toggle("mint", ok); $("codeGo").classList.remove("pink"); codeMsg("백업 코드 8자리를 입력해 주세요"); }
 function openCode() { CI.value = ""; codeReset(); openDim("codeDim"); if (!coarse) setTimeout(() => CI.focus(), 60); }
 jelly($("codeBtn"), openCode, "click"); jelly($("codeBtn2"), openCode, "click");
 CI.addEventListener("input", e => { if (!e.isComposing && !isLong(CI.value)) { const v = CI.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_N); if (v !== CI.value) CI.value = v; } codeReset(); });
@@ -541,7 +529,7 @@ async function codeFind() {
     const o = await unpackSave(raw); if (me !== codeSeq) return; found = o; const m = loadMeta(JSON.stringify(o.meta));
     codeMsg(`${o.at ? dayTx(o.at) + " 저장 · " : ""}젤리 ${m.inf ? "∞" : +m.jelly || 0} · 마나석 ${m.inf ? "∞" : +m.mana || 0} · 끝낸 판 ${+m.total.runs || 0}`);
     $("codeGo").textContent = "이 저장으로 바꾸기"; $("codeGo").classList.replace("mint", "pink"); sfx.play("open");
-  } catch (e) { if (me !== codeSeq) return; sfx.play("locked"); codeMsg(e.message === "net" || (e.code && e.code !== "invalid_argument") ? "서버에 연결하지 못했어요. 잠시 뒤 다시 눌러요" : "맞는 저장이 없어요. 코드를 다시 확인해요", true); }
+  } catch (e) { if (me !== codeSeq) return; sfx.play("locked"); codeMsg(e.message === "net" || (e.code && e.code !== "invalid_argument") ? "서버에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요" : "맞는 저장이 없어요. 코드를 다시 확인해 주세요", true); }
 }
 jelly($("codeGo"), () => { if (!found) { codeFind(); return; } if (restoring) return;
   try { const m = loadMeta(JSON.stringify(found.meta)); m.savedAt = Date.now(); localStorage.setItem("proto10.meta", JSON.stringify(m)); if (found.run) localStorage.setItem("proto10.run", found.run); else localStorage.removeItem("proto10.run");
@@ -670,13 +658,13 @@ function drawMeta() {
       const l = curseLv(meta, C.id), L = l ? C.lv[l - 1] : null;
       return `<div class="mrow px ${l ? "cursed" : ""}"><div class="mtxt"><b>${C.name}</b><small>${L ? L.d : C.lv.map(x => `<span>${x.d}</span>`).join(" / ")}</small><i class="pips">${C.lv.map((_, i) => `<u class="${i < l ? "on" : ""}"></u>`).join("")}</i></div>
         <button class="jelly px ${l ? "pink" : ""}" data-curse="${C.id}">${l ? `${L.pt}점` : "끔"}</button></div>`;
-    }).join("") + `<p class="mnote"><span>처음 클리어 보상</span>: ${META.curseRewards.map(R => `<span>${R.pt}점 ${R.mana ? `마나석 ${R.mana}` : `${SKINS[R.skin].name} 스킨`}${(meta.curseGot || []).includes(R.pt) ? " ✓" : ""}</span>`).join(" · ")}</p>`;
+    }).join("") + `<p class="mnote"><span>첫 클리어 보상</span>: ${META.curseRewards.map(R => `<span>${R.pt}점 ${R.mana ? `마나석 ${R.mana}` : `${SKINS[R.skin].name} 스킨`}${(meta.curseGot || []).includes(R.pt) ? " ✓" : ""}</span>`).join(" · ")}</p>`;
   }
   else if (metaTab === "mana") h = MANA.unlocks.filter(U=>!U.skill).map(U => {                                     // 마나석으로 여는 기능
     const got = meta.unlocks.includes(U.id);
     return `<div class="mrow px ${got ? "got" : ""}"><div class="mtxt"><b>${U.name}</b><small>${U.desc}</small></div>
       ${got ? `<span class="done" aria-label="완료"></span>` : `<button class="jelly px" data-unl="${U.id}" ${meta.mana < U.cost ? "disabled" : ""}><i class="mic"></i>마나석 ${U.cost}</button>`}</div>`;
-  }).join("") + `<p class="mnote">마나석은 필드의 파란 돌더미를 공격해서 캐요 · 스킨은 슬라임 연못, 치장은 떠돌이 상인</p>`;
+  }).join("") + `<p class="mnote">마나석은 들판의 파란 돌더미를 공격해서 캐요</p>`;
   else if (metaTab === "skill") h = [...META.startSkills, ...STAGES.map(S => S.unlock), ...MANA.unlocks.filter(U => U.skill).map(U => U.skill)].filter((id, i, a) => SKILLS[id] && a.indexOf(id) === i).map(id => [id, SKILLS[id]]).map(([id, K]) => {   // 단계별 보스 해금 순서
     const open = skillOpen(meta, id), B = skillBoss(id);
     return `<div class="mrow px ${open ? "got" : ""}"><img src="${ICO[K.icon]}" alt=""><div class="mtxt"><b>${K.name}</b><small>${open ? (B ? `해금됨 · ${B.stage}단계 보스 보상` : MANA.unlocks.some(U => U.skill === id) ? "해금됨 · 마나석" : "처음부터 사용") : B ? `${B.stage}단계 보스 「${ENEMIES[B.boss].name}」 처치 시 해금` : `점액 제단 마나석 탭에서 해금`}</small></div>
@@ -765,11 +753,11 @@ const KC = (...k) => k.map(x => `<span class="kc">${x}</span>`).join("");
 const TUT = [   // (1.13) 한 줄 · 짧게(화면을 가리지 않게)
   { k: "move", t: "이동", pc: `<span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span>`, mo: "<span>왼쪽 화면 끌기</span>" },
   { k: "kill", t: "적 처치", pc: KC("E", "클릭"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[1] },
-  { k: "dash", t: "대시 · 적 탄에 닿으면 흡수", pc: KC("Space"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[0] },
-  { k: "absorb", t: "웅덩이 밟아 폭발 게이지 충전", pc: "", mo: "" },
+  { k: "dash", t: "대시로 적 탄 삼키기", pc: KC("Space"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[0] },
+  { k: "absorb", t: "웅덩이 밟아 게이지 채우기", pc: "", mo: "" },
   { k: "card", t: "카드 고르기", pc: KC("1", "2", "3"), mo: "" },
   { k: "ult", t: "원소폭발!", pc: KC("Shift"), mo: "<span>빛나는 버튼</span>", hl: () => SKB[2] },
-  { k: "boss", t: "흰 화살표가 뜨면 대시로 카운터", pc: KC("Space"), mo: "", hl: () => SKB[0] },
+  { k: "boss", t: "흰 화살표가 뜨면 대시로 반격", pc: KC("Space"), mo: "", hl: () => SKB[0] },
 ];
 const TUT_EV = { kill: "kill", dash: "dash", absorb: "absorb", ultimate: "ult", stageClear: "boss" };
 let tutDone = {}, tutForce = false; try { tutDone = JSON.parse(localStorage.getItem("proto10.tut")) || {}; tutForce = localStorage.getItem("proto10.tutForce") === "1"; } catch {}
@@ -778,7 +766,7 @@ const tutSave = () => { try { localStorage.setItem("proto10.tut", JSON.stringify
 function tutMark(k) {
   if (tutDone[k] || !TUT.some(q => q.k === k)) return;
   const cur = TUT.find(q => !tutDone[q.k]); tutDone[k] = 1;
-  if (TUT.every(q => tutDone[q.k])) { tutForce = false; tutSave(); toast("튜토리얼 완료! 즐거운 모험 되세요"); sfx.play("upgrade"); }
+  if (TUT.every(q => tutDone[q.k])) { tutForce = false; tutSave(); toast("튜토리얼 끝! 이제 진짜 모험이에요"); sfx.play("upgrade"); }
   else { tutSave(); if (cur && cur.k === k) sfx.play("comboMark"); }
   tutShow();
 }
@@ -795,7 +783,7 @@ function tutShow() {
   if (key === tutKey) return; tutKey = key;
   if (!q) { el.hidden = true; return; }
   const keys = feed ? "" : coarse ? q.mo : q.pc;
-  el.innerHTML = `<i class="tn">${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${feed ? "웅덩이 밟기 = 폭발 충전" : q.t}</b>${keys ? `<span class="tk">${keys}</span>` : ""}<button class="jelly tskip" id="tutSkip">건너뛰기</button>`;
+  el.innerHTML = `<i class="tn">${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${feed ? "큰 웅덩이 밟아 폭발 충전" : q.t}</b>${keys ? `<span class="tk">${keys}</span>` : ""}<button class="jelly tskip" id="tutSkip">건너뛰기</button>`;
   el.hidden = false; el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
   jelly($("tutSkip"), () => { for (const q of TUT) tutDone[q.k] = 1; tutForce = false; tutSave(); tutShow(); }, "click");
 }
@@ -858,15 +846,15 @@ function syncRules() {
   input.ui.skillTap.fill(false); input.ui.skillBtn.fill(false);
 }
 if(CFG.elements) {
-  ov.querySelector("p").textContent="웅덩이를 밟아 원소폭발을 충전하세요";
+  ov.querySelector("p").textContent="웅덩이를 밟으면 원소폭발이 차올라요";
   for(const [id,K] of Object.entries(ELEMENTS)) {
-    ICO["element_"+id]=icon("element_"+id);
+    lazyIco(ICO,"element_"+id);
     for(const skill in SKILL_DEFS) {
       const key="action_"+skill+"@"+id;
-      ICO[key]=icon(key);
+      lazyIco(ICO,key);
       if(CFG.skillIcons||CFG.rebootUi)for(const branch of ["base","a","b"]){
         const asset="ab_skill_"+id+"_"+(skill==="ult"?"burst":skill)+"_"+branch;
-        ICO[asset]=icon(asset,2);
+        lazyIco(ICO,asset,2);
       }
     }
     if(!CFG.switchElements)continue;
@@ -968,7 +956,7 @@ function openDim(id) {
   if(id==="guideDim")for(const n of $$(".siteHelp"))n.hidden=!(CFG.explore111&&(scene==="game"?s.el:triMode));
   if(id==="guideDim")for(const [i,n] of $$(".combatHelp").entries()){
     n.hidden=!(CFG.combat109&&(scene==="game"?s.el:triMode));
-    if(CFG.absorb110&&i%2===0)n.textContent=tr("대시 시작 0.1초 안에 날아오는 탄을 흡수해요. 다음 공격에 담아 쏜 적에게 돌려줘요.");
+    if(CFG.absorb110&&i%2===0)n.textContent=tr("탄에 닿기 직전에 대시하면 탄을 삼켜요. 다음 공격 때 쏜 적에게 되돌려 줘요.");
   }
   if(id==="guideDim") for(const n of $$("[data-tri]")) {
     n._old??=n.__ko||n.firstChild?.__ko||n.textContent;
@@ -1053,20 +1041,20 @@ function drawCards() {
   if(evo){
     ct.hidden=true;
     $("cardTitle").textContent=tr(s.offer[0].parent)+" · "+tr("카드 진화");
-    $("cardDim").querySelector(".sub").textContent=tr("이번 판 동안 유지돼요");
+    $("cardDim").querySelector(".sub").textContent=tr("이번 판 내내 이어져요");
     $("cards").innerHTML=s.offer.map((c,i)=>slotHtml(`<button class="jelly px ${i?"sky":"butter"} card epic" data-card="${i}"><span class="rar">★ ${c.path}</span><span class="ci round mint"><img src="${ICO["element_"+s.el.id]}" alt=""></span><b>${tr(c.name)}</b><small>${tr(c.desc)}</small><kbd>${i+1}</kbd></button>`)).join("");
     wireSlots($("cards"),i=>choose(i));
     return;
   }
   if(s.el?.pending){
     $("cardTitle").textContent="원소 선택";
-    $("cardDim").querySelector(".sub").textContent="선택한 원소는 이번 판 동안 유지돼요";
+    $("cardDim").querySelector(".sub").textContent="고른 원소로 이번 판을 끝까지 싸워요";
     $("cards").innerHTML=s.offer.map((c,i)=>slotHtml(`<button class="jelly px ${c.fr} card" data-card="${i}"><span class="ci round ${c.fr}"><img src="${ICO["element_"+c.element]}" alt=""></span><b>${c.name}</b><small>${c.desc}</small><kbd>${i+1}</kbd></button>`)).join("");
     wireSlots($("cards"),i=>choose(i));return;
   }
   const rec = recommendCards(s, s.offer);
   $("cardTitle").textContent = s.offer.boss ? "보스 보상! 전설 카드" : "강화 카드!";
-  $("cardDim").querySelector(".sub").textContent = s.offer.boss ? "전설 1장 확정 · 한 장을 골라요" : (s.el&&CFG.manualUpgrades?"한 장을 골라요":"한 장을 골라요 · 강화석이 모일 때마다 나와요");
+  $("cardDim").querySelector(".sub").textContent = s.offer.boss ? "전설 1장 확정 · 한 장을 골라요" : (s.el&&CFG.manualUpgrades?"한 장을 골라요":"마음에 드는 한 장을 골라요");
   $("cards").innerHTML = s.offer.map((c, i) => {
     const R = CARDS.rarity[c.rarity] || CARDS.rarity.common, tag = c.kind==="build"?tr("공격 전환"):c.kind === "skill" ? "기술" : c.kind === "goo" ? "웅덩이" : c.syn ? "시너지" : "패시브";
     return slotHtml(`<button class="jelly px ${R.fr} card ${c.rarity}" data-card="${i}"><span class="rar">${AB[c.rarity]?`<img class="rarity-art" src="${AB[c.rarity]}" alt="">`:""}${R.name} · ${tag}</span><span class="ci round mint"><img src="${s.el?cardIco113(c):(CFG.rebootUi&&AB[(({magnet:"magnet",gulp:"charge",deepGulp:"charge",gooShield:"defense",tough:"defense",golden:"recovery",undying:"recovery"})[c.id])])||ICO[c.icon] || ICO.icoAtk}" alt=""></span><b>${CFG.live97.evolution&&s.bossKills>0&&c.kind==="build"?"★ ":""}${tr(c.name)}</b><small>${tr(c.desc)}${c.kind==="build"&&c.syn?" · "+tr(c.combo)+(c.bonus96?" + "+tr(c.bonus96):""):""}</small>${c.syn ? `<span class="syn">시너지</span>` : ""}${rec.includes(i) ? `<span class="rec">추천</span>` : ""}<kbd>${i + 1}</kbd></button>`);
@@ -1219,7 +1207,7 @@ function drawDiffs() {
   if (gm === "daily") {                                              // 오늘의 도전: 슬라임·기술·난이도 고정
     const D = daily(); $("starts").hidden = true; $("startsSub").hidden = true; $("spcSub").hidden = false;
     $("spcSub").innerHTML = `<b>${SPECIES[triMode&&SPECIES[D.species].extra?"base":D.species].name}</b> · <span>${triMode?"삼원소":SKILLS[D.skill].name}</span> · <span>${D.done ? "연습 판" : "오늘 첫 판 기록"}</span>`;
-    $("diffs").innerHTML = `<button class="jelly px butter" data-diff="normal"><b>${tr(DIFFS.normal.name)}</b><small>${tr("보상")} ×${META.diffMul.normal} · 오늘의 도전은 보통 고정</small></button>`;
+    $("diffs").innerHTML = `<button class="jelly px butter" data-diff="normal"><b>${tr(DIFFS.normal.name)}</b><small>${tr("보상")} ×${META.diffMul.normal} · 오늘의 도전은 '보통'으로만</small></button>`;
     $$("[data-diff]").forEach(b => jelly(b, () => { diff = "normal"; closeDim(); setTimeout(() => iris(start), 80); }, "click")); return;
   }
   const SPK = curSpecies(), SPC = SPECIES[SPK]; $("spcSub").hidden = SPK === "base"; $("spcSub").innerHTML = SPK === "base" ? "" : `<b>${SPC.name}</b> · <span>${triMode&&SPC.extra?"삼원소에서는 기본 슬라임 능력 적용":SPC.desc}</span>`;
@@ -1241,11 +1229,11 @@ function drawDiffs() {
 }
 // 조작 가이드: PC / 모바일 탭 (기기에 맞는 쪽이 먼저 열림)
 function selectTab(t, quiet) {
-  $$(".tabs button").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === t));
+  $$("[data-tab]").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === t));
   $$("[data-pane]").forEach(p => (p.hidden = p.dataset.pane !== t));
   if (!quiet) sfx.play("tab");
 }
-$$(".tabs button").forEach(b => jelly(b, () => selectTab(b.dataset.tab), null));
+$$("[data-tab]").forEach(b => jelly(b, () => selectTab(b.dataset.tab), null));   // 조작 가이드 탭만(점액 제단 탭까지 잡아 탭이 모두 선택돼 보이던 문제)
 
 // 설정: 음량 게이지 · 음소거 · 배경음악 3곡
 function drawSettings() {
@@ -1329,7 +1317,7 @@ function drawPicker(force) {
       const cost=elementUpgradeCost(s,id);
       const buttons=free.filter(c=>c.skill===id).map(c=>`<button class="jelly px butter dev-up" data-dev-skill="${id}" data-dev-branch="${c.branch||""}" ${s.offer||(!s.freeStones&&s.stones<cost)?"disabled":""}><span>${c.branch?c.name:s.freeStones?"무료 강화":"강화"}</span> ${s.freeStones?"":"◆"+cost}</button>`).join("");
       return `<article><img alt="" src="${actionIcon(id,s.el.id,s.branch[id])}"><div><b>${["Space","E","Shift"][i]} · <span>${K.name}</span> Lv${s.lv[id]}</b><small>${b?`<span>${b.name}</span> · <span>${b.desc}</span>`:`<span>${B.A.desc}</span> / <span>${B.B.desc}</span>`}</small><div class="dev-up-row">${buttons}</div></div></article>`;
-    }).join("")+"<small>강화석으로 기술을 직접 강화하세요</small><small>카드로 고른 분기는 이번 판 내내 유지돼요</small><small>대시 3단계부터 무적 연장 · 카운터로 보호와 추가 충전</small><small>웅덩이를 밟아 원소폭발을 충전하세요</small>";
+    }).join("")+"<small>강화석으로 기술을 직접 강화하세요</small><small>카드로 고른 분기는 이번 판 내내 유지돼요</small><small>대시 3단계부터 무적 연장 · 카운터로 보호와 추가 충전</small><small>웅덩이를 밟으면 원소폭발이 차올라요</small>";
     $$("[data-dev-skill]",$("elBook")).forEach(b=>jelly(b,()=>{
       if(manualElementUpgrade(s,b.dataset.devSkill,b.dataset.devBranch||null)){flush();hud(true);drawPicker(true);saveRun();}
     },"click"));
@@ -1361,7 +1349,7 @@ function drawPicker(force) {
 }
 function drawClassicElementPicker() {
   const paths=BUILD_CARDS.filter(c=>s.cards[c.id]&&s.evo99?.[c.id]).map(c=>tr(EVOLUTION99.options[c.id][s.evo99[c.id]==="B"?1:0][0]));
-  $("choiceHint").textContent=CFG.choice99&&paths.length?"★ "+paths.join(" · "):"공격 예고를 보고 대시로 피하세요";
+  $("choiceHint").textContent=CFG.choice99&&paths.length?"★ "+paths.join(" · "):"붉은 예고가 보이면 대시로 피해요";
   const E=CFG.playerElements?ELEMENTS[s.el.id]:SKINS[s.skin],F=El.field(s);
   $("pStones").textContent=stoneTxt();
   $("elBook").innerHTML='<div class="el-context"><img alt="" src="'+(CFG.playerElements?ICO["element_"+s.el.id]:skinIco(s.skin))+'"><span>'+E.name+'</span><span>·</span><span>'+(F?.name||STAGES[0].name)+'</span></div>';
@@ -1381,7 +1369,7 @@ function openElementDetail(id,focusBranch) {
   const buttons=available.map(c=>'<button class="jelly px '+(c.branch===focusBranch?'butter':'sky')+'" data-dev-skill="'+id+'" data-dev-branch="'+(c.branch||"")+'" '+(can?'':'disabled')+'><span>'+(c.branch?c.name:s.freeStones?'무료 강화':'강화')+'</span> '+(s.freeStones?'':'◆'+cost)+'<small>'+(c.branch?B[c.branch].desc:B.upgrade)+'</small></button>').join("");
   $("detail").innerHTML='<h2><span class="grow">'+K.name+'</span><button class="jelly px pink x" data-close aria-label="닫기"><img src="'+ICO.uiClose+'" alt=""></button></h2>'+
     '<div class="top"><div class="big px mint"><img src="'+actionIcon(id,s.el.id,br||focusBranch)+'" alt=""></div><div style="display:grid;gap:6px"><span>'+(CFG.playerElements?ELEMENTS[s.el.id]:SKINS[s.skin]).name+'</span><div class="pips">'+Array.from({length:B.max},(_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join("")+'</div><span>Lv'+l+'</span></div></div>'+
-    '<p>'+(br?B[br].name:"분기 선택")+'</p><p>'+(br?B[br].desc:"선택한 분기는 이번 판 동안 유지돼요")+'</p>'+
+    '<p>'+(br?B[br].name:"분기 선택")+'</p><p>'+(br?B[br].desc:"선택한 분기는 이번 판 내내 이어져요")+'</p>'+
     '<p class="next">'+(cost==null?"최종 진화":B.upgrade)+'</p><div class="acts">'+buttons+'</div>';
   if(open.at(-1)!=="detailDim")openDim("detailDim");
   jelly($("detail").querySelector("[data-close]"),()=>closeDim(),"click");
@@ -1400,7 +1388,7 @@ function openDetail(id) {
     <p>${cur}</p><p class="next">${next}</p>
     <div class="acts">${up}${at >= 0 ? `<button class="jelly px lilac" data-un>해제 (칸 ${at + 1})</button>` : `<button class="jelly px mint" data-eq>장착</button>`}</div>`;
   if(open.at(-1)!=="detailDim")openDim("detailDim");
-  const big = $("detail").querySelector(".big"); jellies.set(big, { el: big, x: 0, v: 0, target: 0, g: 0.35, gv: 4, gt: 0 });
+  const big = $("detail").querySelector(".big"); jellies.set(big, { el: big, x: 0, v: 0, target: 0, g: 0.35, gv: 4, gt: 0 }); jAct.add(big);
   jelly($("detail").querySelector("[data-close]"), closeDim, "click");
   $$("[data-up]", $("detail")).forEach(b => jelly(b, () => { if (upgrade(s, id, b.dataset.up || undefined)) { flush(); openDetail(id); } }, "click"));
   const eq = $("detail").querySelector("[data-eq]"); if (eq) jelly(eq, () => { tapEquip(id); openDetail(id); }, "click");
@@ -1493,7 +1481,7 @@ function banner(big, small, ico) {
 // 결과 화면: 한 줄 요약 + 결산 타일(아이콘 + 숫자). 필수(젤리·마나석·처치·보스) 먼저, 칸이 모자라면 나머지는 '+n개'
 function result(win) {
   const m = Math.floor(s.t / 60), sec = String(Math.floor(s.t % 60)).padStart(2, "0");
-  const gm = s.gm || "normal", MD = gm !== "normal" ? MODES[gm].name + " · " : "", where = gm === "endless" && s.loop ? `${s.loop}바퀴 · ${El.field(s)?.name||STAGES[s.stage].name}` : `${s.stage + 1}단계 ${El.field(s)?.name||STAGES[s.stage].name}`;
+  const gm = s.event || s.gm || "normal", MD = gm !== "normal" ? MODES[gm].name + " · " : "", where = gm === "endless" && s.loop ? `${s.loop}바퀴 · ${El.field(s)?.name||STAGES[s.stage].name}` : `${s.stage + 1}단계 ${El.field(s)?.name||STAGES[s.stage].name}`;
   screen(win ? "클리어!" : "녹아내렸다", `${MD}${tr(DIFFS[s.diff].name)} ×${META.diffMul[s.diff]} · ${win ? "모든 단계 클리어" : where} · ${m}:${sec}`, "다시 하기");
   const T = (ic, v, label, cls = "") => `<div class="lt ${cls}">${ic}<b>${v}</b><small>${label}</small></div>`, img = u => `<img src="${u}" alt="">`;
   // 얻은 전리품만(통계·0개 항목은 빼고): 젤리 · 마나석 · 새 기술 · 유물 · 과제·명예·저주 보상
@@ -1583,7 +1571,7 @@ function handle(e) {
     case "element": sfx.play("equip"); break;
     case "ultReady": sfx.play("gooOn"); kick(SKB[2],0.32); break;
     case "ultimate": sfx.play("split"); kick(SKB[2],0.36); break;
-    case "absorb": sfx.play("absorb"); if(s.el) {if(e.first) tip("charge","웅덩이를 밟아 원소폭발을 충전하세요",2);break;} bump($("goo")); if (e.first) tip("absorb", `웅덩이를 밟으면 그 색 게이지가 차요.<br><b>흰 눈금</b>을 넘기면 모든 공격에 효과! (게이지를 누르면 설명)`); break;
+    case "absorb": sfx.play("absorb"); if(s.el) {if(e.first) tip("charge","웅덩이를 밟으면 원소폭발이 차올라요",2);break;} bump($("goo")); if (e.first) tip("absorb", `웅덩이를 밟으면 그 색 게이지가 차요.<br><b>흰 눈금</b>을 넘기면 모든 공격에 효과! (게이지를 누르면 설명)`); break;
     case "gooOn": sfx.play("gooOn"); tip("gooOn_" + e.col, `<b style="color:${GCOL[e.col]}">${(GOO.colors[e.col] || GOO.colors.red).name} 켜짐</b> · 모든 공격에 ${({ red: "화상", blue: "둔화", yellow: "쿨타임 가속" })[e.col]}`, 2); break;
     case "skillUnlock": sfx.play("slotOpen"); unlockMsg = `${SKILLS[e.id].name}${e.slot >= 0 ? ` · 버튼 ${e.slot + 1}에 장착` : " · 강화 창(R)에서 바꿔 끼기"}${e.perm ? " · 영구 해금!" : ""}`;
       banner("새 기술!", unlockMsg, ICO[SKILLS[e.id].icon]); holdCard = performance.now() + 2200;
@@ -1625,12 +1613,12 @@ function handle(e) {
     case "aura113": if ((auraN = (auraN + 1) % 3) === 0) sfx.play("aura113"); break;   // 1초마다라 3번에 1번만
     case "bloom113": sfx.play("bloom113"); break;
     case "rush113": sfx.play("rush113"); break;
-    case "bossForm": buildHearts(); hud(true); banner(tr(e.name)+" "+tr("변신!"), tr("원소폭발 = 보스 전용 기술")); sfx.play("bossLand"); break;   // (1.22) 고대진화
+    case "bossForm": buildHearts(); hud(true); banner(tr(e.name)+" "+tr("변신!"), tr("원소폭발로 보스 기술을 써 봐요!")); sfx.play("bossLand"); break;   // (1.22) 고대진화
     case "bossUlt": sfx.play("shock113"); break;
-    case "orb122": sfx.play("warn"); pop(e.x,e.y-40,tr("돌진으로 튕겨내!"),"#ffdf85","small"); break;   // (1.22)
-    case "orbParry122": sfx.play("shock113"); pop(e.x,e.y-14,tr("튕겨냄!"),"#ffffff","small"); break;
+    case "orb122": sfx.play("warn"); pop(e.x,e.y-40,tr("대시로 튕겨 내!"),"#ffdf85","small"); break;   // (1.22)
+    case "orbParry122": sfx.play("shock113"); pop(e.x,e.y-14,tr("튕겨 냈다!"),"#ffffff","small"); break;
     case "orbHit122": sfx.play("bossLand"); pop(e.x,e.y-40,tr("기절!"),"#ffdf85"); break;
-    case "phase122": sfx.play("warn"); pop(e.x,e.y-44,tr("2페이즈!"),"#ff8a8a"); break;
+    case "phase122": sfx.play("warn"); pop(e.x,e.y-44,tr("분노!"),"#ff8a8a"); break;
     case "tmpHeart": sfx.play("heal"); if (!e.quiet) pop(e.x, e.y - 8, "임시 체력 +1", "#ffb02e"); break;
     case "heal": sfx.play("heal"); if (e.item) pop(e.x, e.y - 8, "+1", "#ff4d7d"); break;
     case "stone": sfx.play("stone"); bump(RES); kick($("slimeBtn"), 0.12); break;
