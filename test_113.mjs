@@ -32,7 +32,7 @@ for(const [i,id] of ["fire","water","grass"].entries()){const s=createGame(3);pi
 {const s=createGame(5);pickCard(s,1);s.p.inv=0;s.en=[];s.tut113="kill";const t0=s.stageT,hp=s.p.hp;
  for(let i=0;i<120*20;i++)tick(s);
  assert.equal(s.stageT,t0,"boss clock frozen");assert(s.en.length>=3&&s.en.every(e=>e.tut113),"tutorial dummies");assert.equal(s.p.hp,hp,"dummies harmless");
- s.tut113="ult";tick(s);assert(s.el.charge>=100);const el=s.en.filter(e=>e.tut113&&e.eliteSpawn);assert.equal(el.length,4);
+ s.tut113="ult";tick(s);s.el.charge=0;s.splats=[];tick(s);assert(s.splats.some(q=>q.tutFill),"puddle respawns");const pud=s.splats.find(q=>q.tutFill);assert(pud,"tutorial puddle");s.p.x=pud.x;s.p.y=pud.y-2;tick(s);assert(s.el.charge>=100,"puddle fills burst");const el=s.en.filter(e=>e.tut113&&e.eliteSpawn);assert.equal(el.length,4);
  s.lv.ult=0;s.branch.ult="A";const k=[];k[2]=true;tick(s,k);run(s,80);assert(el.every(e=>e.dead||e.hp<=0),"burst clears elites");
  s.tut113=null;run(s,10);assert(s.stageT>t0);}
 // boss rush: staying far makes the boss shoot and charge in

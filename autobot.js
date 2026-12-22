@@ -42,11 +42,15 @@ function zones(s) {
     else if (K.ranged) Z.push({ id: e.id, path: [e.x, e.y, e.dx, e.dy, Math.min(120, K.ranged.speed * K.ranged.life), 3] });
     else if (K.lunge && K.ai === "chase" && e.dx + e.dy !== 0) Z.push({ id: e.id, path: [e.x, e.y, e.dx, e.dy, K.lunge.speed * K.lunge.time + K.r, K.r * 2 + 2] });
   }
-  for (const q of s.epools) if (q.tele > 0||q.bossCast) Z.push({ inner:q.inner,id: "pool" + q.x + q.y, circ: [q.x, q.y, q.r] });
+  for (const q of s.epools) if (q.tele > 0||q.bossCast) Z.push({ inner:q.inner,arc:q.arc,id: "pool" + q.x + q.y + (q.arc?q.arc[0].toFixed(1):""), circ: [q.x, q.y, q.r] });
   return Z;
 }
 function escape(z, p) {
-  if (z.circ) { const [x, y, r] = z.circ, d = Math.hypot(p.x - x, p.y - y); if(z.inner&&d<z.inner)return null; if(z.inner&&d<(r+z.inner)*.5)return {x:(x-p.x)/d,y:(y-p.y)/d};if (d > r + 5) return null; return d < 0.5 ? { x: 1, y: 0 } : { x: (p.x - x) / d, y: (p.y - y) / d }; }
+  if (z.circ) { const [x, y, r] = z.circ, d = Math.hypot(p.x - x, p.y - y);
+    if (z.arc) {                                                       // (1.22) 부채꼴: 밖이면 안전 · 안이면 가까운 변 쪽으로
+      if (d > r + 5) return null; const v = Math.atan2(p.y - y, p.x - x) - z.arc[0], k = Math.atan2(Math.sin(v), Math.cos(v)); if (Math.abs(k) > z.arc[1] + .1) return null;
+      const g = k >= 0 ? 1 : -1, w = z.arc[0] + k; return { x: -Math.sin(w) * g, y: Math.cos(w) * g };
+    } if(z.inner&&d<z.inner)return null; if(z.inner&&d<(r+z.inner)*.5)return {x:(x-p.x)/d,y:(y-p.y)/d};if (d > r + 5) return null; return d < 0.5 ? { x: 1, y: 0 } : { x: (p.x - x) / d, y: (p.y - y) / d }; }
   const [x, y, dx, dy, len, w] = z.path, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, rx = p.x - x, ry = p.y - y, u = rx * ux + ry * uy, v = -rx * uy + ry * ux;
   if (u < -4 || u > len + 4 || Math.abs(v) > w / 2 + 5) return null;
   const sg = v >= 0 ? 1 : -1; return { x: -uy * sg, y: ux * sg };
@@ -72,6 +76,8 @@ export function brain(cfg, rng, opt = {}) {
       else o = { mx: v.x, my: v.y, dash: false };
       const g = s.drops[0]; if (g && dist(g, p) < 50 && !tele) { const u = dir(p, g); o.mx = u.x; o.my = u.y; }
     }
+    const orb = s.eshots.find(b => b.orb && !b.back && Math.hypot(b.x - p.x, b.y - p.y) < 60);   // (1.22) 큰 유도탄: 대시로 튕겨내고, 못 하면 도망
+    if (orb && cfg.counter) { const d = Math.hypot(orb.x - p.x, orb.y - p.y) || 1, x = (orb.x - p.x) / d, y = (orb.y - p.y) / d, go = d < 34 && s.cd.dash <= 0; o = go ? { mx: x, my: y, dash: true, ax: x, ay: y } : { mx: -x, my: -y, dash: false }; if (go) run = null; }
     if (run && !(cfg.counter && o.dash)) { const l = Math.hypot(run.x, run.y) || 1; o.mx = run.x / l; o.my = run.y / l; o.dash = false; }
     const a = (rng() * 2 - 1) * cfg.err * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
     const rot = (x, y) => [x * c - y * sn, x * sn + y * c];

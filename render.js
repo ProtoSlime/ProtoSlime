@@ -1,7 +1,7 @@
 import { FOREST_LOBBY_ART, FOREST_LOBBY_MAPS, MEADOW_BG } from "./lobbyArt.js";
 import {bossOrigin,bossFrame,bossPattern,bossPaths} from "./bosses.js";
 import {clearOfOre} from "./resources.js";
-import {SITE_ART,BOSS_DEFS,BURST_CREST,COMBAT_FEEL as FEEL} from "./data.js";
+import {BOSS_FORM,SKILL_DEFS,SITE_ART,BOSS_DEFS,BURST_CREST,COMBAT_FEEL as FEEL} from "./data.js";
 import {eliteAttack,eliteSprite,eliteElement,elitePaths} from "./elite.js";
 import { MOB_ANIM } from "./elementArt.js";
 import { CREATURE_MOVES, FIELD_FLORA, ELEMENT_MOBS } from "./data.js";
@@ -1016,6 +1016,20 @@ export function createRenderer(ctx, atlas, hooks = {}) {
       px(x-side*3,y-1-k,glint,2,1);px(x-side*3,y-2-k,light,1,3);
     }
   }
+  function bossWedge(q,time,warning){   // (1.22) 120도 휩쓸기 장판
+    const [edge,light,base,dark]=ELEMENTS[q.affinity].pal;
+    const x=Math.round(q.x-ox),y=Math.round(q.y-oy),r=q.r,[a,h]=q.arc,t=Math.floor(time*10);
+    ctx.save();ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,a-h,a+h);ctx.closePath();ctx.clip();
+    ctx.globalAlpha=warning?.12+.22*q.k:.5;ctx.fillStyle=PALETTE[dark];ctx.fillRect(x-r,y-r,2*r,2*r);
+    ctx.globalAlpha=warning?.45:.7;ctx.fillStyle=warning?stripePat():PALETTE[base];
+    if(warning){ctx.fillRect(x-r,y-r,2*r,2*r);ctx.globalAlpha=.35;ctx.fillStyle=PALETTE[light];ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r*q.k,a-h,a+h);ctx.closePath();ctx.fill();}
+    else for(let j=-r;j<r;j+=3)ctx.fillRect(x-r,y+j+(t%3),r*2,1);
+    ctx.restore();
+    const hot=warning&&q.k>.76&&t%2;
+    for(let i=0;i<=40;i++){const v=a-h+2*h*i/40;px(q.x+Math.cos(v)*r-1,q.y+Math.sin(v)*r-1,hot?12:edge,2,2);}
+    for(const v of [a-h,a+h])for(let d=4;d<r;d+=3)px(q.x+Math.cos(v)*d-1,q.y+Math.sin(v)*d-1,edge,2,2);
+    if(!warning)for(let i=0;i<5;i++){const v=a-h+2*h*(i+.5)/5;elementSpark(q.affinity,q.x+Math.cos(v)*r*.6,q.y+Math.sin(v)*r*.6,time,i*2);}
+  }
   function bossShot(b,time){
     const id=b.affinity,t=time*13+(b.phase||0),k=Math.floor(t);
     const a=Math.atan2(b.vy,b.vx),x=Math.cos(a),y=Math.sin(a);
@@ -1023,9 +1037,11 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     const shift=water?Math.sin(t*1.2)*1.6:0;
     const frame="bp_"+id+"_shot"+k%4;
     const bx=Math.round(b.x),by=Math.round(b.y);
-    disc(bx,by,6,1,1,1);
-    disc(bx,by,5,12,12,1);
-    const size=pulse?18:water?15+Math.round(1.5*Math.sin(t)):14+k%3;
+    const g=b.big||1;   // (1.22) 큰 탄 = 같은 그림 확대
+    disc(bx,by,Math.round(6*g),1,1,1);
+    disc(bx,by,Math.round(5*g),12,12,1);
+    if(b.orb)disc(bx,by,Math.round(7*g)+(k%2),1,1,.35);
+    const size=Math.round((pulse?18:water?15+Math.round(1.5*Math.sin(t)):14+k%3)*g);
     elementSpark(id,b.x-6*x,b.y-6*y,time,b.phase);
     bossStamp(frame,b.x-y*shift,b.y+x*shift,a+(grass?.24*Math.sin(t):0),size,2/3);
     px(bx-1,by-1,12,3,3);
@@ -1033,6 +1049,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     else mote(id,b.x-10*x,b.y-10*y-2,k);
   }
   function bossFloor(q,time,warning=false){
+    if(q.arc)return bossWedge(q,time,warning);
     const [edge,light,base,dark]=ELEMENTS[q.affinity].pal;
     const x=Math.round(q.x-ox),y=Math.round(q.y-oy),r=q.r,inner=q.inner||0;
     const h=q.round?r:Math.round(r*.6),t=Math.floor(time*10);
@@ -1459,7 +1476,14 @@ export function createRenderer(ctx, atlas, hooks = {}) {
         bx*=1.13+bounce;by*=1.13-bounce;
         crest110(s.el.id,p.x,yy+(oy2+topRow(bid))*by+4,s.t);
       }
-      squish(bid, p.x, yy, bx, by, -8, oy2);
+      const BF=s.bm&&BOSS_FORM.art[s.el.id];                             // (1.22) 고대진화: 원소 보스 그림(걷기 · 쏠 때 공격 자세)
+      if(BF){
+        const pat=BOSS_DEFS[{fire:"boss1",water:"bossThief",grass:"boss2"}[s.el.id]].patterns,shooting=s.cd.shot>SKILL_DEFS.shot.cd*.55,dash=p.dashT>0;
+        const mv=Math.hypot(p.vx,p.vy)>8?Math.floor(s.t*7)%3:Math.floor(s.t*2)%2;
+        const id=dash?"boss_"+BF+"_"+pat[0].id+"_1":shooting?"boss_"+BF+"_"+pat[1].id+"_1":"boss_"+BF+"_move_"+mv,r=R[id]||R["boss_"+BF+"_move_0"];
+        const k=.72/1.3;if(r)squish(R[id]?id:"boss_"+BF+"_move_0",p.x,yy+2,(p.fx<0?-1:1)*bx*k,by*k,-Math.round(r.w/2),-r.h+4);
+        for(const o of s.bm.orbs||[])bossShot({x:o.x,y:o.y,vx:-Math.sin(o.a),vy:Math.cos(o.a),affinity:s.el.id,phase:o.i*2,big:.8},s.t);
+      }else squish(bid, p.x, yy, bx, by, -8, oy2);
       if(CFG.absorb110&&p.caught110?.until>s.t){
         const id=p.caught110.element,pal=ELEMENTS[id].pal,x=p.x-12,y=yy-7+Math.round(Math.sin(s.t*11)*2);
         disc(x,y,4,pal[3],pal[0],1);
@@ -1699,6 +1723,7 @@ export function createRenderer(ctx, atlas, hooks = {}) {
     for(const q of s.epools)if(q.tele>0&&visible(q.x,q.y,q.r+4)){
       if(q.bossCast)bossFloor({...q,k:1-q.tele/q.max},s.t,true);
       else Z.push({at:q.at??0,k:1-q.tele/q.max,circ:[q.x,q.y,q.r]});
+      if(q.drop&&q.tele<Math.min(q.max,.9))bossShot({x:q.x,y:q.y-q.drop*q.tele/Math.min(q.max,.9),vx:0,vy:1,affinity:q.affinity,phase:q.x%4,big:1.25},s.t);   // (1.22) 하늘에서 떨어지는 탄
     }
     if (!Z.length) return;
     Z.sort((a, b) => a.at - b.at);

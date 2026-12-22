@@ -2,7 +2,7 @@
 // 사용: node tools/build.mjs   (의존성 없음)
 import { readFileSync, writeFileSync } from "node:fs";
 import {packArtModule,unpackArt} from "./pack-art.mjs";
-const ORDER = ["bossArt","lobbyArt", "rebootArt", "forageArt", "elementArt", "eliteArt", "pngArt", "data", "resources", "atlas", "pixelui", "forage", "elements", "elite", "bosses", "explore", "core", "autobot", "render", "input", "sfx", "juice", "meta", "i18n", "main"];
+const ORDER = ["bossArt","lobbyArt", "rebootArt", "forageArt", "elementArt", "eliteArt", "pngArt", "data", "resources", "atlas", "pixelui", "forage", "elements", "elite", "x122", "bossmode", "bosses", "explore", "core", "autobot", "render", "input", "sfx", "juice", "meta", "i18n", "main"];
 import {CFG} from "../js/data.js";
 const includeForest=CFG.forestLobby;
 const mods = ORDER.map(name => {

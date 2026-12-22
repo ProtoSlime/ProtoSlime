@@ -226,7 +226,7 @@ function jelly(el, onTap, snd = "click", onLong = null) {
   const release = e => {
     clearTimeout(o.timer);
     if (o.target === 0 && !o.long) return;
-    o.target = 0; o.v = 0;
+    o.target = 0; o.v = -0.9;   // (1.22) 놓을 때 통 튕기며 복귀(말랑함 복구 · 예전보다 약하게)
     const R = o.rect, inside = !R || (e.clientX >= R.l && e.clientX <= R.r && e.clientY >= R.t && e.clientY <= R.b);
     const scrolled = o.easy ? !!o.sc && Math.abs(o.sc.scrollTop - o.st0) > 12 : performance.now() - tapEatT < 150 || o.sc && (Math.abs(o.sc.scrollTop - o.st0) > 2 || performance.now() - lastScroll < 180);   // 스크롤했거나 관성 스크롤 중 → 누름 아님
     pointerRejected = o.long || o.moved || scrolled || !inside;
@@ -240,7 +240,7 @@ function jelly(el, onTap, snd = "click", onLong = null) {
   el.addEventListener("keydown", e => { if (!e.repeat && !e.isComposing && !el.disabled && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); o.x = 0.055; o.v = 0; sfx.play(snd || "click"); activate(e); } });
   jellies.set(el, o); return o;
 }
-const kick = (el, a = 0.25) => { const o = jellies.get(el); if (o) { o.x = Math.min(a,0.055); o.v = 0; } };
+const kick = (el, a = 0.25) => { const o = jellies.get(el); if (o) { o.x = Math.min(a,0.075); o.v = 0; } };
 // (0.8) 말캉 버튼: 매 프레임 전체를 돌지 않고 움직이는 것만(누르기·꾹 누르기·코드가 흔들 때 jAct에 넣음)
 const jAct = new Set();
 function tickJelly(dt) {
@@ -249,12 +249,12 @@ function tickJelly(dt) {
   for (const el of jAct) {
     const o = jellies.get(el);
     if (!o || !el.isConnected) { jAct.delete(el); if (o && !el.isConnected) jellies.delete(el); continue; }
-    o.v += (-(o.x - o.target) * 520 - o.v * 33) * dt; o.x += o.v * dt;
-    o.gv += (-(o.g - o.gt) * 380 - o.gv * 30) * dt; o.g += o.gv * dt;
+    o.v += (-(o.x - o.target) * 480 - o.v * 17) * dt; o.x += o.v * dt;   // (1.22) 감쇠 낮춤 → 살짝 출렁임
+    o.gv += (-(o.g - o.gt) * 380 - o.gv * 22) * dt; o.g += o.gv * dt;
     if (Math.abs(o.x) + Math.abs(o.v) + Math.abs(o.g) + Math.abs(o.gv) < 2e-3 && !o.target && !o.gt) { o.x = o.v = o.g = o.gv = 0; if (el.style.transform) { el.style.transform = ""; el.style.willChange = ""; } jAct.delete(el); continue; }
     if (!el.style.willChange) el.style.willChange = "transform";   // 움직이는 동안만 레이어(원래 크기로 그린 뒤 늘림 → 테두리 유지)
-    const grow=Math.min(.065,Math.max(0,o.x+o.g));
-    el.style.transform = 'scale('+(1+(el.classList.contains("card")?grow*.2:grow)).toFixed(3)+')';
+    const k=Math.max(-.07,Math.min(.085,o.x+o.g))*(el.classList.contains("card")?.35:1);   // (1.22) 가로로 퍼지고 세로로 눌리는 말랑 변형
+    el.style.transform = 'scale('+(1+k).toFixed(3)+','+(1-k*.7).toFixed(3)+')';
   }
 }
 
@@ -596,7 +596,7 @@ function cloudPush(now) {
 addEventListener("pagehide", () => { if (restoring) return; try { const o = JSON.parse(localStorage.getItem("proto10.meta") || "null"); if (!o || (o.savedAt || 0) <= (meta.savedAt || 0)) localStorage.setItem("proto10.meta", JSON.stringify(meta)); } catch {} cloudPush(true); });   // 더 새로운 저장본(다른 탭 등)은 덮어쓰지 않음
 document.addEventListener("visibilitychange", () => { if (document.hidden) cloudPush(true); });
 const runInfo = fled => ({ element:s.el?.id, newSkills: s.newSkills, kills: s.stats.kills, elites: s.stats.elites || 0, absorbed: s.stats.absorbed, bossKills: s.bossKills, clear: s.mode === "clear", maxChain: s.stats.maxChain,
-  maxCombo: s.stats.maxCombo || 0, minutes: Math.floor(s.t / 60), diff: s.diff, fled, mana: s.manaGot || 0, bonus: s.forage ? s.forage.jelly : 0, cursePt: s.cursePt || 0, paid: s.paid, mode: s.gm || "normal", loop: s.loop || 0, t: s.t, day: dayKey(), dailyRec: !!s.dailyRec });
+  maxCombo: s.stats.maxCombo || 0, minutes: Math.floor(s.t / 60), diff: s.diff, fled, mana: s.manaGot || 0, bonus: s.forage ? s.forage.jelly : 0, cursePt: s.cursePt || 0, paid: s.paid, mode: s.event || s.gm || "normal", loop: s.loop || 0, t: s.t, day: dayKey(), dailyRec: !!s.dailyRec });
 function doSettle(fled) {                                          // 판 정산(한 판에 한 번)
   if (!s || settled || scene !== "game") return;
   settled = settle(meta, runInfo(fled)); settled.paid = s.paid || null;
@@ -784,17 +784,18 @@ function tutMark(k) {
 }
 function tutShow() {
   const el = $("tut");
-  const on = scene === "game" && s && s.el && !s.el.pending && s.mode === "play" && (tutForce || meta.total.runs < 3);   // 처음 3판(다시 하기로 언제든)
+  const on = scene === "game" && s && s.el && !s.el.pending && s.mode === "play" && !s.event && (tutForce || meta.total.runs < 3);   // 처음 3판(다시 하기로 언제든)
   const q = on ? TUT.find(q => !tutDone[q.k]) : null;
   if (s && s.el) s.tut113 = q && !s.boss ? q.k : null;              // 코어: 튜토리얼 전용 몬스터·보스 시계 정지
   document.body.classList.toggle("tut", !!q);
-  const hl = q && coarse && q.hl ? q.hl() : null;
+  const feed = q && q.k === "ult" && s.el.charge < 100;              // (1.23) 먼저 웅덩이를 밟아 충전 → 그다음 원소폭발 버튼
+  const hl = q && coarse && q.hl && !feed ? q.hl() : null;
   if (hl !== tutHl) { tutHl?.classList.remove("tut-hl"); tutHl = hl; hl?.classList.add("tut-hl"); }
-  const key = q ? q.k + (coarse ? "m" : "p") : "";
+  const key = q ? q.k + (feed ? "f" : "") + (coarse ? "m" : "p") : "";
   if (key === tutKey) return; tutKey = key;
   if (!q) { el.hidden = true; return; }
-  const keys = coarse ? q.mo : q.pc;
-  el.innerHTML = `<i class="tn">${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${q.t}</b>${keys ? `<span class="tk">${keys}</span>` : ""}<button class="jelly tskip" id="tutSkip">건너뛰기</button>`;
+  const keys = feed ? "" : coarse ? q.mo : q.pc;
+  el.innerHTML = `<i class="tn">${TUT.indexOf(q) + 1}/${TUT.length}</i><b>${feed ? "웅덩이 밟기 = 폭발 충전" : q.t}</b>${keys ? `<span class="tk">${keys}</span>` : ""}<button class="jelly tskip" id="tutSkip">건너뛰기</button>`;
   el.hidden = false; el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
   jelly($("tutSkip"), () => { for (const q of TUT) tutDone[q.k] = 1; tutForce = false; tutSave(); tutShow(); }, "click");
 }
@@ -1113,12 +1114,13 @@ function routeKey(e) {
     return;
   }
   const root = top === "cardDim" ? $("cards") : top === "forkDim" ? $("forkCards") : null;
+  if (top === "cardDim" && enter && $("cards")._sel >= 0 && $("cardGo")._pick) { consume(); if (!e.repeat) { kick($("cardGo"), 0.35); $("cardGo")._pick?.(); } return; }   // (1.22) Enter = 선택 버튼
   if (root && /^(Digit|Numpad)[1-3]$/.test(code)) {
     consume();
     if (e.repeat) return;
     const i = +code.slice(-1) - 1, sl = root.querySelectorAll(".cslot")[i];
     if (sl?.querySelector(".cpick")) {
-      if (root._sel === i) sl.querySelector(".cpick").dispatchEvent(new Event("keypick"));
+      if (root._sel === i && root.id !== "cards") sl.querySelector(".cpick").dispatchEvent(new Event("keypick"));
       else { kick(sl.querySelector(".card"), 0.35); selectSlot(root, i); }
     }
     return;
@@ -1203,7 +1205,7 @@ function drawHall() {
 // 워프 게이트: 난이도 선택 → 원형 전환 → 전투
 const DCOL = { easy: "mint", normal: "butter", hard: "pink" };
 function drawDiffs() {
-  $("ruleset").hidden=true; $("elIntro").hidden=!triMode;
+  $("ruleset").hidden=true; $("elIntro").hidden=true;   // (1.22) 조작키 안내 숨김
   for(const b of $("ruleset").children) {
     const active=(b.id==="newRules")===triMode;
     b.classList.toggle("mint",active); b.classList.toggle("cream",!active);
@@ -1217,7 +1219,7 @@ function drawDiffs() {
   if (gm === "daily") {                                              // 오늘의 도전: 슬라임·기술·난이도 고정
     const D = daily(); $("starts").hidden = true; $("startsSub").hidden = true; $("spcSub").hidden = false;
     $("spcSub").innerHTML = `<b>${SPECIES[triMode&&SPECIES[D.species].extra?"base":D.species].name}</b> · <span>${triMode?"삼원소":SKILLS[D.skill].name}</span> · <span>${D.done ? "연습 판" : "오늘 첫 판 기록"}</span>`;
-    $("diffs").innerHTML = `<button class="jelly px butter" data-diff="normal"><b>${tr(DIFFS.normal.name)} ×${META.diffMul.normal}</b><small>오늘의 도전은 보통 고정</small></button>`;
+    $("diffs").innerHTML = `<button class="jelly px butter" data-diff="normal"><b>${tr(DIFFS.normal.name)}</b><small>${tr("보상")} ×${META.diffMul.normal} · 오늘의 도전은 보통 고정</small></button>`;
     $$("[data-diff]").forEach(b => jelly(b, () => { diff = "normal"; closeDim(); setTimeout(() => iris(start), 80); }, "click")); return;
   }
   const SPK = curSpecies(), SPC = SPECIES[SPK]; $("spcSub").hidden = SPK === "base"; $("spcSub").innerHTML = SPK === "base" ? "" : `<b>${SPC.name}</b> · <span>${triMode&&SPC.extra?"삼원소에서는 기본 슬라임 능력 적용":SPC.desc}</span>`;
@@ -1233,7 +1235,7 @@ function drawDiffs() {
     let goal=gm!=="normal"?"":record?tr("최고 기록")+" "+best+" · "+record.clears+"★":meta.honors.includes(h.id)?"✓ "+prize:tr("첫 승")+" · "+prize;
     const h2=CLEAR_PRIZES.find(h=>h.diff===k);
     if(CFG.clearPrizes&&gm==="normal"&&meta.honors.includes(h.id)&&!meta.hats.includes(h2.id))goal=tr(h2.name)+" "+prizeProgress(meta,h2)+"/"+h2.need+" ★";
-    return `<button class="jelly px ${DCOL[k]||""}" data-diff="${k}"><b>${tr(D.name)} ×${META.diffMul[k]}</b><small>${tr(D.desc)}${gm==="normal"&&CFG.patterns112?" · "+tr({easy:"넓은 탄 간격",normal:"착탄 장판",hard:"2연속 탄막"}[k]):""}</small>${goal?`<span class="prize">${goal}</span>`:""}</button>`;
+    return `<button class="jelly px ${DCOL[k]||""}" data-diff="${k}"><b>${tr(D.name)}</b><small>${tr("보상")} ×${META.diffMul[k]}</small>${goal?`<span class="prize">${goal}</span>`:""}</button>`;
   }).join("");
   $$("[data-diff]").forEach(b => jelly(b, () => { diff = b.dataset.diff; closeDim(); setTimeout(() => iris(start), 80); }, "click"));
 }
@@ -1431,10 +1433,12 @@ let bannerT = 0, unlockMsg = "", holdCard = 0;
 const slotHtml = (card, label = "선택") => `<div class="cslot">${card}<img class="carrow" src="${ICO.uiArrow}" alt=""><button class="jelly px mint cpick" tabindex="-1">${label}</button></div>`;
 function wireSlots(root, onPick) {
   const slots = [...root.querySelectorAll(".cslot")]; root._sel = -1; root._selT = 0;
+  const go1 = root.id === "cards" ? $("cardGo") : null;   // (1.22) 아래 선택 버튼 하나로 확정
+  if (go1) { go1.disabled = true; go1._pick = () => { if (root._sel >= 0) onPick(root._sel); }; if (!go1._wired) { go1._wired = true; jelly(go1, () => go1._pick?.(), "click"); } }
   slots.forEach((sl, i) => {
     const card = sl.querySelector(".card"), ok = sl.querySelector(".cpick");
     // A second intentional click confirms the currently selected card.
-    jelly(card, () => { if(root._sel===i) {kick(ok,0.35);onPick(i);} else selectSlot(root,i); }, "pick");
+    jelly(card, () => { if(root._sel===i&&!go1) {kick(ok,0.35);onPick(i);} else selectSlot(root,i); }, "pick");   // (1.22) 강화 카드: 카드 누름 = 고르기만(두 번 눌러도 확정 안 됨)
     const go = () => { if(root._sel!==i) return; onPick(i); };
     jelly(ok, go, "click"); ok.addEventListener("keypick", () => { kick(ok, 0.35); go(); });
   });
@@ -1442,6 +1446,7 @@ function wireSlots(root, onPick) {
 function selectSlot(root, i) {
   const slots = [...root.querySelectorAll(".cslot")]; if (!slots[i]) return;
   if (root._sel !== i) { root._sel = i; root._selT = performance.now(); sfx.play("tab"); }
+  if (root.id === "cards") $("cardGo").disabled = false;
   slots.forEach((sl, j) => sl.classList.toggle("sel", j === i));
 }
 // ── (0.8) 갈림길 창: 강화 카드 창과 같은 모양(카드 3장 + 아이콘) · 고르기 → (상점: 물건 카드 / 웅덩이: 결과 카드 / 사냥: 바로 닫힘) ──
@@ -1620,6 +1625,12 @@ function handle(e) {
     case "aura113": if ((auraN = (auraN + 1) % 3) === 0) sfx.play("aura113"); break;   // 1초마다라 3번에 1번만
     case "bloom113": sfx.play("bloom113"); break;
     case "rush113": sfx.play("rush113"); break;
+    case "bossForm": buildHearts(); hud(true); banner(tr(e.name)+" "+tr("변신!"), tr("원소폭발 = 보스 전용 기술")); sfx.play("bossLand"); break;   // (1.22) 고대진화
+    case "bossUlt": sfx.play("shock113"); break;
+    case "orb122": sfx.play("warn"); pop(e.x,e.y-40,tr("돌진으로 튕겨내!"),"#ffdf85","small"); break;   // (1.22)
+    case "orbParry122": sfx.play("shock113"); pop(e.x,e.y-14,tr("튕겨냄!"),"#ffffff","small"); break;
+    case "orbHit122": sfx.play("bossLand"); pop(e.x,e.y-40,tr("기절!"),"#ffdf85"); break;
+    case "phase122": sfx.play("warn"); pop(e.x,e.y-44,tr("2페이즈!"),"#ff8a8a"); break;
     case "tmpHeart": sfx.play("heal"); if (!e.quiet) pop(e.x, e.y - 8, "임시 체력 +1", "#ffb02e"); break;
     case "heal": sfx.play("heal"); if (e.item) pop(e.x, e.y - 8, "+1", "#ff4d7d"); break;
     case "stone": sfx.play("stone"); bump(RES); kick($("slimeBtn"), 0.12); break;

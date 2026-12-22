@@ -105,7 +105,14 @@ export const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-export const UPDATE = {ver:"1.22",label:"release",notes:[
+export const UPDATE = {ver:"1.23",label:"release",notes:[
+  "이벤트 모드 '고대진화': 원소 보스로 변신해 싸우기(보스 전용 기술·분기)",
+  "보스마다 고유 패턴 추가 · 2페이즈에 회전 탄과 낙하 공격",
+  "큰 유도탄은 대시로 튕겨내면 보스가 기절",
+  "일반 몬스터마다 새 공격 2개 추가",
+  "카드는 고른 뒤 아래 선택 버튼으로 확정",
+  "튜토리얼: 큰 웅덩이를 흡수해 원소폭발 충전 배우기",
+  "버튼 말랑한 느낌 복구 · 화면 정리",
   "세로 로비: 점액 제단이 시작 위치와 겹치지 않게 오른쪽 아래로 이동",
   "로비 시설에 가까이 가면 이름표가 노랗게 강조(큰 이름 중복 표시 제거)",
   "충격파·장막·오라·개화·보스 돌진 전용 효과음(부드러운 소리) · 떠돌이 상인 잠시 숨김",
@@ -278,10 +285,11 @@ if (CFG.brightMap) Object.assign(FOREST, { depth: [[23, 22, BRIGHT.tree, 21, 8],
 // (0.8) 판 안 갈림길: 보스를 잡은 뒤(마지막 단계 제외) 셋 중 하나를 고름 · 저주 점수 1점마다 보상 +5%(상점 할인·정예 젤리·수상한 웅덩이 좋은 일 확률) · CFG.fork = false면 끔(롤백)
 // (0.9) 모드: CFG.modes=false → 일반만. need = 해금 조건(누적 클리어·판 수). Unity: ModeDef
 export const MODES = {
-  normal:  { name: "일반 모드", desc: "3단계 + 보스 3종" },
+  normal:  { name: "일반 모드", desc: "보스 3종" },
   rush:    { name: "보스 러시", desc: "보스 3종 연속 · 가장 빠른 기록", dur: 12, heal: 3, stones: 23, bossStones: 8, fork: false },
   endless: { name: "무한", desc: "3단계 뒤에도 계속 · 바퀴마다 강해짐", loopTo: 0, hpMul: 0.5, bossHpMul: 0.5, hitAdd: 1, heal: 2 },
   daily:   { name: "오늘의 도전", desc: "날짜마다 같은 판 · 첫 판만 기록" },
+  boss:    { name: "고대진화", desc: "이벤트 · 내가 보스!", event: true },   // (1.22) 이벤트: 원소 보스가 되어 플레이(규칙은 일반 모드 · 기록·명예는 따로)
 };
 export const FORK = {
   curseStep: 0.05,
@@ -1151,3 +1159,61 @@ export const FOREST_HUB={v:2,w:480,h:320,forest:"meadow",walk:[40,45,440,275],sp
 // Same physical clearing on both orientations; camera follows on narrow screens.
 FOREST_HUB.port={...FOREST_HUB};
 export const ELEMENT_BEHAVIOR={wanderSpeed:.24, turnRate:.55, reactCd:.4};
+// (1.22) 보스 고유 패턴 + 2페이즈 상시 위협 + 일반 몬스터 추가 패턴. CFG.x122=false → 이전 패턴만(롤백)
+CFG.x122=true;
+export const X122={
+  every:1,   // diff: n 탄 수 · tele 예고 · rain 낙하 간격 · orb 큰 유도탄 피해 · rest 고유 패턴 뒤 추가 빈틈 · gap 연속 타격 간격
+  // 보스: 고유 패턴과 기존 공격을 번갈아(첫 공격 = 고유 패턴)
+  diff:{easy:{n:.5,speed:.68,tele:1.5,rain:2.6,orb:1,rest:.6,gap:1.7},normal:{n:.65,speed:.78,tele:1.35,rain:2.1,orb:1,rest:.45,gap:1.5},hard:{n:1.35,speed:1.12,tele:.85,rain:.7}},
+  nova:{tele:.7,n:16,waves:3,gap:.34,speed:150,life:1.5},          // 전방향 빠른 탄 — 간격 두고 여러 번
+  spiral:{tele:.6,time:1.5,every:.07,arms:3,turn:5.2,speed:118,life:1.6},   // 회전 나선 연사
+  sweep:{tele:.82,r:84,half:1.047,life:.24,second:.38},            // 120도 큰 휩쓸기(두 번째는 반대편)
+  meteor:{tele:.5,n:6,r:16,fall:.95,step:.16,life:1.2,around:58},  // 하늘에서 떨어지는 불덩이 → 장판
+  thorns:{tele:.7,outer:[46,96],inner:40,delay:.55,life:.6},       // 바깥 가시 고리 → 곧이어 안쪽
+  seeds:{tele:.6,n:3,speed:58,home:2.2,life:3.2,r:5,pool:14},       // 느린 유도 씨앗 → 터지면 장판
+  orb:{tele:.9,speed:62,home:1.5,life:6.5,r:10,dmg:2,back:240,hurt:.07,stun:1.4},   // 큰 유도탄: 돌진으로만 튕겨냄(튕기면 보스 큰 피해 + 기절)
+  orbit:{n:3,rad:[24,46],spin:2.6,breathe:1.7,r:5},                 // 2페이즈: 보스 주위를 도는 탄 3개
+  rain:{every:2.6,n:2,r:13,fall:1.05,life:1.1,around:70},           // 2페이즈: 보스가 안 때려도 떨어지는 탄·장판
+  boss:{
+    boss1:{moves:["nova","meteor","orb"],rain:"meteor"},        // 화산거북: 분화 탄막 · 운석 · 거대 불덩이
+    bossThief:{moves:["sweep","spiral","orb"],rain:"geyser"},   // 심해아귀: 꼬리 휩쓸기 · 소용돌이 · 거대 물방울
+    boss2:{moves:["sweep","thorns","seeds","nova"],rain:"seed"} // 고대사슴: 뿔 휩쓸기 · 가시 고리 · 유도 씨앗 · 꽃가루 폭발
+  },
+  // 일반 몬스터: 기존 2개(기본·시그니처) + 아래 2개 = 4개를 돌아가며 씀. 값은 그 몬스터 기본값 위에 덮어씀
+  modes:{
+    trail:{r:9,life:.5},          // 내 앞에서 플레이어 쪽으로 차례로 터지는 장판 줄
+    homing:{speed:50,reach:120},  // 느린 유도탄 2개
+    wave:{speed:70,reach:96},     // 넓게 퍼진 평행 탄 벽
+    burst:{speed:58,reach:70},    // 날아가다 6갈래로 터지는 탄
+    snipe:{speed:150,reach:150},  // 잠깐 멈췄다 빠르게 쏘는 저격탄
+    cage:{r:10,life:.6},          // 플레이어 사방 장판 → 가운데 늦게
+    rain:{r:9,life:.55},          // 플레이어 주변에 늦게 떨어지는 장판 3개
+    xcross:{speed:96,reach:70}    // 플레이어를 X자로 가로지르는 탄
+  },
+  mobs:{bug:["trail","homing"],beetle:["wave","burst"],ant:["snipe","cage"],bat:["homing","rain"],frog:["cage","trail"],
+    snail:["trail","burst"],spitter:["burst","snipe"],thief:["snipe","xcross"],shroom:["rain","burst"],chest:["rain","homing"]}
+};
+
+// (1.22) 이벤트 '고대진화': 원소를 고르면 그 원소의 보스로 변신. 체력 1.6배 · 몸집 큼 · 3갈래 탄 · 대시 끝 충격파
+// 원소폭발 = 보스 전용 기술(불 분화 탄막 · 물 소용돌이 · 풀 고목 강림) · 보스 전용 패시브 = 몸 주위를 도는 구체
+export const BOSS_FORM={
+  hpMul:1.6,size:1.3,speed:.92,art:{fire:"fire_tortoise",water:"water_angler",grass:"grass_stag"},
+  fan:{n:2,spread:.3,power:.5},shock:{r:30,power:.9},
+  orbit:{n:3,per:2,rad:22,spin:3.2,hit:8,cd:.45,power:.5},
+  nova:{n:16,waves:2,gap:.3,speed:150,life:.9,power:.2},spiral:{time:1.6,every:.07,arms:3,turn:5,speed:140,life:.9,power:.09},
+  grove:{r:62,time:2.4,power:.55,root:1.6},
+  forms:{
+    fire:{name:"화산거북",passive:"수호 불씨",
+      shot:{name:"분화탄",up:"3갈래 분화탄 피해·연사 증가",A:["분화탄 · 용암비","3갈래 탄 · 명중 지점 광역 피해"],B:["분화탄 · 마그마 창","3갈래 탄 · 한 적에게 위력 집중"]},
+      dash:{name:"등껍질 돌진",up:"돌진·충격파 피해 증가",A:["돌진 · 지진 포박","끝에 충격파 · 관통한 적 속박"],B:["돌진 · 불길 늪","끝에 충격파 · 주변 적 둔화"]},
+      ult:{name:"대분화",up:"보스 전용: 대분화 피해 증가",A:["대분화 · 연속 분화","전방향 탄막을 간격 두고 여러 번"],B:["대분화 · 거대 운석","추적하는 거대 불덩이 + 탄막"]}},
+    water:{name:"심해아귀",passive:"수호 물방울",
+      shot:{name:"수압탄",up:"3갈래 수압탄 피해·연사 증가",A:["수압탄 · 물보라","3갈래 탄 · 명중 지점 광역 피해"],B:["수압탄 · 고압 분사","3갈래 탄 · 한 적에게 위력 집중"]},
+      dash:{name:"심해 돌진",up:"돌진·충격파 피해 증가",A:["돌진 · 촉수 포박","끝에 충격파 · 관통한 적 속박"],B:["돌진 · 수렁","끝에 충격파 · 주변 적 둔화"]},
+      ult:{name:"심해 소용돌이",up:"보스 전용: 소용돌이 피해 증가",A:["소용돌이 · 해류","회전 탄막을 길게 뿜음"],B:["소용돌이 · 해일","거대 물방울 + 회전 탄막"]}},
+    grass:{name:"고대 사슴",passive:"수호 씨앗",
+      shot:{name:"꽃가루탄",up:"3갈래 꽃가루탄 피해·연사 증가",A:["꽃가루탄 · 만개","3갈래 탄 · 명중 지점 광역 피해"],B:["꽃가루탄 · 가시","3갈래 탄 · 한 적에게 위력 집중"]},
+      dash:{name:"뿔 돌진",up:"돌진·충격파 피해 증가",A:["돌진 · 뿌리 포박","끝에 충격파 · 관통한 적 속박"],B:["돌진 · 덩굴 늪","끝에 충격파 · 주변 적 둔화"]},
+      ult:{name:"고목 강림",up:"보스 전용: 고목 강림 피해 증가",A:["고목 강림 · 숲의 분노","넓은 가시밭 + 꽃가루 탄막"],B:["고목 강림 · 대지의 뿌리","적을 오래 묶는 가시밭"]}}
+  }
+};

@@ -1,6 +1,9 @@
 import {exploreStep,bountyKill,clearSites,siteHit} from "./explore.js";
 import {COMBAT_FEEL as FEEL,ELEMENTS as CAP_ELEMENTS,SKINS as SKIN_DEFS,TIER113,SCALE113,ELEMENT_CONCEPT113 as EC} from "./data.js";
 import {bossStep,bossChoice,bossRest} from "./bosses.js";
+import {setX122,xShot,xMobZones,inWedge,xStart} from "./x122.js";
+import {X122,BOSS_FORM} from "./data.js";
+import {setBossMode,bmShot,bmStep} from "./bossmode.js";
 import {grantStones,pullPickup,oreOverlap,separatePlant} from "./resources.js";
 import {EVOLUTION99 as E99,STYLE96,PAIRS96,BUILD_CARDS,BUILD_RULES as BR,BOSS_COMBAT as BC,SIGNATURES,EXTRA_ATTACKS,CREATURE_MOVES as MOVES,REBOOT,SANCTUARY,BOSS_DEFS,TACTICAL_WAVES as TW,PICKUP_TUNING as PICK} from "./data.js";
 import {eliteAttack,eliteStep} from "./elite.js";
@@ -86,7 +89,8 @@ export function createGame(seed = 1, opt = {}) {
     diff: DIFFS[opt.diff] ? opt.diff : "normal", combo: 0, comboT: 0, comboMark: 0, recent: [], skin: opt.skin || "base",
     stats: { kills: 0, eats: 0, hurt: 0, stones: 0, maxChain: 0, absorbed: 0 },
     goo: { red: 0, blue: 0, yellow: 0 }, belly: [], eshots: [], epools: [],   // 적 탄 · 적 독 장판
-    gm: CFG.modes && MODES[opt.mode] ? opt.mode : "normal", loop: 0,       // (0.9) 모드 · 무한 모드 바퀴 수
+    event: opt.mode === "boss" ? "boss" : null,   // (1.22) 이벤트: 규칙은 일반 모드 그대로 + 플레이어만 보스
+    gm: CFG.modes && MODES[opt.mode] && opt.mode !== "boss" ? opt.mode : "normal", loop: 0,       // (0.9) 모드 · 무한 모드 바퀴 수
     stage: 0, stageT: 0, boss: null, bossKills: 0,                         // 웨이브 단계 · 현재 보스 id
     unlocked: opt.unlocked || null,                                        // 판 밖에서 해금한 기술(null = 전부: 봇·개발용)
     mods: { hp: 0, atk: 0, spd: 0, stones: 0, goo: 0, magnet: 0, luck: 0, boss: 0, revive: 0, dash: 0, dashLen: 0, dashLand: 0, chainUp: 0, dashPool: 0, inv: 0, heartFind: 0, tmpLong: 0, magnetX: 0, ...(opt.mods || {}) },   // 영구 강화 보정
@@ -532,8 +536,9 @@ function creatureShot(s,e,m,angle,shape){
 function variantStep(s,e,t,d,elite,dt){
   const boss=BOSS_DEFS[e.kind],choice=boss?(e.alt?.mode||bossChoice(s,e,d)):null;
   const area=choice==="ring"||choice==="slam";
-  const a=area?BC[choice]:EXTRA_ATTACKS[e.kind];
-  if(!a)return false;
+  const a0=area?BC[choice]:EXTRA_ATTACKS[e.kind];
+  if(!a0)return false;
+  const a=e.alt?.over?{...a0,...e.alt.over}:a0;
   if(e.alt && e.st!=="tele")delete e.alt;
   if(e.alt){
     if(e.kind==="chest")e.life=(e.life??ENEMIES.chest.flee.life)-dt;
@@ -543,11 +548,11 @@ function variantStep(s,e,t,d,elite,dt){
     for(const z of zones){
       if(z.circ){
         const [x,y,r]=z.circ;
-        s.epools.push({...meta,x,y,r,inner:z.inner||0,round:!!z.round,tele:0,max:a.tele,life:a.life});
+        s.epools.push({...meta,x,y,r,inner:z.inner||0,round:!!z.round,tele:z.delay||0,max:z.delay||a.tele,life:a.life});
         s.ev.push({type:"layOn",x,y,r});
       }else{
         const [x,y,dx,dy,len,w]=z.path,turn=["blades","return"].includes(e.alt.mode)?len/a.speed:0;
-        s.eshots.push({...meta,x,y,vx:dx*a.speed,vy:dy*a.speed,r:w/2,dmg:1,life:len/a.speed+turn,turn});
+        s.eshots.push({...meta,x,y,vx:dx*a.speed,vy:dy*a.speed,r:w/2,dmg:1,life:len/a.speed+turn,turn,...(z.x||{})});
       }
     }
     if(a.speed)s.ev.push({type:"eshoot",x:e.x,y:e.y});
@@ -573,13 +578,19 @@ function variantStep(s,e,t,d,elite,dt){
   if(e.kind==="chest" && (e.life??2)<a.tele)return false;
   if(!choice&&!e.specialNext&&e.kind!=="chest"&&!(e.kind==="bug"&&!e.lunge&&e.id%2===0))return false;
   if(!atkFree(s,e))return false;
+  if(boss&&s.gm==="normal"&&xStart(s,e,t,d))return true;   // (1.22) 장판 공격 차례에도 고유 패턴이 끼어듦
   const u=Math.atan2(t.y-e.y,t.x-e.x),dx=Math.cos(u),dy=Math.sin(u),zones=[];
   const strong=!!elite||!!boss&&e.hp<=e.max*.5;
   const side=((e.sequence||0)+e.id)%2?1:-1;
-  const ray=(angle,x=e.x,y=e.y)=>zones.push({path:[x,y,Math.cos(angle),Math.sin(angle),a.reach,boss?8:6]});
-  const spot=(forward,lateral)=>zones.push({circ:[t.x+dx*forward-dy*lateral,t.y+dy*forward+dx*lateral,a.r]});
+  let A=a;
+  const ray=(angle,x=e.x,y=e.y)=>zones.push({path:[x,y,Math.cos(angle),Math.sin(angle),A.reach,boss?8:6]});
+  const spot=(forward,lateral)=>zones.push({circ:[t.x+dx*forward-dy*lateral,t.y+dy*forward+dx*lateral,A.r]});
   const signature=CFG.combat1094&&!boss&&SIGNATURES[e.kind]&&((e.sequence||0)+(e.style||0))%2===1;
-  const mode=area?choice:signature?SIGNATURES[e.kind]:a.mode;
+  const x4=CFG.x122&&!boss&&!area&&X122.mobs[e.kind];   // (1.22) 일반 몬스터: 기본 → 시그니처 → 추가 2개 순환
+  const slot=((e.sequence||0)+(e.id||0))%4;   // 개체마다 시작 패턴이 다름(금방 쓰러져도 새 패턴이 보이게)
+  const mode=area?choice:x4?[a.mode,SIGNATURES[e.kind]||a.mode,...x4][slot]:signature?SIGNATURES[e.kind]:a.mode;
+  const over=x4&&X122.modes[mode]||null;
+  if(over)A={...a,...over};
   if(boss){
     delete e.volley;
     e.castMotion=choice==="slam"?0:1;
@@ -587,7 +598,7 @@ function variantStep(s,e,t,d,elite,dt){
     if(choice==="slam")e.slamReady=s.t+BC.slam.cd;
     else if(choice)e.turn=(e.turn||0)+1;
   }
-  switch(mode){
+  if(!(over&&xMobZones(mode,{e,t,u,dx,dy,side,strong,A,ray,zones})))switch(mode){
     case "slam":case "ring":
       zones.push({circ:[e.x,e.y,a.r],round:true,inner:a.inner||0});break;
     case "scissors":
@@ -661,13 +672,15 @@ function variantStep(s,e,t,d,elite,dt){
       break;
   }
   const affinity=boss?.affinity||e.affinity||({blue:"water",yellow:"grass"})[e.col]||"fire";
-  e.alt={zones,mode,motion:e.castMotion,tele:a.tele,affinity,glyph:"atk_"+(area?BC[affinity].glyph:a.glyph)+"_"+affinity};
+  e.alt={zones,mode,over,motion:e.castMotion,tele:a.tele,affinity,glyph:"atk_"+(area?BC[affinity].glyph:a.glyph)+"_"+affinity};
   e.sequence=(e.sequence||0)+1;
   e.specialNext=false;
   if(elite)e.eliteActive=true;
   Object.assign(e,{st:"tele",tm:a.tele*(e.chained113?(DIFFS[s.diff].chain||.6):1),dx,dy,tx:t.x,ty:t.y,dodged:false});
   return true;
 }
+setBossMode({dmg:(s,e,n,kx,ky,src)=>dmgEnemy(s,e,n,kx,ky,src)});
+setX122({rand,hurt:(s,n)=>hurtPlayer(s,n),dmg:(s,e,n,kx,ky,src)=>dmgEnemy(s,e,n,kx,ky,src)});   // (1.22)
 const AI = {
   // (0.912) 도망형(도망 상자): 가까우면 반대로 달아나고 멀면 느긋하게 · 수명이 다하면 사라짐(보상 없음)
   flee(s, e, K, tgt, d, sp, dt) {
@@ -975,10 +988,14 @@ function tutStep113(s, dt) {
   const p = s.p, near = (r, a) => ({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r });
   if (s.tut113 === "ult") {
     if (!s.tutUlt113) {
-      s.tutUlt113 = true; s.el.charge = Math.max(s.el.charge, UC.cost); s.ev.push({ type: "ultReady" });
+      s.tutUlt113 = true;   // (1.22) 게이지를 그냥 채우지 않음: 큰 웅덩이를 밟아 흡수하면 즉시 가득
       const hp = Math.round(El.cast(s, "ult").damage * 2.6);
-      for (let i = 0; i < 4; i++) { const c = near(34, i * Math.PI / 2 + .4); spawnElite(s, c.x, c.y); const e = s.en[s.en.length - 1]; e.tut113 = true; e.hp = e.max = hp; }
+      for (let i = 0; i < 4; i++) { const c = near(50, i * Math.PI / 2 + .4); spawnElite(s, c.x, c.y); const e = s.en[s.en.length - 1]; e.tut113 = true; e.hp = e.max = hp; }
       s.ev.push({ type: "elite" });
+    }
+    if (s.el.charge < UC.cost && !s.tutFed113 && !s.splats.some(q => q.tutFill && !q.got && s.t - q.t < 30)) {   // 놓치거나 사라지면 다시 생김
+      const w = near(22, .4 + Math.PI / 4), col = ({ fire: "red", water: "blue", grass: "yellow" })[s.el.id] || "red";
+      s.splats.push({ x: w.x, y: w.y, kind: "beetle", col, affinity: s.el.id, t: s.t, seed: 9001, n: 2, tutFill: true });
     }
     return;
   }
@@ -1298,6 +1315,11 @@ function shockAt(s,x,y,r,power,first){
   if(first&&s.cards.fan95)for(let i=0;i<4;i++)secondary(s,{x,y},i*Math.PI/2+Math.PI/4,BR.clone,"fan");
 }
 export function step(s, inp, dt) {
+  const ev0 = s.ev.length, r = stepCore(s, inp, dt);
+  if (s.event && s.mode === "play") bmStep(s, dt, ev0);   // (1.22) 고대진화
+  return r;
+}
+function stepCore(s, inp, dt) {
   if(s.el?.pending)return;
   if (s.mode !== "play") return;
   const previousCharge=s.el?.charge;
@@ -1320,7 +1342,7 @@ export function step(s, inp, dt) {
 
   // 분열 페널티(크기·속도), 포만감 버프
   const SPL = has(s, "split") ? splitP(s) : null;
-  { const G = SKILLS.devour.grow, SP = SKILLS.devour.base.spit; p.size = 1 + G.max * Math.min(s.belly.length, SP.max) / SP.max; }   // 포식 성장(최대 2배)
+  { const G = SKILLS.devour.grow, SP = SKILLS.devour.base.spit; p.size = 1 + G.max * Math.min(s.belly.length, SP.max) / SP.max; if (s.bm) p.size *= BOSS_FORM.size; }   // 포식 성장(최대 2배)
   const yOn = gooOn(s, "yellow"), CM = s.cm;
   const env=El.reaction(s);
   const spdMul = (env.move||1) * (sated ? 1.3 : 1) * (1 + s.mods.spd + CM.spd + (yOn ? CM.zap : 0) + (s.boon ? s.boon.spd : 0)), rate = (env.rate||1) * (sated ? 1.5 : 1) * (1 + CM.rate + (s.boon ? s.boon.haste : 0)) * (yOn ? GOO.colors.yellow.cdRate + CM.haste : 1);   // 노랑 = 공격 속도
@@ -1380,7 +1402,7 @@ export function step(s, inp, dt) {
       if (S.t <= 0) { slamLand(s, slamP(s), p.x, p.y); p.slam = null; p.inv = Math.max(p.inv, 0.25); } }
     p.vx = p.vy = 0;
   } else {
-    const k = Math.min(1, ml), sp = P.speed * spdMul, tx = (ml ? inp.mx / ml : 0) * k * sp, ty = (ml ? inp.my / ml : 0) * k * sp;
+    const k = Math.min(1, ml), sp = P.speed * spdMul * (s.bm ? BOSS_FORM.speed : 1), tx = (ml ? inp.mx / ml : 0) * k * sp, ty = (ml ? inp.my / ml : 0) * k * sp;
     const responsive=CFG.combat109&&s.el;
     let a = tx || ty ? P.accel : responsive?FEEL.brake:P.decel;
     if (tx * p.vx + ty * p.vy < 0) {
@@ -1425,6 +1447,7 @@ export function step(s, inp, dt) {
     }
     if(s.cards.grassHigh&&(p.still113||0)>=EC.lines.bloom.still){c.damage*=1+EC.lines.bloom.power*s.cards.grassHigh;p.still113=0;s.ev.push({type:"bloom113",x:p.x,y:p.y});}   // (1.13) 개화 일격
     s.shots.push({cast:c,primary:true,big:big||fed,fed,x:p.x,y:p.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:o.life*v/speed,r:fed?6:o.r,pierce:fed?(path99(s,"feast95")==="B"?Number.MAX_SAFE_INTEGER:evolved97(s)?4:2):0,hits:0,hitIds:[]});
+    if(s.bm)bmShot(s,a,speed,c);   // (1.22) 고대진화: 3갈래 탄
     const counter110=releaseCapture(s,a);
     s.ev.push({type:"shoot",dx:Math.cos(a),dy:Math.sin(a),big,counter110});
   } else if (!s.el && want("shot")) {
@@ -1831,7 +1854,8 @@ export function step(s, inp, dt) {
   for (const c in s.goo) if (s.goo[c] > 0) { const was = gooOn(s, c); s.goo[c] = Math.max(0, s.goo[c] - GOO.decay * (1 - s.cm.decay) * dt); if (was && !gooOn(s, c)) s.ev.push({ type: "gooOff", col: c }); }
   const gr0 = (env.magnet||1) * GOO.r * (1 + s.cm.magnet) * (p.dashT > 0 && s.cm.splash ? s.cm.splash : 1) * (p.dashT > 0 && s.mods.dashPool ? TRAIL.vac.r : 1);   // (0.9) 웅덩이 진공
   if (s.feat.goo) for (const q of s.splats) if (!q.got && q.col && s.t - q.t < 40 && (Math.hypot(q.x - p.x, q.y + 2 - p.y) < gr0 || s.minis.some(m => Math.hypot(q.x - m.x, q.y + 1 - m.y) < 8))) {   // 분열체가 밟아도 흡수
-    q.got = true; gooAdd(s, q.col, q.n || GOO.splatGain[q.kind] || 1, q.x, q.y, false, q.affinity,q.bossPool); if (s.mods.dashPool && p.dashT > 0) s.cd.dash = Math.max(0, s.cd.dash - TRAIL.vac.cd);
+    q.got = true; gooAdd(s, q.col, q.n || GOO.splatGain[q.kind] || 1, q.x, q.y, false, q.affinity,q.bossPool);
+    if (q.tutFill && s.el) { s.tutFed113 = true; s.el.charge = Math.max(s.el.charge, UC.cost); s.ev.push({ type: "ultReady" }); }   // (1.22) 튜토리얼 웅덩이 = 원소폭발 즉시 충전 if (s.mods.dashPool && p.dashT > 0) s.cd.dash = Math.max(0, s.cd.dash - TRAIL.vac.cd);
   }
   if ((s.evoAcc = (s.evoAcc || 0) + dt) >= CFG.evo.every) { s.evoAcc = 0; evoStep(s); }   // 방치된 웅덩이 → 원소생물이 흡수해 진화
   if (s.splats.some(q => q.got)) s.splats = s.splats.filter(q => !q.got);
@@ -1899,6 +1923,7 @@ export function step(s, inp, dt) {
     if(b.life<=0)continue;
     if(b.turn&&b.life<=b.turn){b.vx=-b.vx;b.vy=-b.vy;b.turn=0;}
     if(peacefulAttack(s,b)){b.life=0;continue;}
+    if((b.x122||b.home||b.wait||b.split||b.seed)&&xShot(s,b,dt,P.r*p.size*.8))continue;   // (1.22) 유도·지연·분열·회전·패링 탄
     b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
     if(b.land&&b.life<=0){
       s.epools.push({...BC.landing,x:b.x,y:b.y,affinity:b.affinity,owner:b.owner,provoked:true,bossCast:true,at:s.t,max:BC.landing.tele,glyph:"atk_"+BC[b.affinity].glyph+"_"+b.affinity});
@@ -1922,7 +1947,7 @@ export function step(s, inp, dt) {
     if (q.tele > 0) { if ((q.tele -= dt) <= 0) s.ev.push({ type: "layOn", x: q.x, y: q.y, r: q.r }); continue; }
     q.life -= dt;
     const distance=Math.hypot(p.x-q.x,(p.y-q.y)/(q.round?1:.6));
-    if(s.splitT<=0&&distance<q.r&&distance>=(q.inner||0))hurtPlayer(s,1);
+    if(s.splitT<=0&&distance<q.r&&distance>=(q.inner||0)&&inWedge(q,p.x,p.y))hurtPlayer(s,1);   // (1.22) 부채꼴 장판
   }
   if (s.epools.length) s.epools = s.epools.filter(q => q.tele > 0 || q.life > 0);
   s.en = s.en.filter(e => !e.dead);
@@ -2116,7 +2141,7 @@ export function pickCard(s, i) {
   if (c.kind === "skill") { if (c.branch) s.branch[c.skill] = c.branch; s.lv[c.skill]++; if (c.pow113) (s.pow113 ??= {})[c.skill] = (s.pow113[c.skill] || 0) + c.pow113; s.ev.push({ type: "upgrade", id: c.skill, lv: s.lv[c.skill] }); }
   else for (const k in c.fx) {
     const v = c.fx[k], p = s.p;
-    if (k === "maxHp") { p.max = Math.min(CFG.items.maxHearts, p.max + v); p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "maxHp" }); }
+    if (k === "maxHp") { p.max = s.bm ? p.max + v : Math.min(CFG.items.maxHearts, p.max + v); p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "maxHp" }); }
     else if (k === "heal") { p.hp = Math.min(p.max, p.hp + v); s.ev.push({ type: "heal", hp: p.hp }); }
     else if (k === "revive") s.revives = (s.revives || 0) + v;
     else if (k === "fillGoo") for (const c in s.goo) { s.goo[c] = GOO.max; s.ev.push({ type: "gooOn", col: c }); }

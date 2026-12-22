@@ -1,3 +1,4 @@
+import {xStart,xRun,xPassive} from "./x122.js";
 import {RUSH113,SALVO112,PHASE96,BOSS_COMBAT as BC,BOSS_DEFS,CFG,COMBAT_FEEL} from "./data.js";
 export const bossRest=s=>(BC[s.diff]||BC.normal).rest??COMBAT_FEEL.bossRecovery;   // (1.13) 난이도별 공격 뒤 쉬는 시간
 export function bossPattern(e) {return e.volley||BOSS_DEFS[e.kind]?.patterns[e.piPattern||0];}
@@ -26,6 +27,7 @@ export function bossOrigin(e){
 export function bossPaths(e){
  const [x,y]=bossOrigin(e);
  const P=bossPattern(e), a=e.volley?Math.atan2(e.ty-y,e.tx-x):Math.atan2(e.dy,e.dx), path=(q)=>[x,y,Math.cos(q),Math.sin(q),P.reach,P.width];
+ if(P.mode==="x122")return P.zones||[];   // (1.22) 고유 패턴 예고선
  if(P.mode==="area")return [{circ:[e.x,e.y,P.reach]}];
  if(P.mode==="target")return [{circ:[e.tx,e.ty,P.reach]}];
  if(P.mode==="cross")return [0,1,2,3].map(i=>({path:path(a+i*Math.PI/2)}));
@@ -41,6 +43,8 @@ function hits(p,z){
 export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
  const B=BOSS_DEFS[e.kind];
  if(e.st==="enter"){if(e.tm<=0){e.st="walk";s.ev.push({type:"bossLand",affinity:B.affinity,x:e.x,y:e.y,name:B.name});}return;}
+ xPassive(s,e,dt,tgt);   // (1.22) 2페이즈 회전 탄 · 낙하 장판
+ if(e.x122){if(e.st==="tele"||e.st==="lunge"){xRun(s,e,tgt,dt);return;}delete e.x122;}
  if(e.st==="tele"){
   if(e.tm<=0){const P=bossPattern(e), zones=bossPaths(e);e.st="lunge";e.tm=0.34;e.bossHit=false;
    if(P.mode==="projectile"){for(const [i,z] of zones.entries()){const [x,y,dx,dy]=z.path;s.eshots.push({x,y,vx:dx*P.speed,vy:dy*P.speed,shape:"bossBolt",land:P.land112!==false&&!!e.volley&&Math.abs(i-(P.count-1)/2)%(s.diff==="hard"?3:2)===0,phase:i*.93,r:4,life:P.reach/P.speed,dmg:1,col:({fire:"red",water:"blue",grass:"yellow"})[B.affinity],affinity:B.affinity,provoked:true,owner:e.id});}}
@@ -90,6 +94,7 @@ export function bossStep(s,e,K,tgt,d,sp,dt,hurt) {
   }
  }
  if(e.cd<=0&&d<(CFG.combat1094?132:115)){
+  if(s.gm==="normal"&&xStart(s,e,tgt,d))return;   // (1.22) 보스 고유 패턴
   const choice=bossChoice(s,e,d);
   if(e.followShots113>0)e.followShots113--;
   if(choice&&choice!=="slam")e.turn=(e.turn||0)+1;

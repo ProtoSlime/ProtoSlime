@@ -37,7 +37,7 @@ with sync_playwright() as pw:
   p.locator('#diffs').screenshot(path=f'/tmp/d112{lang}.png')
   press('[data-diff=hard]')
   p.wait_for_timeout(850)
-  press('[data-card="1"]');press('[data-card="1"]')
+  press('[data-card="1"]');press('#cardGo')
   p.wait_for_function('()=>__goo.state.el.id==="water"&&!__goo.state.offer')
   assert not errors and not p.evaluate("window.__errLog"),errors
   print("PASS hall, hat and hard start",lang,flush=True)

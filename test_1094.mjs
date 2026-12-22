@@ -1,3 +1,4 @@
+import {CFG as CFG_X} from "../js/data.js"; CFG_X.x122=false;   // 기존(1.21까지) 패턴 검증 · 새 패턴은 test_122
 import assert from 'node:assert/strict';
 import {createGame,pickCard,step} from '../js/core.js';
 import {BOSS_DEFS,EXTRA_ATTACKS,SIGNATURES,CFG} from '../js/data.js';

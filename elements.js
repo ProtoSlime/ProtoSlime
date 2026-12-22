@@ -1,5 +1,5 @@
 // Pure combat helpers. Only direct casts call impact. Secondary effects go straight to damage.
-import { EVOLUTION99 as E99, CFG, FIRST_ELEMENTS, ELEMENTS, ELEMENT_MATCHUPS, FIELD_DEFS, FIELD_REACTIONS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG as U, ENEMIES, CARDS, REBOOT, ELEMENT_CONCEPT113 } from "./data.js";
+import { BOSS_FORM, EVOLUTION99 as E99, CFG, FIRST_ELEMENTS, ELEMENTS, ELEMENT_MATCHUPS, FIELD_DEFS, FIELD_REACTIONS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG as U, ENEMIES, CARDS, REBOOT, ELEMENT_CONCEPT113 } from "./data.js";
 const keys = ["lava","abyss","rainforest"];
 const colorMap = Object.fromEntries(Object.entries(ELEMENTS).map(([k,v])=>[v.col,k]));
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -76,13 +76,14 @@ export function cards(s) {
   const list=[];
   for (const id of ["shot","dash","ult"]) {
     const K=SKILL_DEFS[id],B=SKILL_BRANCHES[id],l=s.lv[id];
+    const bf=s.event==="boss"&&BOSS_FORM.forms[s.el.id]?.[id];   // (1.22) 고대진화: 보스 기술 이름·분기
     if (l>=B.max) continue;
     const add=(b,name,desc)=> {
       const rarity=CARDS.skillRarity[l];
       list.push({id:"el:"+id+":"+(b||l),skill:id,kind:"skill",branch:b,icon:K.icon,rarity,name,desc,w:CARDS.rarity[rarity].w*1.6});
     };
-    if (s.branch[id]) add(null,K.name,B.upgrade);
-    else for (const b of ["A","B"]) add(b,B[b].name,B[b].desc);
+    if (s.branch[id]) add(null,bf?bf.name:K.name,bf?bf.up:B.upgrade);
+    else for (const b of ["A","B"]) add(b,bf?bf[b][0]:B[b].name,bf?bf[b][1]:B[b].desc);
   }
   return list;
 }

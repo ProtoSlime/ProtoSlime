@@ -1,3 +1,4 @@
+import {CFG as CFG_X} from "../js/data.js"; CFG_X.x122=false;   // 기존(1.21까지) 패턴 검증 · 새 패턴은 test_122
 import assert from 'node:assert/strict';
 import {createGame,pickCard,step} from '../js/core.js';
 import {BOSS_DEFS,EXTRA_ATTACKS,SIGNATURES,CFG} from '../js/data.js';
@@ -55,7 +56,7 @@ for(const [kind,n] of Object.entries({boss1:9,bossThief:8,boss2:8})){
  const [s,e]=setup(kind);e.hp=500;e.x+=30;tick(s);
  assert(e.awake96);assert.equal(e.alt.zones.length,n);
  wait(s,Math.ceil(e.alt.tele*120)+2);
- assert.equal(kind==="bossThief"?s.eshots.length:s.epools.length,n);
+ assert.equal(kind==="bossThief"?s.eshots.filter(b=>!b.orbit).length:s.epools.filter(q=>!q.drop).length,n);
  console.log("PASS phase II preview and launch",kind,n)
 }
 {
