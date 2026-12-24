@@ -143,7 +143,7 @@ body:not(.scene-lobby) #ltags,body.dimopen #ltags{display:none}
 .card b{font-size:20px;font-family:var(--g9);font-weight:400;color:var(--ink)}
 .card small{font-size:12px;font-family:var(--g11);color:var(--ink);line-height:1.35}
 .card.sky small,.card.butter small{color:var(--ink)}
-#memHud{display:grid;gap:3px 6px;align-items:center;justify-content:stretch;grid-template-columns:1fr auto;padding:0 5px;margin-bottom:4px;align-content:center;width:max-content;box-sizing:border-box;color:var(--ink);font-size:11px;font-family:var(--g11)}#memHud[hidden]{display:none}#memHud b{font-weight:400;white-space:nowrap}#memHud .cbar{grid-column:1/3;display:block;min-width:0;margin:0}#memHud .mp{display:inline-flex;gap:2px}#memHud .mp u{width:6px;height:6px;border:1px solid var(--ink);background:#e9e6dd}#memHud .mp u.on{background:#ffb02e}#memHud.full .cbar>i{background:#ffb02e}#memHud.low{animation:lowmem .5s steps(2) infinite}@keyframes lowmem{50%{filter:sepia(1) saturate(4) hue-rotate(-45deg)}}
+#memHud{display:grid;gap:3px 6px;align-items:center;justify-content:stretch;grid-template-columns:1fr auto;padding:0 5px;margin-bottom:4px;align-content:center;width:max-content;box-sizing:border-box;color:var(--ink);font-size:11px;font-family:var(--g11)}#memHud[hidden]{display:none}#memHud b{font-weight:400;white-space:nowrap}#memHud .cbar{grid-column:1/3;display:block;min-width:0;margin:0}#memHud .mp{display:inline-flex;gap:2px}#memHud .mp u{width:6px;height:6px;border:1px solid var(--ink);background:#e9e6dd}#memHud .mp u.on{background:#ffb02e}#memHud.full .cbar{border-color:#d98a00}#memHud.low{animation:lowmem .5s steps(2) infinite}@keyframes lowmem{50%{filter:sepia(1) saturate(4) hue-rotate(-45deg)}}
 .dn{position:absolute;right:2px;bottom:2px;min-width:22px;height:22px;display:grid;place-items:center;font-size:14px;font-family:var(--g14);line-height:1;color:var(--ink);background:#fff7ec;border:2px solid var(--ink);z-index:3;pointer-events:none}.dn.zero{background:#c6c1b5}
 .fp{display:inline-flex;gap:2px;margin-left:4px;vertical-align:middle}.fp u{width:6px;height:6px;background:#fff7ec;border:1px solid var(--ink);opacity:.55}.fp u.on{background:#ffd55a;opacity:1}
 #runInfo{display:grid;gap:8px}#runInfo[hidden]{display:none}#goalHud{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;padding:0 5px;font-size:11px;font-family:var(--g11);color:var(--ink);width:max-content;min-width:104px;box-sizing:border-box;line-height:1.1}#goalHud[hidden]{display:none}#goalHud b{font-weight:400}#goalHud .cbar{grid-column:1/3}#goalHud.mid .cbar i{background:#ff5b6e}
@@ -932,6 +932,53 @@ function unpackArt(encoded,size) {
   if(p!==size)throw Error("Invalid sprite table size");
   return JSON.parse(new TextDecoder().decode(bytes));
 }
+__M.mobrig = (() => {
+// (1.50) 일반 몬스터·정예의 몸놀림: 그림 한 장을 기울이고 늘여 종류마다 다르게 움직이게 함. 순수 계산(DOM 없음)
+//   돌려주는 값: sx·sy 늘어남 · rot 기울기(앞으로 +) · lift 떠오름 · x 앞뒤 밀림 · spin 가운데를 축으로 회전 · fr 바꿔 쓸 걷기 그림 번호 · land 발이 닿은 순간
+const PI=Math.PI,S=Math.sin,cl=(v,a,b)=>v<a?a:v>b?b:v,ez=u=>u*u*(3-2*u);
+const mobKind=id=>/^(?:mob|elite)_(?:fire|water|grass)_(beetle|ant|snail|frog|mushroom|ninja)_/.exec(id)?.[1]||null;
+const WALK={
+  beetle(u){const w=S(u*2*PI),a=Math.abs(w);return {rot:.085*w,lift:a*1.1,sx:1+.03*a,sy:1-.03*a};},                       // 좌우로 뒤뚱뒤뚱
+  ant(u){const w=S(u*4*PI);return {rot:.05+.045*w,lift:Math.abs(w)*.8,x:.6*S(u*2*PI)};},                                     // 앞으로 숙이고 종종걸음
+  snail(u){const w=S(u*2*PI);return {sx:1+.13*w,sy:1-.1*w,x:1.2*w,fr:w>.2?1:w<-.4?2:0};},                                    // 자벌레처럼 늘었다 줄었다
+  frog(u){                                                                                                                  // 웅크렸다가 폴짝
+    if(u<.34){const k=S(u/.34*PI);return {sx:1+.16*k,sy:1-.18*k,fr:2};}
+    if(u<.8){const k=(u-.34)/.46;return {lift:9*S(k*PI),rot:-.22+.44*k,sx:.92+.05*k,sy:1.1-.06*k,fr:1};}
+    const k=S((u-.8)/.2*PI);return {sx:1+.2*k,sy:1-.2*k,fr:0,land:u<.86};},
+  mushroom(u){const w=S(u*2*PI),a=Math.abs(w);return {rot:.13*w,lift:2.2*a,sx:1.05-.08*a,sy:.96+.08*a,land:a<.12};},         // 갓을 흔들며 통통
+  ninja(u){const w=S(u*4*PI);return {rot:.16+.03*w,lift:Math.abs(w)*1.7,sx:1+.03*w,sy:1-.03*w};}                             // 몸을 숙이고 달림
+};
+// 공격 준비: k = 0→1. 뒤로 당겼다가 끝에서 부르르 떪
+const WIND={
+  beetle:k=>({rot:-.2*k,x:-3*k,sx:1+.08*k,sy:1-.1*k}),ant:k=>({rot:-.24*k,x:-2*k,sy:1+.06*k,sx:1-.04*k}),
+  snail:k=>({sx:1-.1*k,sy:1+.05*k,x:-2*k,fr:2}),frog:k=>({sx:1+.2*k,sy:1-.24*k,fr:2}),
+  mushroom:k=>({sx:1+.22*k,sy:1+.12*k}),ninja:k=>({rot:-.12*k,x:-3*k,sx:1+.08*k,sy:1-.16*k})
+};
+const HIT={
+  beetle:k=>({rot:.12,sx:1.22-.1*k,sy:.84+.08*k}),ant:k=>({rot:.22*(1-k),x:4*S(k*PI),sx:1.16}),
+  snail:(k,t)=>({spin:t*22,sx:1.04,sy:1.04,fr:2}),frog:k=>({rot:.1,x:2*S(k*PI),sx:1.12,sy:.92}),
+  mushroom:k=>({sx:.82+.22*k,sy:1.28-.26*k,lift:3*S(k*PI)}),ninja:k=>({rot:.26-.1*k,x:5*S(k*PI),sx:1.14,sy:.92})
+};
+// o = 그 몬스터의 화면용 기억(render의 enJ) · e = 몬스터 · 한 프레임에 한 번 부름
+function mobPose(kind,e,o,dt){
+  const P=o.mp||(o.mp={st:"",t:0,d:1,age:0,sm:null});P.age+=dt;
+  if(P.st!==e.st){P.st=e.st;P.t=0;P.d=Math.max(.08,e.tm||.3);}
+  P.t+=dt;const k=cl(P.t/P.d,0,1);let q;
+  if(e.st==="tele"){q=WIND[kind](ez(k));const j=k>.55?(k-.55)*2.4:0;q.x=(q.x||0)+S(P.t*70)*.55*j;}
+  else if(e.st==="lunge"){q=HIT[kind](k,P.t);if(kind!=="snail"&&kind!=="mushroom")q.rot=(q.rot||0)+cl((e.dy||0)*.55,-.5,.5);}
+  else if(e.st==="jump")q={rot:-.3+.6*k,sx:.88+.1*k,sy:1.16-.1*k,fr:1};
+  else if(e.st==="rest"){const w=Math.exp(-P.t*7)*Math.cos(P.t*22);q={sx:1+.2*w,sy:1-.2*w,rot:.05*S(P.t*5)};}
+  else{const u=((e.anim||0)*(kind==="snail"?1.1:kind==="frog"?1.25:2))%1;q=WALK[kind](u);if(q.land&&P.ld!==true){P.ld=true;q.step=true;}else{if(!q.land)P.ld=false;}}
+  if(e.rootT>0||e.slowT>0&&e.slowK<.3)q={sx:1+.02*S(P.t*9),sy:1-.02*S(P.t*9)};
+  // 자세가 바뀔 때 툭 끊기지 않게 이어 줌
+  const m=P.sm||(P.sm={sx:1,sy:1,rot:0,lift:0,x:0}),r=Math.min(1,dt*(e.st==="lunge"?34:20));
+  for(const n of ["sx","sy"])m[n]+=((q[n]??1)-m[n])*r;for(const n of ["rot","lift","x"])m[n]+=((q[n]??0)-m[n])*r;
+  const pop=P.age<.32?P.age/.32:1,g=pop<1?.35+.65*(1-Math.pow(1-pop,3))+.18*S(pop*PI):1;         // 나타날 때 뿅 하고 커짐
+  return {sx:m.sx*g,sy:m.sy*g,rot:m.rot,lift:m.lift,x:m.x,spin:q.spin||0,fr:q.fr,step:q.step};
+}
+
+return { get mobKind() { return mobKind; }, get mobPose() { return mobPose; } };
+})();
 __M.bossArt = (() => {
 const BOSS_ART=unpackArt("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",20720);
 
@@ -1254,7 +1301,9 @@ const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-const UPDATE = {ver:"1.49",label:"release",notes:[
+const UPDATE = {ver:"1.51",label:"release",notes:[
+  "원시회귀에서 이제 용을 고르지 않아요. 웅덩이를 가장 많이 흡수한 원소의 용으로 자라요",
+  "몬스터마다 걷기, 공격, 맞기, 쓰러지기 동작이 달라졌어요",
   "점액탄에 원소마다 다른 분기를 더했어요. 불은 폭발탄, 물은 도탄, 풀은 유도탄이에요",
   "보스가 오기 전에 작은 목표와 중간 보스가 나와요",
   "싸우는 방식이 달라지는 카드 9장을 더했고, 수치만 오르는 카드는 덜 나와요",
@@ -1477,10 +1526,11 @@ const MODES = {
   rush:    { name: "보스 러시", desc: "보스 3종 연속 · 가장 빠른 기록", dur: 12, heal: 3, stones: 23, bossStones: 8, fork: false },
   endless: { name: "무한", desc: "3단계 뒤에도 계속 · 바퀴마다 강해짐", loopTo: 0, hpMul: 0.5, bossHpMul: 0.5, hitAdd: 1, heal: 2 },
   daily:   { name: "오늘의 도전", desc: "날짜마다 같은 판 · 첫 판만 기록" },
-  primal:  { name: "원시회귀", desc: "기억을 되찾아 용으로", event: true },   // (1.46) 슬라임 = 퇴화한 드래곤(js/primal.js · 수치 PRIMAL)
+  primal:  { name: "원시회귀", desc: "흡수한 원소의 용으로", event: true },   // (1.46) 슬라임 = 퇴화한 드래곤(js/primal.js · 수치 PRIMAL)
   boss:    { name: "고대진화", desc: "베타 기간 상시", event: true },   // (1.22) 이벤트: 원소 보스가 되어 플레이(규칙은 일반 모드 · 기록·명예는 따로)
 };
 // (1.46) 원시회귀: 슬라임 → 새끼 용 → 어린 용 → 고대 용. boss = 필요한 보스 처치 수 · hearts = 늘어나는 하트 · size = 몸(판정) 크기 배율
+// (1.51) blood = 진화 직후 지금 원소에 미리 얹어 주는 흡수량(이어가기 쉽게) · shy = 새끼·어린 용이 다른 원소 웅덩이에 닿았을 때의 흡수 거리 배율(지나가다 실수로 먹지 않게)
 const PRIMAL={
   forms:[
     {name:"슬라임",boss:0,hearts:0,size:1,speed:1},
@@ -1489,8 +1539,8 @@ const PRIMAL={
     {name:"고대 용",boss:2,hearts:2,size:1.35,speed:1}
   ],
   names:{fire:["슬라임","새끼 화염룡","어린 화염룡","고대 화염룡"],water:["슬라임","새끼 청룡","어린 청룡","고대 청룡"],grass:["슬라임","새끼 수목룡","어린 수목룡","고대 수목룡"]},
-  gain:{puddle:9,kill:1,elite:8},loss:{hit:22,top:30},fall:{keep:45},heal:2,morph:.9,roar:62,
-  pace:{fire:1,water:1.25,grass:.75},spdToAtk:.75,vac:{r:92,speed:190},tough:{fire:0,water:0,grass:1},     // 수목룡 = 가장 느리지만 하트가 하나 더 많음(어린 용부터)
+  blood:4,shy:.7,gain:{puddle:9,kill:1,elite:8},loss:{hit:22,top:30},fall:{keep:45},heal:2,morph:.9,roar:62,
+  pace:{fire:1,water:1.25,grass:.75},spdToAtk:.75,vac:{r:92,speed:190},
   breath:{wind:.18,hold:7,fill:7.5,rest:.3,need:.12,min:.3,tick:.14,gain:2.7,turn:2.4,ember:.35,   // (1.47) 원소폭발 게이지를 함께 씀: 가득 찬 게이지를 hold초 동안 뿜음 · 쉬면 rest초 뒤부터 저절로 차서 fill초면 가득 · need = 다시 뿜을 수 있는 최소 게이지 · min = 톡 눌러도 나가는 시간
     power:[1.05,1.15,1.3],slime:{len:1.08,wide:6,power:{fire:3.8,water:3.1,grass:3.9},chance:.003},   // slime = 슬라임이 쓰는 브레스(아주 드문 전설 카드): 길이 배율 · 물줄기 반폭 · 위력 · 카드 제시마다 나올 확률
     fire:{len:[50,64,80],half:.55,power:.95,burn:.18},water:{len:[88,110,134],half:0,wide:[8,10,12],power:1.4},grass:{len:[56,70,86],half:.42,power:1.4,root:.35}},
@@ -2264,8 +2314,8 @@ const ELEMENT_BAL={
 ELEMENT_BAL.primal={
   easy:{fire:{power:1.2,hearts:0},water:{power:1.5,hearts:0},grass:{power:1.6,hearts:0}},
   normal:{fire:{power:1.4,hearts:0},water:{power:1.9,hearts:0},grass:{power:2.1,hearts:0}},
-  hard:{fire:{power:2.3,hearts:0},water:{power:2.6,hearts:1},grass:{power:2.75,hearts:1}},
-  extreme:{fire:{power:2.3,hearts:0},water:{power:2.5,hearts:1},grass:{power:3,hearts:1}}
+  hard:{fire:{power:2.3,hearts:1},water:{power:2.6,hearts:1},grass:{power:2.75,hearts:1}},
+  extreme:{fire:{power:2.3,hearts:1},water:{power:2.5,hearts:1},grass:{power:3,hearts:1}}
 };
 const elBal=(s,id=s.el?.id)=>ELEMENT_BAL[ELEMENT_BAL[s.event]?s.event:"normal"][s.diff]?.[id]||{power:1,hearts:0};
 const ELEMENT_HARD={grass:{heal:18}};   // 풀: 어려움 이상에서 회복에 필요한 처치 수
@@ -3423,7 +3473,7 @@ function burst(s,e){                                                    // 표�
   const n=El.cast(s,"shot").damage*F.popPower*(1+F.popPer*(f.lv-1));
   for(const q of s.en)if(live(q)&&hyp(q.x-e.x,q.y-e.y)<F.popR+(q.r||4))H.dmg(s,q,n*(q===e?1:.7),0,0,"flow");
   El.effect(s,{element:s.el.id},e,F.popR,"pulse");
-  s.splats.push({x:e.x,y:e.y+3,kind:"bug",col:({fire:"red",water:"blue",grass:"yellow"})[s.el.id],affinity:s.el.id,t:s.t,seed:(e.id||0)+7,n:1});
+  s.splats.push({x:e.x,y:e.y+3,kind:"bug",...(s.pr&&e.affinity?{col:e.col,affinity:e.affinity}:{col:({fire:"red",water:"blue",grass:"yellow"})[s.el.id],affinity:s.el.id}),t:s.t,seed:(e.id||0)+7,n:1});
   s.ev.push({type:"flowPop",x:e.x,y:e.y,r:F.popR});
 }
 function flowStep(s,dt,ev0){
@@ -3455,9 +3505,10 @@ function flowStep(s,dt,ev0){
 return { get setFlow() { return setFlow; }, get flowOf() { return flowOf; }, get flowInit() { return flowInit; }, get flowFix() { return flowFix; }, get flowGain() { return flowGain; }, get flowMul() { return flowMul; }, get flowStep() { return flowStep; } };
 })();
 __M.primal = (() => {
+// (1.51) 용은 고르지 않음: 진화하는 순간 가장 많이 흡수한 웅덩이 원소의 용이 됨(s.pr.eat = 이번 단계에 원소별로 흡수한 양). 슬라임일 때는 앞선 원소로 바로바로 바뀜
 // (1.46) 원시회귀: 퇴화한 드래곤(슬라임)이 웅덩이로 '원시의 기억'을 채워 새끼 용 → 어린 용 → 고대 용으로 되돌아감. 순수 로직(DOM 없음)
 //   맞으면 기억이 줄고, 기억이 바닥났을 때 맞으면 한 단계 퇴화. 수치는 data.js PRIMAL · core가 setPrimal로 필요한 함수를 넘겨줌
-const {hyp,SKILL_BRANCHES,SKILL_DEFS,ULTIMATE_CONFIG: U_,PRIMAL: F,BOSS_DEFS,CFG} = __M.data;
+const {hyp,SKILL_BRANCHES,SKILL_DEFS,ULTIMATE_CONFIG: U_,PRIMAL: F,BOSS_DEFS,CFG,CARDS,elBal} = __M.data;
 const El = __M.elements;
 const {burstArea,hasWave} = __M.burst;
 let H={dmg(){},ore(){}};
@@ -3469,7 +3520,25 @@ const hasBreath=s=>!!formOf(s)||!!(s.el&&!s.el.pending&&!s.bm&&!s.lobby&&(s.card
 const dragonAtk=s=>formOf(s)?(s.cm.spd+s.mods.spd)*F.spdToAtk:0;   // 용은 이동 속도 강화가 공격력으로 바뀜
 const airborne=s=>formOf(s)>0&&s.el.id!=="grass";                 // 날아다니는 용인지
 const primalForm=s=>F.forms[formOf(s)];
-function primalInit(s){s.pr={form:0,mem:0,morph:0,breath:null,dash:null,big:null,told:false};}
+const EL3=["fire","water","grass"],EL_COL={red:"fire",blue:"water",yellow:"grass"};
+function primalInit(s,rand){
+  s.pr={form:0,mem:0,morph:0,breath:null,dash:null,big:null,told:false,eat:{fire:0,water:0,grass:0}};
+  if(s.el?.pending){s.el.pending=false;s.offer=null;s.el.id=s.skin=EL3[Math.floor(rand(s)*3)%3];const h=elBal(s).hearts;s.p.max=Math.min(CFG.items.maxHearts,s.p.max+h);s.p.hp=Math.min(s.p.max,s.p.hp+h);}   // 시작 원소는 무작위(첫 웅덩이를 먹으면 바로 바뀜)
+}
+// 이번 단계에 가장 많이 흡수한 원소(동점이면 지금 원소 유지)
+function primalLead(s){const E=s.pr?.eat,id=s.el.id;if(!E)return id;let b=id;for(const k of EL3)if((E[k]||0)>(E[b]||0)+1e-6)b=k;return b;}
+// 원소 바꾸기: 겉모습·공격·원소 전용 카드(단계 유지)를 새 원소 것으로
+function primalAs(s,id){
+  const was=s.el.id;if(was===id||!EL3.includes(id))return;
+  s.el.id=s.skin=id;s.heat113=0;s.kc113=s.stats.kills||0;if(s.pr){s.pr.breath=s.pr.dash=null;}
+  const cap=k=>CARDS.pool.find(c=>c.id===k);
+  for(const l of ["High","Low"]){const a=was+l,b=id+l,n=s.cards[a];if(!n)continue;delete s.cards[a];s.cards[b]=(s.cards[b]||0)+n;const C=cap(b);for(const q of s.deck125||[])if(q.id===a)Object.assign(q,{id:b,name:C.name,icon:C.icon,rarity:C.rarity});}
+}
+function primalEat(s,e){
+  const R=s.pr,id=EL3.includes(e.affinity)?e.affinity:EL_COL[e.col];if(!id||R.form>=3)return;
+  R.eat??={fire:0,water:0,grass:0};const a=primalLead(s);R.eat[id]+=e.bossPool?1.5:1;const b=primalLead(s);
+  if(R.form&&a!==b)s.ev.push({type:"primalLead",el:b});
+}
 const X_RATE=SKILL_DEFS.shot.cd;                                       // 연사 강화 = 숨이 더 빨리 참
 const live=e=>e&&!e.dead&&e.st!=="enter";
 const boss=e=>!!BOSS_DEFS[e.kind];
@@ -3477,6 +3546,7 @@ const nearest=(s,far=1e9)=>{const p=s.p;let t=null,bd=far;for(const e of s.en){i
 const turnTo=(a,b,m)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+Math.max(-m,Math.min(m,d));};
 const primalReady=s=>s.pr&&s.pr.form<3&&s.bossKills>=F.forms[s.pr.form+1].boss;   // 다음 모습으로 갈 수 있는지(보스 조건)
 function change(s,to,up){
+  if(up){primalAs(s,primalLead(s));s.pr.eat={fire:0,water:0,grass:0,[s.el.id]:to<3?F.blood:0};}   // 가장 많이 먹은 원소의 용으로
   const R=s.pr,p=s.p,was=R.form;R.form=to;R.morph=F.morph;R.mem=up?(to<3?0:100):F.fall.keep;R.breath=R.dash=R.big=null;
   const d=F.forms[to].hearts-F.forms[was].hearts;p.max=Math.max(1,p.max+d);p.hp=Math.max(1,Math.min(p.max,p.hp+Math.max(0,d)+(up?F.heal:0)));
   p.inv=Math.max(p.inv,F.morph+.5);
@@ -3487,8 +3557,7 @@ function primalGain(s,n){
   const R=s.pr;if(!R)return;
   const was=R.mem;R.mem=Math.min(100,R.mem+n);
   if(R.mem<100||R.form>=3)return;
-  if(primalReady(s))change(s,R.form+1,true);
-  else if(was<100)s.ev.push({type:"primalWait",need:R.form+1});
+  if(was<100&&!primalReady(s))s.ev.push({type:"primalWait",need:R.form+1});
 }
 // 맞았을 때(core.hurtPlayer): 기억이 줄고, 0에서 맞으면 한 단계 퇴화
 function primalHurt(s){
@@ -3530,12 +3599,15 @@ function primalStep(s,dt,ev0){
   if(R.morph>0)R.morph-=dt;
   for(let i=ev0,n=s.ev.length;i<n;i++){
     const e=s.ev[i];
-    if(e.type==="absorb")primalGain(s,F.gain.puddle*(e.bossPool?1.5:1));
+    if(e.type==="absorb"){primalEat(s,e);primalGain(s,F.gain.puddle*(e.bossPool?1.5:1));}
     else if(e.type==="kill")primalGain(s,e.elite?F.gain.elite:F.gain.kill);
     else if(e.type==="dash"&&R.form)R.dash={t:0,trail:0};
     else if(e.type==="dashEnd"&&R.form)land(s);
   }
-  if(R.mem>=100&&R.form<3&&primalReady(s))change(s,R.form+1,true);       // 기억은 다 찼고 방금 보스를 쓰러뜨린 경우
+  if(!s.offer){
+    if(R.mem>=100&&R.form<3&&primalReady(s))change(s,R.form+1,true);      // 기억이 다 찼고 보스 조건도 맞음
+    else if(!R.form){const b=primalLead(s);if(b!==s.el.id){primalAs(s,b);s.ev.push({type:"primalEl",el:b,x:p.x,y:p.y});}}   // 슬라임: 앞선 원소로 바로 바뀜
+  }
   if(!R.form)return;
   if(R.dash&&p.dashT>0&&R.form>=2&&s.el.id==="water"&&(R.dash.trail-=dt)<=0){R.dash.trail=.05;const c=El.cast(s,"dash");El.zone(s,c,{x:p.x,y:p.y},F.move.water.r,F.move.water.time,c.damage*F.move.water.power);}   // 이동 기술이 지나간 길(어린 청룡부터 물길)
 }
@@ -3605,7 +3677,7 @@ function bigStep(s,dt){
   if(Q.t>=U.wind+U.after)R.big=null;
 }
 
-return { get setPrimal() { return setPrimal; }, get isPrimal() { return isPrimal; }, get formOf() { return formOf; }, get brOf() { return brOf; }, get hasBreath() { return hasBreath; }, get dragonAtk() { return dragonAtk; }, get airborne() { return airborne; }, get primalForm() { return primalForm; }, get primalInit() { return primalInit; }, get primalReady() { return primalReady; }, get primalGain() { return primalGain; }, get primalHurt() { return primalHurt; }, get breathShape() { return breathShape; }, get inBreath() { return inBreath; }, get airOf() { return airOf; }, get breathOk() { return breathOk; }, get primalShot() { return primalShot; }, get primalHold() { return primalHold; }, get primalStep() { return primalStep; }, get breathStep() { return breathStep; }, get waveR() { return waveR; } };
+return { get setPrimal() { return setPrimal; }, get isPrimal() { return isPrimal; }, get formOf() { return formOf; }, get brOf() { return brOf; }, get hasBreath() { return hasBreath; }, get dragonAtk() { return dragonAtk; }, get airborne() { return airborne; }, get primalForm() { return primalForm; }, get primalInit() { return primalInit; }, get primalLead() { return primalLead; }, get primalAs() { return primalAs; }, get primalReady() { return primalReady; }, get primalGain() { return primalGain; }, get primalHurt() { return primalHurt; }, get breathShape() { return breathShape; }, get inBreath() { return inBreath; }, get airOf() { return airOf; }, get breathOk() { return breathOk; }, get primalShot() { return primalShot; }, get primalHold() { return primalHold; }, get primalStep() { return primalStep; }, get breathStep() { return breathStep; }, get waveR() { return waveR; } };
 })();
 __M.dragonArt = (() => {
 // (1.46) 원시회귀 용 그림: /dragon/pack.py가 만든 원소별 시트 + 프레임 표([x,y,w,h,왼쪽 여백,위 여백]) — 직접 수정 금지
@@ -5271,7 +5343,7 @@ function createGame(seed = 1, opt = {}) {
   s.ev.length = 0;
   if (opt.elements !== false) El.init(s,rand);
   if (s.el) flowInit(s);
-  if (isPrimal(s)) primalInit(s);
+  if (isPrimal(s)) primalInit(s, rand);
   if(s.el&&CFG.manualUpgrades)s.cardProgress=s.stones;
   forageInit(s, seed);                                                // 필드 파밍(상자·식물) — 전용 난수
   return s;
@@ -6515,9 +6587,10 @@ function stepCore(s, inp, dt) {
 
   // 웅덩이 색 흡수: 밟으면 게이지 충전(웅덩이 소멸) · 게이지는 서서히 감소
   const gr0 = (env.magnet||1) * GOO.r * (1 + s.cm.magnet) * (p.dashT > 0 && s.cm.splash ? s.cm.splash : 1) * (p.dashT > 0 && s.mods.dashPool ? TRAIL.vac.r : 1);   // (0.9) 웅덩이 진공
+  const own = q => { const f = formOf(s); return !f || f > 2 || !q.affinity || q.affinity === s.el.id; };   // (1.51) 자라는 중인 용에게 같은 원소인지
   const gone = s.over === "dead";                                     // 쓰러진 뒤에는 아무것도 줍지 않음
-  if (s.feat.goo && !gone && formOf(s)) { const V = PRIMAL.vac, R = V.r * (1 + s.cm.magnet * .5); for (const q of s.splats) if (!q.got && q.col && s.t - q.t > .25 && s.t - q.t < 40) { const dx = p.x - q.x, dy = p.y - 2 - q.y, d = hyp(dx, dy); if (d < R && d > 1) { q.suck = Math.min(1, (q.suck || 0) + dt * 2.6); const v = Math.min(d, V.speed * q.suck * dt * (1.25 - d / R * .5)); q.x += dx / d * v; q.y += dy / d * v; } } }   // (1.48) 용: 가까운 웅덩이가 저절로 끌려와 흡수됨
-  if (s.feat.goo && !gone) for (const q of s.splats) if (!q.got && q.col && s.t - q.t < 40 && (hyp(q.x - p.x, q.y + 2 - p.y) < gr0)) {   // 분열체가 밟아도 흡수
+  if (s.feat.goo && !gone && formOf(s)) { const V = PRIMAL.vac, R = V.r * (1 + s.cm.magnet * .5); for (const q of s.splats) if (!q.got && q.col && own(q) && s.t - q.t > .25 && s.t - q.t < 40) { const dx = p.x - q.x, dy = p.y - 2 - q.y, d = hyp(dx, dy); if (d < R && d > 1) { q.suck = Math.min(1, (q.suck || 0) + dt * 2.6); const v = Math.min(d, V.speed * q.suck * dt * (1.25 - d / R * .5)); q.x += dx / d * v; q.y += dy / d * v; } } }   // (1.48) 용: 가까운 웅덩이가 저절로 끌려와 흡수됨 · (1.51) 고대 용이 되기 전에는 같은 원소만(다른 원소는 직접 가서 먹어야 용이 바뀜)
+  if (s.feat.goo && !gone) for (const q of s.splats) if (!q.got && q.col && s.t - q.t < 40 && (hyp(q.x - p.x, q.y + 2 - p.y) < (own(q) ? gr0 : GOO.r * PRIMAL.shy))) {   // 분열체가 밟아도 흡수
     q.got = true; gooAdd(s, q.col, q.n || GOO.splatGain[q.kind] || 1, q.x, q.y, false, q.affinity,q.bossPool);
     if (q.tutFill) { s.tutFed113 = true; s.el.charge = Math.max(s.el.charge, UC.cost); s.ev.push({ type: "ultReady" }); }   // (1.22) 튜토리얼 웅덩이 = 원소폭발 즉시 충전
     if (s.mods.dashPool && p.dashT > 0) s.cd.dash = Math.max(0, s.cd.dash - TRAIL.vac.cd);   // (1.47) 웅덩이 진공: 주석에 묻혀 안 되던 것을 되살림
@@ -6997,7 +7070,9 @@ function pickLoot(s, cfg, Z, mem) {
   look("stone", s.drops, 1, g => !g.pull);
   look("mana", s.mana, 1, m => m.t > .3);
   look("heart", s.items, full ? ((p.tmp | 0) < CFG.items.tmpMax ? .7 : 0) : 2 + low * 4, g => g.kind === "heart");
-  look("puddle", s.splats, s.pr && s.pr.form < 3 ? 1.8 : s.el && s.el.charge < burstCost(s) ? 1.3 : .8, g => g.col && s.t - g.t < 38);
+  const wild = s.pr && s.pr.form < 3, want = cfg.want || (s.pr?.form ? s.el.id : null), pud = g => g.col && s.t - g.t < 38;   // (1.51) 원시회귀: 되고 싶은 용의 웅덩이를 먼저
+  look("puddle", s.splats, wild ? 1.8 : s.el && s.el.charge < burstCost(s) ? 1.3 : .8, g => pud(g) && (!wild || !want || g.affinity === want));
+  if (wild && want && !cfg.want) look("puddle", s.splats, .9, g => pud(g) && g.affinity !== want);
   if (F) { look("chest", F.chests, 4, c => c.state === "idle" || c.state === "spawn"); look("plant", F.plants, 1.8 + low * 2, q => q.state === "idle"); }
   if (bushUser(s) && !full && s.t % .25 < .02) mem.bush = bushesNear(s, 150);
   if (bushUser(s) && !full) look("bush", mem.bush?.filter(v => !s.bush?.used[v.key]), 1.6 + low * 4, () => true);   // (1.47) 풀 계열: 다쳤으면 수풀에서 회복
@@ -7084,6 +7159,7 @@ const {clearOfOre} = __M.resources;
 const {floraAt,bushUser,bushUsed} = __M.flora;
 const {counterWin,LOBBY_FRAMES,BOSS_FORM,SITE_ART,BOSS_DEFS,BURST_CREST,COMBAT_FEEL: FEEL} = __M.data;
 const {starPos} = __M.plus125;
+const {mobKind,mobPose} = __M.mobrig;
 const {midFrame,midPath,midOf} = __M.mid;
 const {orbPos,turretOn} = __M.style;
 const {cleared} = __M.arena;
@@ -7431,6 +7507,19 @@ function createRenderer(ctx, atlas, hooks = {}) {
   const squish = (id, fx, fy, sx, sy, dx, dy) => {
     const r = R[id]; if(!visible(fx,fy,(Math.abs(dx)+r.w)*Math.abs(sx),(Math.abs(dy)+r.h)*Math.abs(sy))) return; ctx.setTransform(sx, 0, 0, sy, Math.round(fx - ox), Math.round(fy - oy));   // (0.8) save/restore 대신 변환 직접 설정(기본 변환 = 단위 행렬) → 적이 많을 때 프레임 비용↓
     ctx.drawImage(img, r.x, r.y, r.w, r.h, dx, dy, r.w, r.h); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  };
+  // (1.50) 몬스터 한 마리: 발밑을 축으로 늘이고 기울여 그림. 작은 기울기는 도트가 깨지지 않게 줄 단위로 밀고(wide = 납작한 몸은 앞뒤로 들림), 크게 돌 때만 진짜로 돌림
+  const mobDraw = (id, x, y, fl, z, P, oy0, wide) => {
+    const r = R[id]; if (!r || !visible(x, y, r.w * z * 1.5, r.h * z * 1.6)) return;
+    const X = Math.round(x + P.x * fl - ox), Y = Math.round(y - P.lift - oy), sx = fl * z * P.sx, sy = z * P.sy;
+    if (P.spin || Math.abs(P.rot) > .7) {
+      const a = (P.rot + P.spin) * fl, c = Math.cos(a), n = Math.sin(a), mid = oy0 + r.h * .5;
+      ctx.setTransform(c * sx, n * sx, -n * sy, c * sy, X, Math.round(Y + mid * z)); ctx.drawImage(img, r.x, r.y, r.w, r.h, -Math.round(r.w / 2), -Math.round(r.h / 2), r.w, r.h);
+    } else {
+      const k = Math.tan(P.rot);
+      ctx.setTransform(sx, wide ? k * z * P.sx : 0, wide ? 0 : -k * fl * sy, sy, X, Y); ctx.drawImage(img, r.x, r.y, r.w, r.h, -Math.round(r.w / 2), oy0, r.w, r.h);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
   const px = (x, y, c, w = 1, h = 1) => { if(x+w<ox || y+h<oy || x>ox+st.vw || y>oy+st.vh) return; ctx.fillStyle = PALETTE[c]; ctx.fillRect(Math.round(x - ox), Math.round(y - oy), w, h); };
   // 고리 이펙트: (0.6) 반지름(정수)·색·납작함별로 한 번만 그려 스프라이트 캐시 → 매 프레임 점 수십 개 대신 drawImage 1번
@@ -8098,7 +8187,8 @@ function createRenderer(ctx, atlas, hooks = {}) {
     dragonFx(D, "breath", end > .11 ? 5 : end > 0 ? 4 : u < .4 ? 0 : u < .85 ? 1 : 2 + Math.floor(b.t * 9) % 2, x, y, a, b.K.len * (.55 + .45 * u) * g, breathWide(b.K) * (.7 + .3 * u) * (2 - g));
   }
   function drawDragon(s, p, dt) {
-    const Q = s.pr, D = dragonSheet(s.el.id), f = formOf(s); if (!D || !f) return false;
+    const Q = s.pr, D = dragonSheet(s.el.id), f = formOf(s); if (Q && f < 3) for (const k in ELEMENTS) dragonSheet(k);   // (1.51) 어느 용이 될지 모르니 셋 다 미리 준비
+    if (!D || !f) return false;
     const F = st.dr, V = F?.v; if (!V) return false;
     const b = Q.breath, big = Q.big, dash = p.dashT > 0, el = s.el.id, fly = flier(el, f), left = V.left;
     let name, x = F.u % 1;                                                  // x = 한 바퀴에서의 자리(0~1)
@@ -8253,7 +8343,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
       case "aura113": st.rings.push({ x: e.x, y: e.y - 3, r: 6, max: e.r, life: 0.35, c: ELEMENTS.fire.pal[2] }); break;   // (1.13) 불꽃 오라
       case "veil113": st.rings.push({ x: e.x, y: e.y - 4, r: 4, max: 14, life: 0.4, c: ELEMENTS.water.pal[1] }); break;
       case "bloom113": burst(e.x, e.y - 4, 8, ELEMENTS.grass.pal.slice(1, 3), 90, 0.3); break;
-      case "dmg": { const o = enJ(e.id); o.q.x = Math.max(o.q.x, e.src === "pool" || e.src === "aura" || e.src === "burn" ? 0.08 : 0.4); o.shake = 0.18; o.chipT = 0.35; break; }
+      case "dmg": { const o = enJ(e.id); o.q.x = Math.max(o.q.x, e.src === "pool" || e.src === "aura" || e.src === "burn" ? 0.08 : 0.4); o.shake = 0.18; o.chipT = 0.35; o.hx = Math.sign(e.x - p.x) || 1; break; }
 
       case "poof": burst(e.x, e.y - 2, 6, [12, 13, 15], 30, 0.45, 0, 10); break;
       case "kill": st.en.delete(e.id); if (e.eaten) { st.sucks.push({ x: e.x, y: e.y, t: 0, kind: e.kind, col: e.col }); st.u.v += J.gulp; }
@@ -8369,7 +8459,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
     for (const r of st.rings) { r.life -= dt; r.r += (r.max - r.r) * Math.min(1, dt * 12); } st.rings = st.rings.filter(r => r.life > 0);
     if (st.en.size > 200) { const live = new Set(s.en.map(e => e.id)); for (const id of st.en.keys()) if (!live.has(id)) st.en.delete(id); }   // 멀어져 사라진 적의 흔들림 정보 정리
     for (const k of st.sucks) k.t += dt; st.sucks = st.sucks.filter(k => k.t < 0.14);
-    for (const k of st.deaths) k.t += dt; if (st.deaths.length) st.deaths = st.deaths.filter(k => k.t < 0.24);
+    for (const k of st.deaths) k.t += dt; if (st.deaths.length) st.deaths = st.deaths.filter(k => k.t < (k.mk ? .36 : 0.24));
     for(const [id,f] of st.oreFx){f.shake-=dt;f.flash-=dt;if(f.shake<=0&&f.flash<=0)st.oreFx.delete(id);}
     for (const e of s.en) {
       const o = enJ(e.id);
@@ -8780,7 +8870,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
     // 그림자 (+1,+1)
     // 그림자: 발바닥 바로 아래 중심(+1,+1). 슬라임은 뛰어올라도 그림자는 바닥에 남고 작아짐
     for (const e of s.en) { const K = ENEMIES[e.kind]; if (K.tier === "boss" || K.mid || e.x < ox - 24 || e.x > ox + st.vw + 24 || e.y < oy - 24 || e.y > oy + st.vh + 24) continue;   // 보스는 따로 큰 그림자 · 화면 밖 생략
-      const art=frameArt.get(e.id), c = art?ELEMENTS[eliteElement(e)].pal[3]:SHADOW_KIND[e.kind] || (K.colored && SHADOW_OF[e.col]) || 34, r0 = R[art||K.frames[0]], w = Math.max(3, Math.round((r0 ? r0.w : 8) * (art?0.26:0.38) * (e.size || 1)));   // (0.9) 그림자 = 적 색의 어두운 색 · 크기는 그림 너비에 맞춤
+      const art=frameArt.get(e.id), c = art?ELEMENTS[eliteElement(e)].pal[3]:SHADOW_KIND[e.kind] || (K.colored && SHADOW_OF[e.col]) || 34, r0 = R[art||K.frames[0]], w = Math.max(3, Math.round((r0 ? r0.w : 8) * (art?0.26:0.38) * (e.size || 1) * (1 - Math.min(.45, (st.en.get(e.id)?.mp?.sm?.lift || 0) * .045))));   // 뛰어오르면 그림자가 작아짐   // (0.9) 그림자 = 적 색의 어두운 색 · 크기는 그림 너비에 맞춤
       disc(e.x + 1, e.y + (K.r >= 5 ? 4 : 3), w, c, c, 0.32); }
     // 적 독 장판: 예고 = 깜빡이는 점선 원 + 안쪽이 차오름 / 활성 = 줄무늬(반투명) 독 웅덩이 + 거품
     for (const q of s.epools) {
@@ -8842,9 +8932,11 @@ function createRenderer(ctx, atlas, hooks = {}) {
       const o = enJ(e.id), K = ENEMIES[e.kind], beetle = e.kind === "beetle", f = Math.floor(e.anim * 8) % 2, normalBase = K.hurtFrame && e.hurtT > 2.3 ? K.hurtFrame : K.teleFrame && (e.st === "tele" || (K.ai === "flee" && hyp(e.x - s.p.x, e.y - s.p.y) < 60)) ? K.teleFrame : K.frames[f];   // (0.913) 맞는 순간 = 아픈 얼굴 · 예고(도망 상자는 가까이 오면 놀람)   // (0.9) PNG 보스: 예고 자세
       if (isDragon(e)) { bossDragon(e, o, s, dt, jv); continue; }
       if (K.mid) { midDragon(e, o, s, dt, jv, frame); continue; }
-      const base=frameArt.get(e.id)||normalBase;
+      let base=frameArt.get(e.id)||normalBase;
+      const mk=mobKind(base),MP=mk?mobPose(mk,e,o,dt):null;                 // (1.50) 종류마다 다른 몸놀림
+      if(MP&&MP.fr!=null&&!base.includes("_attack_"))base=base.replace(/\d$/,MP.fr);
       let id = base + (R[`${base}@${e.col}`] ? "@" + e.col : "");
-      if ((K.tier!=="boss" && e.st === "tele" && (frame >> 2) % 2) || jv.flash(e.id)) id = base + "W";   // 예고 깜빡임 · 흰 번쩍임(팔레트 크림색 단색 덮기)
+      if ((K.tier!=="boss" && e.st === "tele" && (!MP || e.tm < .2) && (frame >> 2) % 2) || jv.flash(e.id)) id = base + "W";   // 예고 깜빡임 · 흰 번쩍임(팔레트 크림색 단색 덮기)
       const winding=CFG.combat109&&s.el&&e.st==="tele"&&e.tm>0&&!e.air;
       const q = CFG.combat109&&s.el?Math.min(o.q.x,K.tier==="boss"?.08:.22)+(winding&&K.tier!=="boss"?.065:0):o.q.x, bob = e.st === "walk" && !(s.el && rigOf(base)) ? (f ? 0 : -0.5) : 0, jx = e.st === "tele" ? (frame % 2) - 0.5 : 0, z = (e.size || 1) * (K.scale || 1), r0 = R[base];
       if (e.st === "tele") teleMark(e, K, frame);
@@ -8878,7 +8970,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
         lift=Math.round(3*Math.sin(Math.PI*(1-e.tm/bossPattern(e).tele)));
       }
       if (e.st === "enter") { const k = Math.max(0, e.tm) / K.enter; lift = Math.round(k * k * 140); }
-      else if (e.air && e.st === "tele") { const P = K[e.pat], k = 1 - Math.max(0, e.tm) / P.tele; lift = Math.round(Math.sin(k * Math.PI) * 40); }
+      else if (e.air && e.st === "tele" && K[e.pat]) { const P = K[e.pat], k = 1 - Math.max(0, e.tm) / P.tele; lift = Math.round(Math.sin(k * Math.PI) * 40); }
       else if (e.st === "jump") { const k = 1 - Math.max(0, e.tm) / K.hop.air; lift = Math.round(Math.sin(k * Math.PI) * 24); }
          // 종말의 심판: 공중으로 떠오름
       const swell = (K.bomb && !eliteAttack(e) && e.st === "tele" ? 1 + (1 - Math.max(0, e.tm) / K.bomb.tele) * 0.5 : 1) * (1);   // 폭탄버섯·감염: 부풀어 오름
@@ -8903,6 +8995,14 @@ function createRenderer(ctx, atlas, hooks = {}) {
         const dx=e.x-(o.wx??e.x),dy=e.y-(o.wy??e.y),mv=e.st==="walk"&&hyp(dx,dy)<6?hyp(dx,dy):0;
         o.wx=e.x;o.wy=e.y;o.wph=(o.wph||0)+(rigOf(base)===SWIM?dt*(.55+.7*(o.wamp||0)):mv?mv/rigOf(base).D:0);o.wamp=(o.wamp||0)+((mv>.02?1:0)-(o.wamp||0))*.18;
         rigDraw(id,e.x+jx-(e.dx||0)*recoil,anchorY,fl*(1+q)*z*swell/squash,sy*squash,-Math.round(r0.w/2),offsetY,o.wph,/_move_/.test(base)?o.wamp:0);
+      }else if(MP){
+        const hq=Math.max(-.12,q),wide=mk==="beetle"||mk==="ant"||mk==="frog",A={...MP,sx:MP.sx*(1+hq),sy:MP.sy*(1-hq),lift:MP.lift+lift},my=e.y+(beetle?4:2),T=o.tr||(o.tr=[]);
+        if(q>.12&&o.hx!=null)A.rot-=q*.5*(o.hx*fl>0?-1:1);                   // 맞으면 맞은 쪽 반대로 젖혀짐
+        if(e.st==="lunge"){if(!T.length||hyp(T[T.length-1].x-e.x,T[T.length-1].y-my)>3){T.push({x:e.x,y:my});if(T.length>4)T.shift();}}else if(T.length)T.shift();
+        if(!low()&&T.length>1){for(let i=0;i<T.length-1;i++){ctx.globalAlpha=.1+.09*i;mobDraw(base,T[i].x,T[i].y,fl,z,A,offsetY,wide);}ctx.globalAlpha=1;}   // 돌진 잔상
+        if(MP.step&&!low()&&visible(e.x,e.y,8))burst(e.x-fl*3,e.y+3,2,[13,15],16,.2);
+        if(e.st==="lunge"&&st.emitFrame&&frame%3===0&&!low())burst(e.x-(e.dx||0)*5,e.y+3,1,[13,15],14,.24);
+        mobDraw(id,e.x,my,fl,z,A,offsetY,wide);
       }else squish(id,e.x+jx-(e.dx||0)*recoil,anchorY,fl*(1+q)*z*swell/squash,sy*squash,-Math.round(r0.w/2),offsetY);
       if(labelHeads)labelHeads.set(e.id,Math.floor(anchorY+(offsetY+topRow(base))*sy));
       if (e.minion && CFG.minionCrown) { const cx = e.x, cy = e.y - r0.h + (beetle ? 2 : 0) - lift - 1; px(cx - 3, cy - 1, 1, 7, 3); px(cx - 2, cy - 2, 14, 5, 2); px(cx - 3, cy - 3, 14, 1, 1); px(cx, cy - 3, 14, 1, 1); px(cx + 3, cy - 3, 14, 1, 1); px(cx - 3, cy - 4, 1, 1, 1); px(cx, cy - 4, 1, 1, 1); px(cx + 3, cy - 4, 1, 1, 1); px(cx - 1, cy - 1, 12, 1, 1); }   // 보스 소환 정예 = 보라 왕관
@@ -8914,6 +9014,11 @@ function createRenderer(ctx, atlas, hooks = {}) {
     // 미니 / 킹 슬라임
 
     for (const k of st.deaths) {                                             // 사망 연출: 0.06초 흰색 → 옆으로 퍼지며 납작해져 사라짐
+      const M0 = mobFrame(s, { ...k, st: "walk", eliteActive: false, anim: .3 }); k.mk ??= M0 ? mobKind(M0) || "" : "";
+      if (k.mk) {                                                             // (1.50) 뒤로 튕겨 날아가며 돌다가 작아짐
+        k.dir ??= Math.sign(k.x - p.x) || 1; const u = Math.min(1, k.t / .34), v = 1 - (1 - u) * (1 - u), g = u < .6 ? 1 : 1 - (u - .6) / .4 * .75, r0 = R[M0];
+        ctx.globalAlpha = u < .75 ? 1 : 1 - (u - .75) * 3; mobDraw(k.t < .07 || u > .8 && (frame >> 1) % 2 ? M0 + "W" : M0, k.x + k.dir * 17 * v, k.y + 2, -k.dir, k.sz * g, { sx: 1 + .12 * Math.sin(u * 9), sy: 1 - .12 * Math.sin(u * 9), rot: -1.7 * v, lift: Math.sin(u * Math.PI) * 11, x: 0, spin: 0 }, -(r0.h - 2)); ctx.globalAlpha = 1; continue;
+      }
       const b0 = mobFrame(s,k)||ENEMIES[k.kind].frames[0], id = k.t < 0.06 ? b0 + "W" : R[`${b0}@${k.col}`] ? `${b0}@${k.col}` : b0, r0 = R[b0], u = Math.max(0, k.t - 0.06) / 0.18;
       squish(id, k.x, k.y + 2, (1 + u * 0.9) * k.sz, Math.max(0.05, 1 - u) * k.sz, -Math.round(r0.w / 2), -(r0.h - 2));
     }
@@ -10421,7 +10526,6 @@ const D = {
  "웅덩이로 기억을 채우면 새끼 용, 어린 용, 고대 용으로 변해요": ["Fill your memory with puddles to become a hatchling, a young dragon, then an ancient one", "水たまりで記憶を満たすと、幼竜・若竜・古竜へと変わります", "用水洼填满记忆，就能变成幼龙、少年龙和远古龙"],
  "맞으면 기억이 줄고, 기억이 바닥나면 한 단계 되돌아가요": ["Getting hit drains memory. Get hit at zero and you slip back a stage", "攻撃を受けると記憶が減り、空のときに受けると一段階戻ります", "受伤会减少记忆，记忆见底时再受伤就会退回一个阶段"],
  "원시회귀": ["Primal Return", "原始回帰", "原始回归"],
- "기억을 되찾아 용으로": ["Regain your memory, become a dragon", "記憶を取り戻して竜へ", "找回记忆，化身为龙"],
  "원시의 기억": ["Primal memory", "原始の記憶", "原始记忆"],
  "새끼 용": ["Hatchling", "幼竜", "幼龙"],
  "어린 용": ["Young dragon", "若竜", "少年龙"],
@@ -10435,7 +10539,6 @@ const D = {
  "새끼 수목룡": ["Forest hatchling", "幼き樹木竜", "幼年树龙"],
  "어린 수목룡": ["Young forest dragon", "若き樹木竜", "少年树龙"],
  "고대 수목룡": ["Ancient forest dragon", "古の樹木竜", "远古树龙"],
- "웅덩이를 흡수해 원시의 기억을 되찾아요": ["Absorb puddles to regain your primal memory", "水たまりを吸収して原始の記憶を取り戻そう", "吸收水洼，找回原始记忆"],
  "탄 대신 브레스를 뿜고, 대시로 덮쳐요": ["Breathe instead of shooting, and pounce with your dash", "弾の代わりにブレス、ダッシュで飛びかかります", "用吐息代替子弹，冲刺变为扑击"],
  "브레스가 더 멀리 나가고, 대시가 용의 기술로 바뀌어요": ["Your breath reaches farther and your dash becomes a dragon move", "ブレスがさらに届き、ダッシュが竜の技になります", "吐息更远，冲刺变成龙之技"],
  "원소폭발의 파동이 더 크고 멀리 나가요": ["Your burst wave grows bigger and flies farther", "元素爆発の波がさらに大きく遠くへ届きます", "元素爆发的冲击波更大更远"],
@@ -10560,6 +10663,11 @@ const D = {
  "적을 끝까지 쫓아가는 씨앗 세 발": ["Three seeds that chase enemies down", "敵を最後まで追いかける種3発", "三颗会一直追踪敌人的种子"],
  "유물 · 이번 판 내내 켜져 있어요": ["Relics · active for the whole run", "遺物・このプレイ中ずっと有効", "遗物 · 本局内始终生效"],
  "점액탄에 원소마다 다른 분기를 더했어요. 불은 폭발탄, 물은 도탄, 풀은 유도탄이에요": ["New elemental shot branch: fire blasts, water ricochets, grass seeks", "粘液弾に元素別の分岐を追加。火は爆発弾、水は跳弾、草は誘導弾", "黏液弹新增元素分支：火为爆破弹，水为跳弹，草为追踪弹"],
+ "몬스터마다 걷기, 공격, 맞기, 쓰러지기 동작이 달라졌어요": ["Every monster now walks, attacks, flinches and falls in its own way", "モンスターごとに歩き方、攻撃、被弾、倒れ方が変わりました", "每种怪物的行走、攻击、受击和倒下动作各不相同"],
+ "흡수한 원소의 용으로": ["Become what you absorb", "吸収した元素の竜へ", "化为所吸收元素之龙"],
+ "가장 많이 흡수한 원소의 용이 돼요": ["You become the dragon you absorb most", "いちばん多く吸収した元素の竜になります", "吸收最多的元素决定你化身的龙"],
+ "기억이 앞서요": ["memory leads", "の記憶が優勢", "的记忆领先"],
+ "원시회귀에서 이제 용을 고르지 않아요. 웅덩이를 가장 많이 흡수한 원소의 용으로 자라요": ["In Primal Return you no longer pick a dragon. You grow into the element you absorb most", "原始回帰で竜を選ばなくなりました。いちばん多く吸収した元素の竜に育ちます", "原始回归不再选择龙，会成长为吸收最多的元素之龙"],
  "태고의 숨결": ["Primal breath", "太古の息吹", "太古之息"],
  "원소탄 대신 브레스를 뿜음 · 원소폭발 게이지를 함께 씀": ["Breathe instead of shooting · Shares the burst gauge", "元素弾の代わりにブレスを吐く · 元素爆発ゲージを共有", "以吐息代替元素弹 · 与元素爆发共用能量槽"],
  "개발자: 슬라임 브레스": ["Dev: slime breath", "開発者: スライムブレス", "开发者：史莱姆吐息"],
@@ -11483,7 +11591,7 @@ const {airborne} = __M.primal;
 const {DRAGON_ART} = __M.dragonArt;
 const {DRAGON_BOSS} = __M.dragonBoss;
 const {burstWait,burstAuto,burstCost} = __M.burst;
-const {primalReady,airOf,hasBreath} = __M.primal;
+const {primalLead,airOf,hasBreath} = __M.primal;
 const {flowOf} = __M.flow;
 const {midOf} = __M.mid;
 const {EXPLORE: X111,EVOLUTION99,BUILD_CARDS} = __M.data;
@@ -11842,7 +11950,7 @@ function start() {
   if (D) s.dailyRec = !D.done;
   if (gm === "tutorial") { tutDone = {}; tutEnd = false; tutKey = ""; guideMove = 0; }
   document.body.classList.toggle("nogoo", !s.feat.goo);
-  if(!s.el?.pending)setTimeout(() => (s?.el ? banner("삼원소","웅덩이를 흡수하면 원소폭발이 차올라요") : gm === "rush" ? banner(MODES.rush.name, `${MODES.rush.dur}초 뒤 첫 보스`) : gm === "daily" ? banner(MODES.daily.name, D.done ? "연습 판(기록은 오늘 첫 판만)" : `${SPECIES[D.species].name} · 삼원소`) : banner(STAGES[0].name, gm === "endless" ? "3단계 뒤에도 계속" : "보스 처치 시 기술 해금")), 500); acc = 0; selSlot = 0; settled = null;
+  if(!s.el?.pending)setTimeout(() => (s?.pr ? banner(tr("원시회귀"), tr("가장 많이 흡수한 원소의 용이 돼요")) : s?.el ? banner("삼원소","웅덩이를 흡수하면 원소폭발이 차올라요") : gm === "rush" ? banner(MODES.rush.name, `${MODES.rush.dur}초 뒤 첫 보스`) : gm === "daily" ? banner(MODES.daily.name, D.done ? "연습 판(기록은 오늘 첫 판만)" : `${SPECIES[D.species].name} · 삼원소`) : banner(STAGES[0].name, gm === "endless" ? "3단계 뒤에도 계속" : "보스 처치 시 기술 해금")), 500); acc = 0; selSlot = 0; settled = null;
   juice.reset(); buildHearts(); hud(true); drawPicker(); unlockMsg = ""; holdCard = 0;          // 기술 창은 미리 만들어 둠
   warmPopups();
 }
@@ -12594,9 +12702,11 @@ let memKey = "";
 if (typeof ResizeObserver === "function") new ResizeObserver(() => { const r = $("res"), m = $("memHud"); if (r.offsetWidth) { m.style.width = r.offsetWidth + "px"; m.style.height = r.offsetHeight + "px"; } }).observe($("res"), { box: "border-box" });
 function drawMem(force) {
   const Q = s?.pr, box = $("memHud"), on = !!(Q && !s.el.pending); if (box.hidden === on) box.hidden = !on; if (!on) return;
-  const f = Q.form, v = Math.ceil(Q.mem / 4) * 4, key = [f, v, s.el.id].join(); if (!force && key === memKey) return; memKey = key;
+  const f = Q.form, v = Math.ceil(Q.mem / 4) * 4, E = f < 3 && Q.eat || {}, sum = Object.values(E).reduce((a, n) => a + n, 0), key = [f, v, s.el.id, sum].join(); if (!force && key === memKey) return; memKey = key;
   box.classList.toggle("full", Q.mem >= 100); box.classList.toggle("low", f > 0 && Q.mem < 1);
-  box.innerHTML = `<b>${tr(PRIMAL.names[s.el.id][f])}</b><span class="mp">${[0, 1, 2].map(i => `<u${i < f ? ' class="on"' : ""}></u>`).join("")}</span><i class="cbar"><i style="width:${v}%"></i></i>`;
+  const tone = k => PAL[ELEMENTS[k].pal[2]], nx = primalLead(s); let at = 0;   // (1.51) 막대 = 원소별로 흡수한 비율 · 다음 칸 색 = 지금 진화하면 될 용
+  const bg = sum ? `linear-gradient(90deg,${Object.keys(ELEMENTS).filter(k => E[k]).map(k => { const a = at; at += E[k] / sum * 100; return `${tone(k)} ${a.toFixed(1)}% ${at.toFixed(1)}%`; }).join(",")})` : tone(s.el.id);
+  box.innerHTML = `<b>${tr(PRIMAL.names[s.el.id][f])}</b><span class="mp">${[0, 1, 2].map(i => `<u${i < f ? ' class="on"' : i === f ? ` style="background:${tone(nx)}"` : ""}></u>`).join("")}</span><i class="cbar"><i style="width:${v}%;background:${bg}"></i></i>`;
   const b = box.firstChild; for (let z = 11; z > 7 && box.scrollWidth > box.clientWidth; z--) b.style.fontSize = z + "px";   // 긴 이름은 글자만 줄여 상자 크기를 지킴
 }
 const GOAL_TX = { nest: "둥지 세 개를 부수세요. 벌레가 나오기도 해요", hold: "빛나는 원 안에 9초 동안 머무르세요", light: "흩어진 빛 여섯 개를 모으세요" };
@@ -13119,7 +13229,9 @@ function handle(e) {
     case "explore": toast(tr(e.key));break;
     case "forageGet": forageText(e); break;
     // dmg·hit·kill의 숫자·효과음·흔들림은 JuiceManager(juice.js)에서 처리
-    case "element": sfx.play("equip"); if (s.pr) banner(tr("원시회귀"), tr("웅덩이를 흡수해 원시의 기억을 되찾아요")); break;   // (1.46) 첫 안내
+    case "element": sfx.play("equip"); break;
+    case "primalEl": elementSkin(); hud(true); sfx.play("equip"); break;   // (1.51) 슬라임이 앞선 원소로 바뀜
+    case "primalLead": hud(true); pop(s.p.x, s.p.y - 24, tr(ELEMENTS[e.el].name) + " " + tr("기억이 앞서요"), PAL[ELEMENTS[e.el].pal[2]], "small"); break;
     case "ultReady": sfx.play("gooOn"); kick(SKB[2],0.32); break;
     case "ultimate": sfx.play("split"); kick(SKB[2],0.36); break;
     case "absorb": sfx.play("absorb"); if(s.el) {if(e.first) tip("charge","웅덩이를 흡수하면 원소폭발이 차올라요",2);break;} bump($("goo")); if (e.first) tip("absorb", `웅덩이를 밟으면 그 색 게이지가 차요.<br><b>흰 눈금</b>을 넘기면 모든 공격에 효과! (게이지를 누르면 설명)`); break;
@@ -13152,7 +13264,7 @@ function handle(e) {
 
     case "revive": sfx.play("heal"); buildHearts(); pop(e.x, e.y - 20, "다시 말랑!", "#b4f25c", "big"); break;
     case "manaPick": sfx.play("manaPick"); pop(e.x, e.y - 14, `마나석 +${e.n}`, "#a8ecff"); break;
-    case "primal": { sfx.play(e.up ? "roar" : "arenaOff132", e.form); if (e.up) sfx.play("upgrade"); hud(true);   // (1.46) 변신·퇴화
+    case "primal": { elementSkin(); sfx.play(e.up ? "roar" : "arenaOff132", e.form); if (e.up) sfx.play("upgrade"); hud(true);   // (1.46) 변신·퇴화
       if (e.up) banner(tr(PRIMAL.names[s.el.id][e.form]) + "!", tr(["", "누르고 있으면 브레스, 원소폭발은 부채꼴 파동!", "브레스가 더 멀리 나가고, 대시가 용의 기술로 바뀌어요", "원소폭발의 파동이 더 크고 멀리 나가요"][e.form])); else pop(e.x, e.y - 30, tr("한 단계 퇴화했어요"), "#ff8a8a"); break; }
     case "primalWait": toast(tr(e.need === 2 ? "기억이 가득! 첫 보스를 쓰러뜨리면 변해요" : "기억이 가득! 두 번째 보스를 쓰러뜨리면 변해요")); break;
     case "primalLow": sfx.play("warn"); toast(tr("기억이 바닥났어요! 맞으면 되돌아가요")); break;
