@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>프로토슬라임 외전 : 달밤</title>
-<meta name="claude:search" content="프로토슬라임 외전 : 달밤. 달밤 숲에서 슬라임을 조종해 몬스터와 고대 보스를 물리치는 액션 로그라이크 게임. 어두운 청록 밤 배경에 등불과 빛무리, 납작한 일러스트 화풍. Moonlit flat-illustration remake of the ProtoSlime action roguelike.">
+<meta name="claude:search" content="프로토슬라임 외전 : 달밤. 달밤 숲에서 슬라임을 조종해 몬스터와 고대 보스를 물리치는 액션 로그라이크 게임. 등불과 달빛이 비치는 일러스트 화풍. Moonlit illustrated remake of the ProtoSlime action roguelike.">
 <script>if (/^ko\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "")) document.title = "프로토슬라임 외전 : 달밤";</script>
 <meta name="mobile-web-app-capable" content="yes">
 
@@ -668,6 +668,8 @@ body.scene-game:not(.dimopen) #siteBtn:not([hidden]){display:flex;gap:8px;align-
 </style>
 <style>
 /* ── 달밤 외전 화면 옷 ── */
+.card .ci img{width:54px;height:54px}.mrow>img,.troph,.cuico{filter:drop-shadow(0 1px 2px #0006)}body[data-el] #trio .sk img{width:66px;height:66px;filter:drop-shadow(0 1px 2px #0007)}
+@media (max-width:560px){.card .ci img{width:46px;height:46px}}
 .bi::before{content:"";position:absolute;right:calc(55% + 10px);bottom:4px;height:calc(var(--h)*1.6);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#e6d8b4 0 9%,transparent 9.5%),radial-gradient(circle at 24% 60%,#e6d8b4 0 7%,transparent 7.5%),#f5ebcf;box-shadow:0 0 40px 8px #f5e6a855}
 #bossIntro.on .bi::before{animation:biMoon 2.1s ease-out both}@keyframes biMoon{0%{opacity:0;scale:.6}14%,88%{opacity:1;scale:1}97%,100%{opacity:0}}
 #go.px,#startBtn.px,#resumeBtn.px,#contBtn.px,.cgo.px,#cardGo.px,.cpick.px{border-image-source:var(--fr-main)}
@@ -1298,7 +1300,7 @@ const COMBAT_FEEL={
   turn:2.25, brake:960, chainWindow:1.65, chainCount:3, dashRefund:.35, chainLock:3,
   normalStage:[83,96,110], bossHealth:[1680,2800,4280], opening:1.32, bossRecovery:.78, heartRate:[.5,.32,.5], clearHeal:1, counterWindow:.22, counterInv:.42, hurtInv:.92
 };
-const UPDATE = {ver:"1.0",label:"달밤 외전",notes:["프로토슬라임 1.39를 달밤 그림으로 다시 그린 외전이에요","규칙과 난이도, 조작은 원작과 똑같아요","진행도는 원작과 따로 저장돼요"] };
+const UPDATE = {ver:"1.1",label:"달밤 외전",notes:["들판과 로비 숲, 보스, 효과, 아이콘을 모두 새로 그렸어요","프로토슬라임 1.39를 달밤 그림으로 다시 그린 외전이에요","규칙과 난이도, 조작은 원작과 똑같아요","진행도는 원작과 따로 저장돼요"] };
 // 치장(모자): only = 장착 가능한 스킨. Unity: CosmeticDef
 // mana = 상인 가격(마나석) · only 없으면 모든 스킨. shop:false = 상점에 안 나옴(명예 보상 등)
 const CLEAR_PRIZES=[
@@ -2717,9 +2719,10 @@ const toURL = (w, h, fn) => `url(${pngURL(w, h, (x, y) => { const i = fn(x, y); 
 const svg = (w, h, s) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${s}</svg>`)}")`;
 // 둥근 상자(9조각): 채움 · 테두리 · 아래 두께. 눌리면 두께가 사라짐
 function frame(fill, line, shade, pressed = false) {
-  return svg(36, 36, `<rect x='1' y='1' width='34' height='34' rx='9' fill='${shade}'/><rect x='1' y='${pressed ? 2.5 : 1}' width='34' height='${pressed ? 32.5 : 31}' rx='9' fill='${fill}'/><rect x='1.75' y='${pressed ? 3.2 : 1.75}' width='32.5' height='${pressed ? 31 : 29.5}' rx='8.3' fill='none' stroke='${line}' stroke-width='1.5'/>`);
+  const mx = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+  return svg(36, 36, `<defs><linearGradient id='a' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${mx(fill, "#ffffff", .1)}'/><stop offset='.34' stop-color='${fill}'/><stop offset='.66' stop-color='${fill}'/><stop offset='1' stop-color='${mx(fill, shade, .45)}'/></linearGradient></defs><rect x='1' y='1' width='34' height='34' rx='9' fill='${shade}'/><rect x='1' y='${pressed ? 2.5 : 1}' width='34' height='${pressed ? 32.5 : 31}' rx='9' fill='url(#a)'/><rect x='1.75' y='${pressed ? 3.2 : 1.75}' width='32.5' height='${pressed ? 31 : 29.5}' rx='8.3' fill='none' stroke='${line}' stroke-width='1.5'/><path d='M9 3.400H27' stroke='#fff' stroke-opacity='.22' stroke-width='1.200' stroke-linecap='round'/>`);
 }
-function circle(d, fill, line, shade) { return svg(96, 96, `<circle cx='48' cy='50' r='45' fill='${shade}'/><circle cx='48' cy='46.5' r='45' fill='${fill}'/><circle cx='48' cy='46.5' r='43.5' fill='none' stroke='${line}' stroke-width='2.4'/>`); }
+function circle(d, fill, line, shade) { return svg(96, 96, `<defs><radialGradient id='a' cx='.38' cy='.28' r='.85'><stop offset='0' stop-color='#fff' stop-opacity='.26'/><stop offset='.5' stop-color='#fff' stop-opacity='0'/><stop offset='1' stop-color='#041018' stop-opacity='.28'/></radialGradient></defs><circle cx='48' cy='50' r='45' fill='${shade}'/><circle cx='48' cy='46.5' r='45' fill='${fill}'/><circle cx='48' cy='46.5' r='45' fill='url(#a)'/><circle cx='48' cy='46.5' r='43.5' fill='none' stroke='${line}' stroke-width='2.4'/>`); }
 function emptySlot() { return svg(48, 48, `<rect x='4' y='4' width='40' height='40' rx='10' fill='none' stroke='#4b7f78' stroke-width='2.5' stroke-dasharray='6 6'/><path d='M24 15V33M15 24H33' stroke='#4b7f78' stroke-width='3.5' stroke-linecap='round'/>`); }
 function lockIcon() { return svg(32, 32, `<path d='M10 15V11a6 6 0 0 1 12 0v4' fill='none' stroke='#9fc0b2' stroke-width='3'/><rect x='6' y='14' width='20' height='14' rx='4' fill='#9fc0b2'/><circle cx='16' cy='21' r='2.4' fill='#123739'/>`); }
 function installPixelUI() {
@@ -6426,10 +6429,11 @@ __M.vec = (() => {
 const { PALETTE, SKINS, ELEMENTS } = __M.data;
 const TAU = Math.PI * 2, paths = new Map();
 const path = d => { let p = paths.get(d); if (!p) paths.set(d, p = new Path2D(d)); return p; };
-const F = (g, d, c) => { g.fillStyle = c; g.fill(typeof d === "string" ? path(d) : d); };
-const S = (g, d, c, w = 1) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.stroke(typeof d === "string" ? path(d) : d); };
-const O = (g, x, y, rx, ry, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry ?? rx), rot, 0, TAU); g.fill(); };
-const B = (g, x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+let PASS = 0;                                                             // 0 전부 · 1 몸만 · 2 빛무리만
+const F = (g, d, c) => { if (PASS === 2) return; g.fillStyle = c; g.fill(typeof d === "string" ? path(d) : d); };
+const S = (g, d, c, w = 1) => { if (PASS === 2) return; g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.stroke(typeof d === "string" ? path(d) : d); };
+const O = (g, x, y, rx, ry, c, rot = 0) => { if (PASS === 2) return; g.fillStyle = c; g.beginPath(); g.ellipse(x, y, Math.max(0, rx), Math.max(0, ry ?? rx), rot, 0, TAU); g.fill(); };
+const B = (g, x, y, w, h, r, c) => { if (PASS === 2) return; g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 const clip = (g, d, fn) => { g.save(); g.clip(path(d)); fn(); g.restore(); };
 const at = (g, x, y, sx, sy, rot, fn) => { g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(sx, sy); fn(); g.restore(); };
 const rgba = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
@@ -6437,10 +6441,58 @@ const mix = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i,
 // 빛무리: 색마다 한 장만 만들어 늘려 찍음
 const halos = new Map();
 function halo(g, x, y, r, c, a = .5) {
+  if (PASS === 1) return;
   let h = halos.get(c);
   if (!h) { h = document.createElement("canvas"); h.width = h.height = 64; const q = h.getContext("2d"), G = q.createRadialGradient(32, 32, 0, 32, 32, 32);
     G.addColorStop(0, rgba(c, 1)); G.addColorStop(.35, rgba(c, .42)); G.addColorStop(1, rgba(c, 0)); q.fillStyle = G; q.fillRect(0, 0, 64, 64); halos.set(c, h); }
   const o = g.globalAlpha; g.globalAlpha = o * a; g.drawImage(h, x - r, y - r, r * 2, r * 2); g.globalAlpha = o;
+}
+// 달빛 마무리: 왼쪽 위는 달빛, 오른쪽 아래는 밤 그늘, 가장자리에 얇은 테두리 빛
+const tmps = []; const tmp = (i, w, h) => { const c = tmps[i] || (tmps[i] = document.createElement("canvas")); if (c.width < w || c.height < h) { c.width = Math.max(w, c.width); c.height = Math.max(h, c.height); } const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, w, h); return [c, g]; };
+function finish(c, A, rim = .6, x0 = 0, y0 = 0, w = c.width, h = c.height) {
+  const g = c.getContext("2d"), W = c.width, H = c.height, edge = (dx, dy, col) => { const [t, q] = tmp(0, W, H); q.drawImage(c, 0, 0); q.globalCompositeOperation = "destination-out"; q.drawImage(c, dx, dy); q.globalCompositeOperation = "source-in"; q.fillStyle = col; q.fillRect(0, 0, W, H); return t; };
+  const a = edge(A * .42, A * .62, "#fff1c9"); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-atop";
+  let G = g.createLinearGradient(x0 + w * .3, y0, x0 + w * .62, y0 + h); G.addColorStop(0, "rgba(255,240,200,.2)"); G.addColorStop(.42, "rgba(255,240,200,0)"); G.addColorStop(.58, "rgba(12,18,62,0)"); G.addColorStop(1, "rgba(12,18,62,.36)"); g.fillStyle = G; g.fillRect(0, 0, W, H);
+  g.globalAlpha = rim; g.drawImage(a, 0, 0, W, H, 0, 0, W, H); const b = edge(-A * .5, -A * .6, "#0b1440"); g.globalAlpha = rim * .55; g.drawImage(b, 0, 0, W, H, 0, 0, W, H); g.restore(); return c;
+}
+// 빛무리 → 몸 + 마무리 순서로 그림
+function bake(w, h, A, P, fn, rim, noHalo, keep) {
+  const W = Math.ceil((w + 2 * P) * A), H = Math.ceil((h + 2 * P) * A), mk = k => { let c = keep?.[k]; if (!c) { c = document.createElement("canvas"); if (keep) keep[k] = c; } if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } else { const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); } return c; }, c = mk("c"), b = mk("b"), g = c.getContext("2d"), q = b.getContext("2d");
+  for (const [z, k] of [[g, 2], [q, 1]]) { if (k === 2 && noHalo) continue; z.save(); z.scale(A, A); z.translate(P, P); PASS = k; try { fn(z); } finally { PASS = 0; } z.restore(); }
+  if (rim) finish(b, A, rim, P * A, P * A, w * A, h * A); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(b, 0, 0); return c;
+}
+// ── 자연물 붓 ──
+const PC = new Map();
+const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function blob(cx, cy, rx, ry, n = 12, seed = 1, amp = .15, ph = 0) {   // 울퉁불퉁한 둥근 덩어리
+  const p = new Path2D(), pt = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, r = 1 - amp + 2 * amp * hash(i * 13 + (seed * 100 | 0), 7) + (ph ? amp * .5 * Math.sin(ph + i * 2.3) : 0); pt.push([cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r]); }
+  const m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let s = m(pt[n - 1], pt[0]); p.moveTo(...s); for (let i = 0; i < n; i++) { const e = m(pt[i], pt[(i + 1) % n]); p.quadraticCurveTo(...pt[i], ...e); } p.closePath(); return p;
+}
+const LAY = [[], [1], [1, .6], [1, .72, .4], [1, .86, .6, .32]];
+// 불길: 겉불을 모두 칠한 뒤 속불을 칠해 여러 갈래가 한 덩이로 이어짐. L = [x, 밑 y, 반너비, 높이, 끝 기울기]
+function flames(g, L, cols, after) {
+  if (PASS === 2) return; const K = LAY[cols.length];
+  cols.forEach((c, q) => { const k = K[q], p = new Path2D(); for (const [x, y, w0, h0, s0 = 0] of L) { const w = w0 * (.3 + .7 * k), h = h0 * k, s = s0 * k; if (h < .4) continue; p.moveTo(x - w, y - h * .16); p.bezierCurveTo(x - w * 1.1, y - h * .46, x - w * .3 + s * .1, y - h * .56, x + s, y - h); p.bezierCurveTo(x + w * .28 + s * .5, y - h * .66, x + w * 1.16, y - h * .44, x + w, y - h * .16); p.bezierCurveTo(x + w * .9, y + w * .42, x - w * .9, y + w * .42, x - w, y - h * .16); p.closePath(); } g.fillStyle = c; g.fill(p); after?.(q, c); });
+}
+function leaf(g, x, y, len, w, a, c, d) {
+  if (PASS === 2) return; g.save(); g.translate(x, y); g.rotate(a); const n = `C${len * .28} ${-w * 1.25} ${len * .72} ${-w} ${len} 0`; F(g, new Path2D(`M0 0${n}C${len * .72} ${w} ${len * .28} ${w * 1.25} 0 0Z`), c); if (d) { g.globalAlpha *= .75; F(g, new Path2D(`M0 0C${len * .28} ${w * 1.25} ${len * .72} ${w} ${len} 0C${len * .66} ${w * .22} ${len * .3} ${w * .2} 0 0Z`), d); } g.restore();
+}
+function ringFire(g, cx, cy, rx, ry, h, ph) {
+  const n = Math.max(9, Math.round((rx + ry) * Math.PI / (h * .34))), L = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, j = hash(i, 5), k = .62 + .55 * hash(i, 9) + .12 * Math.sin(ph * 2 + i * 1.9); L.push([cx + Math.cos(a) * rx * (.95 + j * .1), cy + Math.sin(a) * ry * (.95 + j * .1), h * .3 * (.8 + j * .5), h * k, Math.sin(ph + i * 1.3) * h * .16]); }
+  L.sort((a, b) => a[1] - b[1]); flames(g, L, [EL.fire.d, EL.fire.b, EL.fire.a, EL.fire.y], (q, c) => { g.strokeStyle = c; g.lineWidth = h * [.5, .4, .28, .13][q]; g.beginPath(); g.ellipse(cx, cy - h * .04 * q, rx, ry, 0, 0, TAU); g.stroke(); });
+}
+// 두 물결선 사이를 채움: 안쪽·바깥쪽이 따로 출렁이는 띠
+const band = (cx, cy, rx, ry, a0, a1, n, inn, out, dy = 0) => { const p = new Path2D(); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, r = out(a); p[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * (rx + r), cy + Math.sin(a) * (ry + r * .72) + dy); } if (inn) { for (let i = n; i >= 0; i--) { const a = a0 + (a1 - a0) * i / n, r = inn(a); p.lineTo(cx + Math.cos(a) * (rx + r), cy + Math.sin(a) * (ry + r * .72) + dy); } p.closePath(); } return p; };
+function waterRing(g, cx, cy, rx, ry, w, ph) {
+  if (PASS === 2) return; const E = EL.water, u = (a, k, s) => Math.sin(a * k + s) * .6 + Math.sin(a * (k * 2 + 1) - s * 1.4) * .4, N = 90, R = (i, o) => F2(g, band(cx, cy, rx, ry, 0, TAU, N, i, o[0]), o[1]);
+  R(a => -w * (.55 + .16 * u(a, 5, ph)), [a => w * (.72 + .2 * u(a, 6, -ph)), E.d]); R(a => -w * (.4 + .18 * u(a, 4, ph + 1)), [a => w * (.5 + .16 * u(a, 6, -ph)), E.b]);
+  R(a => w * (.06 + .16 * u(a, 3, ph * 1.3)), [a => w * (.32 + .18 * u(a, 5, -ph)), E.l]); R(a => w * (.66 + .16 * u(a, 6, -ph)), [a => w * (.8 + .2 * u(a, 6, -ph) + Math.max(0, .16 * u(a, 9, ph * 2))), E.y]); R(a => -w * (.56 + .16 * u(a, 5, ph)), [a => -w * (.47 + .16 * u(a, 5, ph)), E.a]);
+}
+const F2 = (g, p, c) => { g.fillStyle = c; g.fill(p); };
+function vineRing(g, cx, cy, rx, ry, w, ph) {
+  if (PASS === 2) return; const E = EL.grass, k = Math.max(5, Math.round((rx + ry) / 9)), ln = (o, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.lineJoin = "round"; g.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, r = Math.sin(a * k + o) * w * .5; g.lineTo(cx + Math.cos(a) * (rx + r), cy + Math.sin(a) * (ry + r * .8)); } g.closePath(); g.stroke(); };
+  ln(0, "#1d5a48", w * .95); ln(Math.PI, E.d, w * .85); ln(0, E.b, w * .5); ln(Math.PI, mix(E.b, E.l, .35), w * .42);
+  const n = Math.round((rx + ry) / (w * .62)); for (let i = 0; i < n; i++) { const a = i / n * TAU + hash(i, 3) * .3, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry, s = i % 2 ? 1 : -1; leaf(g, x, y, w * (1.7 + hash(i, 4)), w * .5, a + s * (.5 + hash(i, 6) * .9) + (s < 0 ? Math.PI * .25 : 0), i % 3 ? E.l : E.a, E.d); }
 }
 const INK = "#14202b", CREAM = "#f6ecd2";
 const EL = {
@@ -6525,33 +6577,35 @@ function mob(g, kind, el, n, big, attack) {
   g.save(); g.translate(10, 18 + dy); g.scale(sx, sy); g.translate(-10, -18); MOB[kind](g, E, k, big, attack && n === (kind === "ant" || kind === "frog" ? 0 : 1)); g.restore();
 }
 // ── 슬라임: 16×16, 바닥 y=13 ──
-function slime(g, dir, [lt, md, dk], mouth, core) {
-  const b = "M1 10.6C.8 6 4 3 8 3C12 3 15.2 6 15 10.6C14.9 12.6 13.6 13.2 12 13.2H4C2.4 13.2 1.1 12.6 1 10.6Z";
-  F(g, b, md); clip(g, b, () => { F(g, "M0 10.4C4 12.4 12 12.4 16 10.4V15H0Z", dk); F(g, "M3 8.2C3 5.6 5 4.2 7.4 4C5.4 5 4.4 6.2 4.2 8.2C4.1 9.2 3 9.2 3 8.2Z", lt); O(g, 9.6, 4.6, .9, .5, lt, .2); });
+function slime(g, dir, [lt, md, dk], mouth) {
+  if (PASS === 2) return;
+  const b = path("M1 10.6C.8 6 4 3 8 3C12 3 15.2 6 15 10.6C14.900 12.600 13.600 13.200 12 13.200H4C2.400 13.200 1.100 12.600 1 10.600Z"), G = g.createLinearGradient(5, 3, 10, 13.2); G.addColorStop(0, mix(md, lt, .5)); G.addColorStop(.42, md); G.addColorStop(1, mix(md, dk, .8)); g.fillStyle = G; g.fill(b);
+  g.save(); g.clip(b); F(g, "M0 11.200C4 13 12 13 16 11.200V15H0Z", dk); O(g, 11.200, 10.400, 3.600, 1.900, rgba(lt, .3), -.25);
+  F(g, "M2.700 8.400C2.600 5.700 4.700 4 7.400 3.800C5.500 4.900 4.500 6.300 4.200 8.300C4 9.300 2.800 9.400 2.700 8.400Z", rgba(lt, .92)); O(g, 9.700, 4.500, 1, .5, rgba(lt, .85), .2); O(g, 12.600, 7.400, .5, .5, rgba(lt, .5)); O(g, 13.200, 9, .32, .32, rgba(lt, .5)); g.restore();
   if (dir === "U") return;
-  const cx = dir === "R" ? 10 : dir === "L" ? 6 : 8, ink = mix(dk, "#10131f", .78);
+  const cx = dir === "R" ? 10 : dir === "L" ? 6 : 8, ink = mix(dk, "#10131f", .8);
   if (mouth) { O(g, cx, 9.4, 3.4, 2.6, ink); O(g, cx, 10.8, 2, 1, "#ff8f9c"); }
-  for (const q of [-1, 1]) { const x = cx + q * (dir ? 2.2 : 2.5), y = mouth ? 6.2 : 8; O(g, x, y, .95, mouth ? 1 : 1.45, ink); O(g, x - .25, y - .55, .36, .42, "#fff"); if (!mouth) O(g, x + q * 1.5, 9.7, .85, .5, "rgba(255,120,130,.6)"); }
-  if (!mouth) S(g, `M${cx - .8} 9.6C${cx - .3} 10.2 ${cx + .3} 10.2 ${cx + .8} 9.6`, ink, .5);
+  for (const q of [-1, 1]) { const x = cx + q * (dir ? 2.2 : 2.5), y = mouth ? 6.2 : 8; O(g, x, y, .95, mouth ? 1 : 1.45, ink); O(g, x - .28, y - .58, .38, .46, "#fff"); O(g, x + .3, y + .6, .2, .24, "rgba(255,255,255,.55)"); if (!mouth) O(g, x + q * 1.500, 9.700, .9, .5, "rgba(255,110,125,.5)"); }
+  if (!mouth) S(g, path(`M${cx - .8} 9.6C${cx - .3} 10.2 ${cx + .3} 10.2 ${cx + .8} 9.6`), ink, .5);
 }
 const skinCols = k => ELEMENTS[k] ? [EL[k].k, EL[k].l, EL[k].b] : (SKINS[k] || SKINS.base).cols;
 // ── 보스: 56×56, 오른쪽을 봄. ph = 걸음, amp = 걸음 크기 ──
 const bossLeg = (x, y, h, ph, amp, col, dk, w) => { const q = ((ph % 1) + 1) % 1, u = (q - .5) * 2, X = (q < .5 ? 3.4 * (1 - 4 * q) : 3.4 * (2 * u - 1)) * amp, Y = q < .5 ? 0 : -2.8 * Math.sin(Math.PI * u) * amp; return { x, y, h, X, Y, col, dk, w }; };
-const drawLeg = (g, L) => { S(g, `M${L.x} ${L.y}L${(L.x + L.X).toFixed(1)} ${(L.y + L.h + L.Y).toFixed(1)}`, L.col, L.w); O(g, L.x + L.X + .8, L.y + L.h + L.Y + L.w * .28, L.w * .66, L.w * .32, L.dk); };
+const drawLeg = (g, L) => { if (PASS === 2) return; S(g, `M${L.x} ${L.y}L${(L.x + L.X).toFixed(1)} ${(L.y + L.h + L.Y).toFixed(1)}`, L.col, L.w); O(g, L.x + L.X + .8, L.y + L.h + L.Y + L.w * .2, L.w * .62, L.w * .4, L.col); if (L.w > 5) for (let i = 0; i < 3; i++) O(g, L.x + L.X + L.w * (-.18 + i * .4), L.y + L.h + L.Y + L.w * .42, L.w * .14, L.w * .13, "#ffe3b8"); else O(g, L.x + L.X + .8, L.y + L.h + L.Y + L.w * .34, L.w * .6, L.w * .3, L.dk); if (L.w > 6) for (const [a, b] of [[-.2, .25], [.18, .42], [-.1, .62]]) O(g, L.x + L.X * b + a * L.w, L.y + L.h * b, .8, .6, L.dk); };
 function tortoise(g, pose, n, ph, amp, t) {
   const E = EL.fire, snap = pose === "jaw_slam", er = pose === "eruption", hx = snap ? (n === 0 ? -3 : n === 1 ? 3 : 0) : 0, hy = Math.sin(ph * TAU * 2) * .5 * amp;
   const l = [bossLeg(23, 36, 7.4, ph + .5, amp, E.d, E.n, 5.4), bossLeg(38, 36, 7.4, ph, amp, E.d, E.n, 5.4)], r = [bossLeg(16, 36, 7.6, ph, amp, E.b, E.d, 6.6), bossLeg(30, 36, 7.6, ph + .5, amp, E.b, E.d, 6.6)];
-  l.forEach(q => drawLeg(g, q)); F(g, "M10 36C6 36 4 38 3 41C7 41.4 10 40.6 13 38.6Z", E.b);
+  l.forEach(q => drawLeg(g, q)); F(g, "M11 35.500C6 35.500 3.500 38 2 42C7 42 11 41 14 38.600Z", E.b); F(g, "M2 42C7 42 11 41 14 38.600L13 37.600C9 39.600 6 40.800 2 42Z", E.d);
   g.save(); g.translate(hx, hy);
-  F(g, "M34 32C38 25 44 23.6 48.6 25.4C52.6 27 53.4 30.4 53 32.6C52 35.8 48 37.6 44 38C40 38.4 36 38 34 36Z", E.b); F(g, "M35 36C41 37.6 48 36.4 52.6 33.6C51 36.8 47 38 44 38.2C40 38.6 36.6 38.2 35 36Z", E.d); O(g, 44, 27, 3, 1.2, E.l, -.2);
+  F(g, "M34 32C38 25 44 23.6 48.6 25.4C52.6 27 53.4 30.4 53 32.6C52 35.8 48 37.6 44 38C40 38.4 36 38 34 36Z", E.b); F(g, "M35 36C41 37.6 48 36.4 52.6 33.6C51 36.8 47 38 44 38.2C40 38.6 36.6 38.2 35 36Z", E.d); O(g, 44, 27, 3, 1.2, E.l, -.2); for (const [x, y, r] of [[38.500, 31, 1.100], [40.800, 33.400, .9], [37.400, 34, .8], [41, 29.600, .8]]) O(g, x, y, r, r * .75, E.d); S(g, "M44.500 34.800C47.500 35 50.500 34.200 52.800 32.600", "#6b1d28", .9);
   if (snap) { F(g, "M45 32C48 31 52 31 54 32.4L52.6 36.6C49 37.6 46 36 45 32Z", "#4a1020"); if (n < 2) { halo(g, 53, 33.6, n === 1 ? 13 : 7, "#ffb03b", .9); O(g, 53, 33.6, n === 1 ? 4.4 : 2.2, n === 1 ? 3.6 : 2, E.a); O(g, 53.4, 33.4, n === 1 ? 2.4 : 1.1, n === 1 ? 2 : 1, E.y); } }
   F(g, "M50 28.4C53.4 28.6 55 30.8 54 33.6C52.4 32.4 51 31.8 49.6 31.8Z", E.a);
   O(g, 47, 29.4, 1.9, 1.6, E.y); O(g, 47.6, 29.6, .8, 1.1, INK); S(g, "M44.6 27.4L48.6 28.6", E.n, 1.2); g.restore();
-  const sh = "M7 37C5.4 25 13 15 23.6 14.6C34 14.2 41.6 23.6 41 36.4C31 40.6 17 40.8 7 37Z";
-  F(g, sh, "#6a2f47"); clip(g, sh, () => {
-    F(g, "M4 32C16 37 32 36.6 44 30V44H4Z", "#4a1f3a");
-    for (const d of ["M15 22L23 18L30 22L28.4 30L17 30.4Z", "M8 27L13.4 24L15.4 31.6L12 36L6 35Z", "M32 23L38.4 26L41 34L34 36L30.4 31Z", "M17.6 32L28 31.6L31 37L23 40L15 37.6Z"]) F(g, d, "#8a4358");
-    S(g, "M23.6 18V13M15 22L9 24M15.4 31.4L17 30.4M28.6 30.2L31 31.6M12.4 36L15 37.4M17 31L15 37M29.4 31L32 37M15 23L16.6 30.6L28.4 30.2L30.6 22.6M14 24.6L15.8 31", "#ff8a2b", 1.35); O(g, 18, 20, 3.4, 1.2, "#a85a6a", -.5);
+ const sh = "M6.400 37.500C5 25 13 15 23.600 14.600C34 14.200 42 23.600 41.400 36.800C31 41.400 17 41.600 6.400 37.500Z";
+  F(g, sh, "#3a1a2e"); clip(g, sh, () => {
+    if (PASS !== 2) { const G = g.createRadialGradient(24, 30, 2, 24, 30, 22); G.addColorStop(0, "#ffd36a"); G.addColorStop(.45, "#ff8a2b"); G.addColorStop(1, "#c23c26"); g.fillStyle = G; g.fillRect(4, 12, 42, 32); }
+    [[23.600, 17.500, 6.600, 3.900], [13.500, 22.500, 5.800, 4.500], [23.800, 25.300, 5.700, 4.200], [34, 22.600, 5.900, 4.600], [8.600, 31, 4.200, 5], [17, 31.800, 5.100, 4.700], [27.500, 33, 5.300, 4], [37, 31, 4.900, 5.200], [12, 38.500, 6, 2.700], [22.500, 39.200, 6, 2.700], [33.500, 38.800, 6, 2.700]].forEach(([x, y, a, b2], i) => { const q = ROCKP(x, y, a, b2, 7, i * 3 + 2), c = ["#7d3d52", "#6d3449", "#8a475a"][i % 3]; S(g, q, mix(c, "#1a0a1c", .35), 1.300); F(g, q, c); g.save(); if (PASS !== 2) g.clip(q); F(g, ROCKP(x - a * .2, y - b2 * .42, a * .86, b2 * .62, 7, i * 3 + 2), mix(c, "#ffb8a0", .24)); O(g, x + a * .3, y + b2 * .3, .5, .4, "#4a1f3a"); O(g, x - a * .3, y + b2 * .05, .4, .35, "#4a1f3a"); g.restore(); });
+    if (PASS !== 2) { const G = g.createLinearGradient(0, 28, 0, 41); G.addColorStop(0, "rgba(30,10,34,0)"); G.addColorStop(1, "rgba(30,10,34,.55)"); g.fillStyle = G; g.fillRect(4, 26, 42, 18); }
   });
   for (const [x, y, s, a] of [[14, 19, .9, -.5], [32.6, 18.4, .9, .45], [23.6, 15.4, 1.5, 0]]) { at(g, x, y, s, s, a, () => F(g, "M-4 1.4L-1.8-3.4H1.8L4 1.4Z", "#4a1f3a")); at(g, x, y - 3 * s, s, s * (1 + .12 * Math.sin(t * 9 + x)), a, () => tuft(g, "fire", 0, 0, .95)); }
   halo(g, 23.6, 11, 13, "#ffb03b", .38);
@@ -6560,10 +6614,12 @@ function tortoise(g, pose, n, ph, amp, t) {
 }
 function angler(g, pose, n, ph, amp, t) {
   const E = EL.water, sw = Math.sin(ph * TAU), open = (pose === "abyssal_snap" && n === 0) || (pose === "pressure_jet" && n < 2), a = .3 + .7 * amp;
-  at(g, 15, 32, 1 - .12 * Math.abs(sw) * a, 1, sw * .3 * a, () => { F(g, "M2-3C-4-5-9-9-14-9C-12.4-5-11.4-2-12 1C-11.6 4-12.6 7-14 11C-8 10.4-3 6 2 3Z", E.a); F(g, "M0-1C-4-2-8-4-12-6.4C-11-3-10.8 0-11.4 2.4C-7 2.4-3 1.6 0 1Z", E.d); });
-  at(g, 25, 21, 1, 1, sw * .06 * a, () => { F(g, "M-9 3C-9-3-5-7-1-6.4L0-9C4-9.6 6-6.8 7-4.4L9.6-5C12-3 11.6 1 11 4Z", E.a); S(g, "M-4 2L-2-4M1 2L2-6M6 3L7.4-2.6", E.d, .8); });
+  at(g, 15, 32, 1 - .12 * Math.abs(sw) * a, 1, sw * .3 * a, () => { F(g, "M2-3C-4-5-9-9-14-9C-12.4-5-11.4-2-12 1C-11.6 4-12.6 7-14 11C-8 10.4-3 6 2 3Z", E.a); S(g, "M0-1L-11.500-6.600M0-.3L-11-2.500M0 .4L-11 2.200M0 1L-11.600 7.200", "#2f93c9", .9); });
+  at(g, 25, 21, 1, 1, sw * .06 * a, () => { F(g, "M-9 3C-9-3-5-7-1-6.4L0-9C4-9.6 6-6.8 7-4.4L9.6-5C12-3 11.6 1 11 4Z", E.a); S(g, "M-6 2L-4.500-3.500M-3 2L-1.600-5M.500 2L1.600-6.500M4 2L5.200-4M7.500 3L8.600-2.600", "#2f93c9", .7); });
   const b = "M9 32C12 23 21 18 31 18.4C41 18.8 47.6 24 47.6 30.4C47.6 38.6 40 45 30 45C20 45 12 41 9 32Z";
-  F(g, b, E.b); clip(g, b, () => { F(g, "M4 36C16 42 34 42 50 33V50H4Z", E.d); O(g, 26, 22.4, 7, 2, E.l, -.2); for (const [x, y] of [[16, 31], [20, 28], [21, 34], [25.6, 30.6]]) O(g, x, y, 1.3, 1, E.a); });
+  F(g, b, E.b); clip(g, b, () => { F(g, "M4 36C16 42 34 42 50 33V50H4Z", E.d); F(g, "M10 40C18 45 34 46 50 36V50H4Z", "#1b3f86"); O(g, 26, 21.800, 8, 1.900, E.l, -.2);
+    if (PASS !== 2) { g.strokeStyle = rgba(E.d, .55); g.lineWidth = .8; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(14 + i * 4 + (j % 2) * 2, 26.500 + j * 3.400, 2.100, -1.100, 1.100); g.stroke(); } }
+    for (const [x, y, r] of [[17, 25.500, .9], [22, 24.600, .7], [31, 22.600, .8]]) { O(g, x, y, r, r, E.a); } S(g, "M29.500 27C27.800 30 27.800 34 29.400 37.400M31.800 27.400C30.400 30 30.400 33 31.400 35.600", "#1b3f86", 1); });
   if (open) { F(g, "M30 34C34 27 44 24.4 50.6 25.6C49 30 48.6 34 50 41C43 44.4 33.6 42.6 30 34Z", "#0d1638"); F(g, "M35.6 28.6L37.4 32L39 27.4L41 31L43 26.4L45 30L47.4 25.8L48.6 29.4L50.6 25.6C45 24.8 39.6 26 35.6 28.6Z", CREAM); F(g, "M34 39.4L36.4 36.4L38 41L40.4 37L42.4 42L44.8 37.6L46.8 41.8L48.6 38L50 41C45 43.6 38.6 43.4 34 39.4Z", CREAM); }
   else { S(g, "M30.6 36.4C37 39.8 44 37.4 47.8 33.4", "#14255a", 1.3); F(g, "M33 37.2L34.6 34L36.6 38.1L38.6 34.4L40.6 37.7L42.4 34L44.2 36.2L45.6 32.8L47 34C43 38 37.6 39.4 33 37.2Z", CREAM); }
   at(g, 25, 41, 1, 1, .2 + sw * .22 * a, () => { F(g, "M-3-2C-6 3-6 7-9 10C-3 10.4 3 7 5-1Z", E.a); S(g, "M-1 0L-4 6M1.6 0L.4 5", E.d, .8); });
@@ -6578,18 +6634,22 @@ function stag(g, pose, n, ph, amp, t) {
   far.forEach(q => drawLeg(g, q)); g.save(); g.translate(0, dy);
   const b = "M12 35C10 28 15 23 22 23.4C28 23.8 33 21.6 38 22.4C41 25 41.6 32 38.6 36C31 39.4 18 39.4 12 35Z";
   F(g, b, W); clip(g, b, () => F(g, "M8 33C18 37 32 37 44 31V42H8Z", WD));
-  F(g, "M10.6 31C8.6 24 14 19.6 21 20.4C27 18.6 35 19 38.4 23C37 27 34.6 26.6 33.4 29.6C31.4 27.4 29.4 27.6 28 31C25.4 28.4 23.4 28.6 21.4 32.4C19.4 29.6 17.4 30 15.6 33C14 31.4 12.4 30.6 10.6 31Z", E.b); O(g, 19, 23, 5, 1.8, E.l, -.15); O(g, 31, 22, 3.4, 1.3, E.l, .1); for (const [x, y] of [[15, 27], [24, 25], [35, 24.6]]) { O(g, x, y, 1.1, 1.1, "#ffe9a8"); }
+ S(g, "M14 34C18 36.500 24 36.500 28 35M20 37.500C25 38.600 30 37.800 34 36", WD, .7);
+  cluster(g, 24, 24.500, 15.500, 6.600, "#1f5e48", 4, 13); cluster(g, 23, 23, 14.500, 5.400, E.d, 6, 12); cluster(g, 21, 21.600, 11.500, 3.900, E.b, 8, 11); cluster(g, 18, 20.400, 6, 2, E.l, 3, 9);
+  for (const [x, h, c] of [[11.500, 6, E.d], [14.500, 8, "#1f5e48"], [18, 6.500, E.b], [21.500, 8.500, E.d], [25.500, 6, "#1f5e48"], [29, 7.500, E.d], [32.500, 5.500, E.b]]) { S(g, new Path2D(`M${x} 27C${x + .6} ${28 + h * .4} ${x - .5} ${28 + h * .7} ${x} ${27 + h}`), c, 1.200); O(g, x, 27 + h, .9, 1.200, c); }
+  for (const [x, y] of [[15, 23.500], [22, 21], [29.500, 22.500], [34, 24.500]]) { for (let i = 0; i < 5; i++) O(g, x + Math.cos(i * 1.257) * 1.150, y + Math.sin(i * 1.257) * 1.050, .8, .75, "#ffe9b8"); O(g, x, y, .6, .6, "#ffb84a"); }
   g.save(); if (charge) { g.translate(37, 24); g.rotate(n === 0 ? -.12 : .42); g.translate(-37, -24); }
-  F(g, "M33 27C33 21 35 16 39 14.6L44 18C42 22 42 27 40 30Z", W); F(g, "M34 28C35 25 38 25.6 41 24C41 27 41 29 39.4 31.6C37.6 32.4 35 31 34 28Z", E.b);
+  F(g, "M33 27C33 21 35 16 39 14.6L44 18C42 22 42 27 40 30Z", W); S(g, "M36 18C35 21 34.600 24 34.600 27M39 19C38 22 37.600 25 37.600 28", WD, .7); cluster(g, 37.500, 28.500, 4.400, 3.600, E.d, 5, 9); cluster(g, 37, 27.600, 3.400, 2.500, E.b, 7, 8); for (const x of [35.500, 38, 40]) S(g, new Path2D(`M${x} 30V${33 + (x % 2)}`), E.b, 1);
   F(g, "M37.4 13.4C40 11.4 43.6 12 46 14L50.6 17.4C51.6 19 50.6 20.6 48.6 20.8C45 21.2 40.4 21 38.4 18.6Z", W); O(g, 49.6, 18.2, 1.5, 1.3, INK); F(g, "M37.6 14.6C35.4 13.4 33.6 13.8 32.4 15.4C34.4 17 36.4 17 38 16.4Z", W);
   O(g, 43.4, 15.6, 1.6, 1.5, "#ffe27a"); O(g, 43.9, 15.7, .7, 1, INK); S(g, "M41.4 13.6L45.2 14.4", WD, 1);
   S(g, "M39.6 13C38 8 34 7.6 30.4 8.4M36.6 9C36 6.4 34 4.6 32 4.4M42 12.6C43 7.6 46.6 6.6 50 7.4M44.6 8.2C45 5.6 46.8 4.4 48.8 4", WD, 2);
-  for (const [x, y, r, c] of [[29, 9.6, 4, E.d], [32, 5.4, 4.2, E.b], [37.6, 6.4, 3.8, E.d], [43.8, 5.4, 3.7, E.d], [49, 5, 3.8, E.b], [51.4, 8.6, 3.2, E.d]]) O(g, x, y, r, r * .72, c); O(g, 31, 4.6, 2.2, 1, E.l, -.2); O(g, 48.4, 4.2, 2, .9, E.l, -.1);
+ for (const [x, y, r, s] of [[29.500, 10, 4.600, 1], [51, 9, 4.200, 2], [37.800, 7, 4.300, 3], [44, 6, 4.200, 4], [32.500, 5.600, 5, 5], [49, 5.400, 4.800, 6]]) { cluster(g, x, y + .8, r * 1.150, r * .82, "#1f5e48", s, 9); cluster(g, x, y, r, r * .66, E.d, s + 2, 9); cluster(g, x - .3, y - .7, r * .8, r * .48, E.b, s + 4, 8); cluster(g, x - .8, y - 1.400, r * .45, r * .24, E.l, s + 6, 7); for (let i = 0; i < 4; i++) leaf(g, x + (hash(i, s) - .5) * r * 1.700, y + (hash(i, s + 9) - .3) * r * .9, 2.800, .95, hash(i, s + 4) * TAU, i % 2 ? E.l : E.a, E.d); }
   halo(g, 40, 6, 17, "#b9e35c", .22); g.restore(); g.restore(); near.forEach(q => drawLeg(g, q));
   if (charge && n === 1) S(g, "M44 42C51 40 54 34 53 27", E.a, 1.8);
   if (root && n < 2) for (const [x, h] of n ? [[40, 9], [45, 13], [50, 8]] : [[46, 4]]) F(g, `M${x - 2} 45C${x - 1.6} ${45 - h * .6} ${x} ${45 - h} ${x + 2.6} ${44 - h}C${x + 1.6} ${45 - h * .5} ${x + 2} 43 ${x + 2.4} 45Z`, E.a);
 }
 const BOSS = { tortoise, angler, stag };
+const ROCKP = (cx, cy, rx, ry, n, s) => { const p = new Path2D(); for (let i = 0; i < n; i++) { const a = i / n * TAU + hash(i, s) * .5, r = .86 + hash(i, s + 5) * .22; p.lineTo(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r); } p.closePath(); return p; };
 const BRX = /^boss_(fire|water|grass)_(tortoise|angler|stag)_(\w+)_(\d)$/;
 // ph·amp를 주면 걷는 모습 그대로 바로 그림
 function boss(g, id, ph = 0, amp = 0, t = 0) {
@@ -6597,24 +6657,31 @@ function boss(g, id, ph = 0, amp = 0, t = 0) {
   if (m[3] !== "move" && m[2] === "tortoise") dy = -3; if (m[3] !== "move" && m[2] === "stag") dy = -2;
   g.save(); g.translate(0, dy); BOSS[m[2]](g, m[3], n, ph, amp, t); g.restore(); return true;
 }
+const live = {};
+function bossLive(g, id, ph, amp, t) {                             // 원점 = 그림 왼쪽 위
+  const P = 6, keep = live[id.slice(0, 9)] ||= {}; if (keep.id !== id || Math.abs(t - keep.t) >= .031) { keep.id = id; keep.t = t; keep.im = bake(56, 56, 5, P, z => boss(z, id, ph, amp, t), .55, true, keep); } PASS = 2; try { boss(g, id, ph, amp, t); } finally { PASS = 0; } g.drawImage(keep.im, -P, -P, 56 + 2 * P, 56 + 2 * P);
+}
 // ── 들판 물건 ──
 const T = {
-  lava: { gd: "#2c1a2c", p1: "#38202f", p2: "#23131f", tuft: "#6b3140", a: "#e06a3a", b: "#ffb457", c: "#8c3a3f", rock: "#4d2c40" },
-  abyss: { gd: "#102a49", p1: "#163759", p2: "#0c2140", tuft: "#2b6283", a: "#3fb4b8", b: "#a6f3ea", c: "#24688f", rock: "#2a4a72" },
-  rainforest: { gd: "#123c3c", p1: "#184945", p2: "#0f3236", tuft: "#2f6d5a", a: "#5fae5c", b: "#d9e68a", c: "#2d7a58", rock: "#38585a" }
+  lava: { gd: "#2b1829", p1: "#412431", p2: "#1f1019", tuft: "#6b3140", a: "#e06a3a", b: "#ffb457", c: "#8c3a3f", rock: "#4d2c40" },
+  abyss: { gd: "#0f2746", p1: "#183f63", p2: "#0a1b38", tuft: "#2b6283", a: "#3fb4b8", b: "#a6f3ea", c: "#24688f", rock: "#2a4a72" },
+  rainforest: { gd: "#17383a", p1: "#1c5348", p2: "#0f2b33", tuft: "#357c5f", a: "#5fae5c", b: "#d9e68a", c: "#2d7a58", rock: "#38585a" }
 };
 const themeOf = f => T[f] || T.rainforest;
 const reed = (g, x, y, c, head, n = 4) => { for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * .28, h = 11 + (i % 2) * 4, X = x + Math.sin(a) * h, Y = y - Math.cos(a) * h; S(g, `M${x + (i - 1.5) * .9} ${y}Q${x + (i - 1.5) * .9} ${y - h * .6} ${X.toFixed(1)} ${Y.toFixed(1)}`, c, .8); O(g, X, Y, .9, 2.1, head, a); } };
+const blades = (g, x, y, n, h, cols, seed, w = .8, sp = 1) => { if (PASS === 2) return; cols.forEach((c, k) => { const p = new Path2D(); for (let i = 0; i < n; i++) { const q = hash(i + k * 31, seed), u = (i + .5) / n - .5, bx = x + u * n * .85 * sp + (q - .5), H = h * (.55 + .5 * hash(i, seed + k * 7)) * (k ? .78 : 1), tx = bx + u * h * 1.05 + (q - .5) * h * .5, ty = y - H; p.moveTo(bx - w, y); p.quadraticCurveTo(bx - w * .8, y - H * .55, tx, ty); p.quadraticCurveTo(bx + w * 1.1, y - H * .5, bx + w, y); p.closePath(); } g.fillStyle = c; g.fill(p); }); };
+const cluster = (g, x, y, rx, ry, c, seed, n = 9) => { if (PASS === 2) return; const p = new Path2D(); p.ellipse(x, y, rx * .72, ry * .74, 0, 0, TAU); for (let i = 0; i < n; i++) { const a = i / n * TAU + hash(i, seed) * .5, r = .3 + hash(i, seed + 3) * .14, X = x + Math.cos(a) * rx * .7, Y = y + Math.sin(a) * ry * .68; p.moveTo(X + rx * r, Y); p.ellipse(X, Y, rx * r, ry * r * 1.05, 0, 0, TAU); } g.fillStyle = c; g.fill(p); };
+const shroom = (g, x, y, s, q) => { F(g, new Path2D(`M${x - 1.500 * s} ${y - 5 * s}C${x - 1.200 * s} ${y - 2 * s} ${x - 2 * s} ${y - s} ${x - 2.300 * s} ${y}H${x + 2.300 * s}C${x + 2 * s} ${y - s} ${x + 1.200 * s} ${y - 2 * s} ${x + 1.500 * s} ${y - 5 * s}Z`), CREAM); O(g, x, y - 5 * s, 5.600 * s, 1.700 * s, mix(q.c, "#0b1430", .35)); F(g, new Path2D(`M${x - 6.300 * s} ${y - 5 * s}C${x - 6.400 * s} ${y - 9.600 * s} ${x - 3 * s} ${y - 11.500 * s} ${x} ${y - 11.500 * s}C${x + 3 * s} ${y - 11.500 * s} ${x + 6.400 * s} ${y - 9.600 * s} ${x + 6.300 * s} ${y - 5 * s}C${x + 3 * s} ${y - 6.200 * s} ${x - 3 * s} ${y - 6.200 * s} ${x - 6.300 * s} ${y - 5 * s}Z`), q.a); for (const [a, b, r] of [[-3, -8, 1.100], [.6, -9.600, 1.200], [3.600, -7.400, .9], [-.6, -7.200, .6]]) O(g, x + a * s, y + b * s, r * s, r * .8 * s, q.b); };
 const PROP = {
-  grass(g, f) { const q = T[f]; if (f === "abyss") { S(g, "M4 10C2 7 6 5 3.6 1.6M7 10C9 6 5 4 7.6.4M10 10C12 7 9 5 11.6 2.6", q.a, 1.3); } else for (const [d, c] of [["M7 10C6 6 3.6 4 .8 3.6C2.4 6 3.6 8 4.4 10Z", q.c], ["M7 10C8 6 10.4 4 13.2 3.6C11.6 6 10.4 8 9.6 10Z", q.c], ["M5.4 10C5.4 6 6.2 3 7.4 .6C8.6 3 9 6 8.8 10Z", q.a]]) F(g, d, c); },
-  mushroom(g, f) { const q = T[f]; halo(g, 7, 6, 12, q.b, .4); F(g, "M5.4 6H8.6L9.4 12.6H4.6Z", CREAM); F(g, "M.6 7.4C.8 3 3.6 1 7 1C10.4 1 13.2 3 13.4 7.4C9 8.8 5 8.8 .6 7.4Z", q.a); F(g, "M.6 7.4C5 8.8 9 8.8 13.4 7.4L13 6C9 7.4 5 7.4 1 6Z", q.c); O(g, 4.4, 4, 1.2, .9, q.b); O(g, 9, 3.4, 1.4, 1, q.b); },
-  flower(g, f) { const q = T[f]; if (f === "abyss") { S(g, "M10 18C10 12 5 11 4.4 5M10 18C10 12 15 11 15.6 6M10 18V3.4M7 11.4L3 10M13.2 11.6L17.4 11", "#d9688f", 2); for (const [x, y] of [[4.4, 4.6], [10, 2.8], [15.7, 5.4], [2.6, 9.8], [17.6, 10.8]]) O(g, x, y, 1.5, 1.5, "#ff9fb8"); } else PROP.bush(g, f, "#fff0b8"); },
+  grass(g, f) { const q = T[f]; if (f === "abyss") { for (const [x, h, c, s] of [[4, 9, q.c, 1], [7.500, 11, q.a, 2], [10.500, 8.500, q.c, 3]]) { const w = 1.100; F(g, new Path2D(`M${x - w} 10C${x - w - 2} ${10 - h * .35} ${x + 2} ${10 - h * .6} ${x - .4} ${10 - h}C${x + 3.600} ${10 - h * .62} ${x + .4} ${10 - h * .34} ${x + w} 10Z`), c); } } else blades(g, 7, 10.200, 8, 10, [q.c, q.a, mix(q.a, q.b, .4)], f === "lava" ? 5 : 11, .75); },
+  mushroom(g, f) { const q = T[f]; halo(g, 7, 6, 13, q.b, .42); shroom(g, 7.600, 13, .98, q); shroom(g, 2.400, 13.400, .5, q); blades(g, 11.500, 13.400, 4, 4.500, [q.c, q.a], 9, .5); },
+  flower(g, f) { if (f === "abyss") { const d = "M10 18.500C10 13 5.500 12 4.600 5.500M10 18.500C10 12 14.600 11 15.600 5.500M10 18.500V3.600M7.300 11.500L3 10M12.900 11.700L17.300 10.800M10 8L8 5"; S(g, d, "#a8466f", 3); S(g, d, "#e0719a", 1.900); for (const [x, y, r] of [[4.500, 4.900, 1.700], [10, 3, 1.900], [15.700, 5, 1.700], [2.700, 9.800, 1.400], [17.600, 10.600, 1.400], [7.800, 4.700, 1.200]]) { O(g, x, y, r, r, "#ffa3bd"); O(g, x - .4, y - .4, r * .4, r * .4, "#ffe1ea"); } } else PROP.bush(g, f, "#fff0b8"); },
   pinkflower(g, f) { PROP.bush(g, f, f === "lava" ? "#ffb457" : "#ffb3c4"); },
-  bush(g, f, fl) { const q = T[f]; O(g, 6, 12, 5.4, 4.8, q.c); O(g, 14, 12.4, 5.2, 4.6, q.c); O(g, 10, 8.4, 6.2, 5.4, f === "lava" ? "#a8483c" : "#3b9160"); O(g, 8, 6, 3, 1.4, f === "lava" ? "#d8693f" : "#63b566", -.3); F(g, "M1 14C6 17.6 14 17.6 19 14C18 17.4 14 18 10 18C6 18 2 17.4 1 14Z", f === "lava" ? "#5e2636" : "#1d5248"); for (const [x, y] of [[5, 11], [10.6, 9.6], [15, 12], [12.4, 5.6]]) { O(g, x, y, 1.5, 1.3, fl); O(g, x, y, .55, .5, "#d9963a"); } },
-  lantern(g, f) { halo(g, 13.4, 11, 26, "#ffc163", .5); S(g, "M6 34V5C6 3 8 2.4 13 3", "#5a3230", 1.8); O(g, 6, 34, 4, 1.2, "rgba(6,20,24,.45)"); S(g, "M13.4 3V6", "#5a3230", .8); B(g, 9.4, 6, 8, 1.6, .7, "#a8372f"); B(g, 9.8, 7.4, 7.2, 8, 1.6, "#ffd27a"); B(g, 11.8, 8.6, 3.2, 5.6, 1.4, "#fff3c4"); B(g, 9.4, 15, 8, 1.6, .7, "#a8372f"); },
-  reed(g, f) { reed(g, 9, 24, f === "lava" ? "#7a4440" : f === "abyss" ? "#3c7f96" : "#7a9a72", f === "lava" ? "#d8a070" : f === "abyss" ? "#8fd6d0" : "#e0cf9c", 5); },
-  stump(g) { F(g, "M2 6L1 12.4C5 13.4 11 13.4 15 12.4L14 6Z", "#6a4030"); F(g, "M9 6L9.6 13C12 12.9 14 12.7 15 12.4L14 6Z", "#4b2c28"); O(g, 8, 5, 6.2, 3.2, "#c98f58"); O(g, 8, 5, 4, 2, "#a86c42"); O(g, 8, 5, 1.8, .9, "#c98f58"); },
-  rock(g, f) { const c = T[f]?.rock || "#4d5f6a"; F(g, "M.6 10C.6 5 3.6 1.4 7.4 1C11.4 1 13.8 5 13.6 10C9 11.6 5 11.6 .6 10Z", c); F(g, "M3 5C4 2.8 6 1.8 8 2.2C6.6 3.4 5.4 4.6 5 6.4Z", mix(c, "#ffffff", .25)); F(g, "M.6 10C5 11.6 9 11.6 13.6 10C13.6 9 13.5 8 13.2 7C10 9 4 9.4.8 8Z", mix(c, "#000010", .28)); }
+  bush(g, f, fl) { const L = f === "lava", [a, b, c, d] = L ? ["#4c2030", "#7d3038", "#ad4b3c", "#d8743f"] : ["#164a42", "#236a52", "#328762", "#5cae6c"]; cluster(g, 10, 13, 9.600, 5.600, a, 3, 11); cluster(g, 10, 10.800, 8.600, 6.400, b, 5, 10); cluster(g, 8.800, 8.800, 6.800, 5, c, 7, 9); cluster(g, 7.400, 6.600, 3.900, 2.500, d, 9, 7); for (let i = 0; i < 9; i++) { const x = 3.500 + hash(i, 61) * 13, y = 5.500 + hash(i, 67) * 9; leaf(g, x, y, 2.600, .9, hash(i, 71) * TAU, i % 2 ? d : c); } for (const [x, y] of [[5, 11], [10.800, 9], [15, 12.200], [12, 5.200], [8, 14.200]]) { for (let i = 0; i < 5; i++) O(g, x + Math.cos(i * 1.257) * 1.050, y + Math.sin(i * 1.257) * .95, .72, .66, fl); O(g, x, y, .55, .5, "#e09a3a"); } },
+  lantern(g, f) { halo(g, 13.400, 12, 30, "#ffc163", .5); O(g, 5.500, 34.400, 4.600, 1.500, "#3b4d52"); O(g, 5, 33.700, 3.700, 1.200, "#5d7479"); S(g, "M5.200 34C5.800 24 4.600 14 5.600 5.500C6 2.600 9 2 13.200 2.800", "#4a2b2c", 2.300); S(g, "M4.700 33C5.200 24 4 14 5 5.500C5.400 3 8 2 12 2.300", "#7b4840", .9); S(g, "M13.400 3V6.400", "#4a2b2c", .8); F(g, "M8.600 8C9.400 6.200 11.400 5.600 13.400 5.600C15.400 5.600 17.400 6.200 18.200 8Z", "#a8372f"); F(g, "M9.400 8.200H17.400C18.600 10.600 18.600 13 17.400 15.400H9.400C8.200 13 8.200 10.600 9.400 8.200Z", "#ffc466"); F(g, "M11.600 8.400H15.200C16 10.600 16 13 15.200 15.200H11.600C10.800 13 10.800 10.600 11.600 8.400Z", "#fff0b8"); S(g, "M9.200 10.600H17.600M9.200 13H17.600", "rgba(168,85,40,.45)", .5); F(g, "M9 15.200H17.800L16.800 16.900H10Z", "#a8372f"); S(g, "M13.400 17V20", "#d8573f", 1); blades(g, 9.500, 35, 4, 5, ["#23584c", "#3f8a68"], 4, .5); },
+  reed(g, f) { const [a, b, h] = f === "lava" ? ["#5a3038", "#8d4e46", "#dca678"] : f === "abyss" ? ["#24587a", "#3c8aa0", "#97ded6"] : ["#2d6654", "#6f9a74", "#e6d6a4"]; blades(g, 9, 24.500, 7, 13, [a, b], 21, .6); for (let i = 0; i < 5; i++) { const u = (i - 2) * .22 + (hash(i, 8) - .5) * .1, H = 17 + hash(i, 9) * 5, X = 9 + Math.sin(u) * H, Y = 24 - Math.cos(u) * H; S(g, new Path2D(`M${9 + (i - 2) * .8} 24Q${9 + (i - 2) * 1} ${24 - H * .6} ${X} ${Y}`), b, .7); at(g, X, Y, 1, 1, u * 1.500, () => { F(g, "M0-3.400C1.500-1.800 1.300 1.400 0 2.600C-1.300 1.400-1.500-1.800 0-3.400Z", h); S(g, "M0-2.400V2", mix(h, "#5a3428", .4), .35); }); } },
+  stump(g) { F(g, "M2.800 5.500C2.600 8.500 1.400 11 -.6 12.600C2 12.200 3.600 12.800 5 13.400C7 12.600 9 12.800 11 13.500C12.400 12.700 14.400 12.300 16.800 12.700C14.600 11 13.400 8.500 13.200 5.500Z", "#74493a"); F(g, "M9.500 5.500C9.800 9 10.600 11.500 11 13.500C12.400 12.700 14.400 12.300 16.800 12.700C14.600 11 13.400 8.500 13.200 5.500Z", "#4d2e2d"); S(g, "M5 8C5 10 4.400 11.400 3.600 12M8 8.500C8 10.500 7.800 11.500 7.400 12.400M11.500 8C11.700 10 12.400 11 13.400 11.800", "#4d2e2d", .6); O(g, 8, 5, 5.700, 3, "#9a6844"); O(g, 8, 4.800, 5, 2.500, "#d39c66"); g.lineWidth = .4; if (PASS !== 2) for (const r of [3.700, 2.500, 1.300]) { g.strokeStyle = "#a9734a"; g.beginPath(); g.ellipse(8.200, 4.900, r, r * .5, .05, 0, TAU); g.stroke(); } cluster(g, 3.400, 6.500, 2.600, 1.500, "#3f8a5c", 2, 6); O(g, 2.900, 6, 1.200, .5, "#74b96c"); blades(g, 14.500, 13.200, 4, 4.500, ["#23584c", "#4a966a"], 3, .5); },
+  rock(g, f) { const c = T[f]?.rock || "#4d5f6a", l = mix(c, "#cfe0e6", .32), d = mix(c, "#050818", .34); F(g, "M.6 10.400C.4 7.600 1.800 4.200 4 2.200C5.400 1 8.400.6 10 1.500C12.400 3 14 7 13.500 10.200C9.600 11.600 4.400 11.700.6 10.400Z", c); F(g, "M4 2.200C5.400 1 8.400.6 10 1.500L8.200 4.600L4.600 5.400L2.200 5.200Z", l); F(g, "M10 1.500C12.400 3 14 7 13.500 10.200C11.800 10.800 9.800 11.200 7.800 11.300L8.200 4.600Z", d); S(g, "M4.600 5.400L3.800 8.600M8.200 4.600L9.600 7.400", d, .5); cluster(g, 3.200, 10, 2.900, 1.300, f === "lava" ? "#a8483c" : f === "abyss" ? "#3fb4b8" : "#3f8a5c", 6, 6); }
 };
 const chest = (g, rar, state, n) => {
   const [c, d, a] = { common: ["#8d9ab0", "#5b667f", "#5fd6f5"], rare: ["#7a56b8", "#4b3485", "#ff7aa8"], legend: ["#d9a03c", "#93612a", "#ff5f55"] }[rar], open = state === "open" && n > 0, up = state === "vanish" ? 1 - n * .3 : state === "spawn" ? .4 + n * .3 : 1, j = state === "shake" ? (n - 1) * 1 : 0;
@@ -6633,15 +6700,17 @@ const plantArt = (g, kind, state, n) => {
 const heart = (g, c, l, d) => { const p = "M4.5 7.8C1.6 5.8.2 4.2.3 2.5C.4.9 1.5.2 2.6.3C3.6.4 4.2 1 4.5 1.7C4.8 1 5.4.4 6.4.3C7.5.2 8.6.9 8.7 2.5C8.8 4.2 7.4 5.8 4.5 7.8Z"; F(g, p, c); clip(g, p, () => { F(g, "M0 5C3 6.4 6 6.4 9 5V9H0Z", d); O(g, 2.4, 2, 1.1, .7, l, -.6); }); };
 const gem = (g, w, h, c, l, d) => { F(g, `M${w / 2} 0L${w} ${h * .36}L${w / 2} ${h}L0 ${h * .36}Z`, c); F(g, `M${w / 2} 0L${w} ${h * .36}L${w / 2} ${h}Z`, d); F(g, `M${w / 2} ${h * .12}L${w * .74} ${h * .36}L${w / 2} ${h * .5}L${w * .26} ${h * .36}Z`, l); };
 // ── id → 그림. [너비, 높이, 그리기, 여백] ──
+const EXT = [];
+const extend = f => EXT.push(f);
 function find(id) {
-  let m;
+  let m; for (const f of EXT) { const q = f(id); if (q) return q; }
   if ((m = /^slime(R|L|U|O|C)?(?:@(\w+))?$/.exec(id))) return [16, 16, g => slime(g, m[1] === "O" || m[1] === "C" ? "" : m[1] || "", skinCols(m[2] || "base"), m[1] === "O")];
   if ((m = /^mini(\d)?(?:@(\w+))?$/.exec(id)) || id === "blob") return [8, 8, g => { const n = m?.[1]; g.translate(4, 7); g.scale(.5 * (n === "1" ? 1.1 : n === "2" ? .9 : 1), .5 * (n === "1" ? .9 : n === "2" ? 1.1 : 1)); g.translate(-8, -13.2); slime(g, "", skinCols(m?.[2] || "base")); }];
   if ((m = /^mob_(\w+?)_(\w+)_(\d)$/.exec(id))) return [20, 20, g => mob(g, m[2], m[1], +m[3], false), 2];
   if ((m = /^elite_(\w+?)_(\w+?)_(move|attack)_(\d)$/.exec(id))) return [36, 36, g => { halo(g, 17, 21, 17, EL[m[1]].a, .22); g.translate(18, 33); g.scale(1.5, 1.5); g.translate(-10.4, -18); mob(g, m[2], m[1], +m[4], true, m[3] === "attack"); }, 3];
   if (BRX.test(id)) return [56, 56, g => boss(g, id), 6];
   if ((m = /^(lava|abyss|rainforest)_(\w+)$/.exec(id)) && PROP[m[2]]) { const z = { grass: [14, 10], mushroom: [14, 13], flower: [20, 19], pinkflower: [20, 18] }[m[2]]; return [...z, g => PROP[m[2]](g, m[1]), 8]; }
-  if (id === "v_lantern") return [22, 36, g => PROP.lantern(g), 16];
+  if (id === "v_lantern") return [22, 36, g => PROP.lantern(g), 23];
   if (id === "v_jelly") return [18, 24, g => { halo(g, 9, 8, 20, "#8ff0ff", .6); for (const [x, w] of [[5, 1], [9, -1], [13, 1]]) S(g, `M${x} 10C${x + 2 * w} 14 ${x - 2 * w} 17 ${x + w} 21`, "#8fd6ff", 1); F(g, "M1.6 11C1.4 5 4.6 1.6 9 1.6C13.4 1.6 16.6 5 16.4 11C14 12.4 12.6 10.4 11.4 11.6C10 12.6 8 12.6 6.6 11.6C5.4 10.4 4 12.4 1.6 11Z", "#6fb8f0"); F(g, "M4 7C4.4 4.8 6 3.4 8.4 3.2C6.8 4.4 6 5.8 5.8 7.6Z", "#eafcff"); }, 14];
   if ((m = /^v_reed_(\w+)$/.exec(id))) return [18, 25, g => PROP.reed(g, m[1]), 3];
   if ((m = /^chest_(\w+?)_(\w+?)(\d)$/.exec(id))) return [18, 22, g => chest(g, m[1], m[2], +m[3]), 7];
@@ -6655,7 +6724,7 @@ function find(id) {
   if (id === "uiSound" || id === "uiMute") return [8, 8, g => { F(g, "M.6 2.8H2.2L4.4 1V7L2.2 5.2H.6Z", CREAM); S(g, id === "uiSound" ? "M5.6 2.8C6.3 3.6 6.3 4.4 5.6 5.2M6.6 1.8C7.8 3.2 7.8 4.8 6.6 6.2" : "M5.6 3L7.4 5M7.4 3L5.6 5", CREAM, .8); }];
   if (id === "uiGlobe") return [10, 10, g => { O(g, 5, 5, 4.6, 4.6, "#3a86d8"); g.save(); g.beginPath(); g.arc(5, 5, 4.6, 0, TAU); g.clip(); F(g, "M.4 3C2 1 4 1 4.6 2C5 3 3.600 3.400 4 4.600C4.200 5.600 2.600 6 2.200 7.400C1 6.400 0 5 .4 3Z", "#6fc46a"); F(g, "M6 4.400C7.200 3.200 9 3.400 10 4.400V7C8.600 8.600 7.400 9 7 8C6.600 6.800 5.200 6 6 4.400Z", "#6fc46a"); g.restore(); }];
   if (id === "uiGear") return [13, 13, g => { g.fillStyle = CREAM; g.beginPath(); for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, r = i % 4 < 2 ? 6 : 4.6; g.lineTo(6.5 + Math.cos(a) * r, 6.5 + Math.sin(a) * r); } g.closePath(); g.fill(); O(g, 6.5, 6.5, 2.1, 2.1, "#1a4344"); }];
-  if ((m = /^element_(fire|water|grass)$/.exec(id))) return [24, 24, g => { O(g, 12, 12, 11.4, 11.4, EL[m[1]].d); O(g, 12, 11.4, 10.6, 10.6, EL[m[1]].b); tuft(g, m[1], m[1] === "water" ? 11.6 : 12, m[1] === "grass" ? 19.6 : 18.4, m[1] === "grass" ? 1.7 : 1.75); }];
+  if ((m = /^element_(fire|water|grass)$/.exec(id))) return [24, 24, g => { const E = EL[m[1]]; O(g, 12, 12, 11.4, 11.4, E.n); O(g, 12, 12, 10.4, 10.4, E.d); O(g, 11.4, 11, 9, 9, E.b); if (m[1] === "fire") flames(g, [[8, 18, 3, 8, -1], [16, 18, 3, 9, 1], [12, 19, 4.6, 14, .6]], [E.a, E.y]); else if (m[1] === "water") { F(g, "M12 3.6C14.600 7.600 17.600 10.200 17.600 13.800C17.600 17.200 15 19.600 12 19.600C9 19.600 6.400 17.200 6.400 13.800C6.400 10.200 9.400 7.600 12 3.600Z", E.a); F(g, "M8.600 13.200C8.600 16 10.200 17.400 12 17.800C9.400 18.200 7.600 16.200 7.800 13.600Z", E.y); } else { S(g, "M12 19.500C12 16 12 14 12 11", E.d, 1.600); leaf(g, 12, 14, 9, 3.200, -.65, E.a, E.l); leaf(g, 12, 12.500, 9, 3.200, -2.500, E.l, E.d); } }, 0, 1];
   return null;
 }
 function shot(g, el, n) {
@@ -6687,12 +6756,12 @@ function trace(w, h, colorAt, A, keepInk) {
 const has = id => !!find(id);
 function vecURL(id, w, h, colorAt, A = 6) {                       // 화면 버튼·카드 아이콘용 그림 주소
   const V = id && find(id); let c;
-  if (V) { c = document.createElement("canvas"); const z = Math.max(4, Math.min(12, Math.ceil(96 / V[0]))); c.width = V[0] * z; c.height = V[1] * z; const g = c.getContext("2d"); g.scale(z, z); V[2](g); }
-  else c = trace(w, h, colorAt, A);
+  if (V) { const z = Math.max(4, Math.min(14, 160 / V[0])); c = bake(V[0], V[1], z, 0, V[2], V[4] || !/^ui/.test(id) ? .5 : 0, true); }
+  else c = finish(trace(w, h, colorAt, A), A, .4);
   return c.toDataURL();
 }
 function motif(g, el, x, y, s, rot = 0) {                             // 작은 불꽃 · 물방울 · 잎
-  if (s <= .03) return; const E = EL[el]; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(s, s);
+  if (s <= .03 || PASS === 2) return; const E = EL[el]; g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(s, s);
   if (el === "fire") { F(g, "M0 2C-4 2-5.4-1.6-3.8-4.6C-2.8-6.6-.6-7.6 0-11.4C3-8.6 5.6-5.6 5-1.8C4.6 .8 2.6 2 0 2Z", E.a); F(g, "M.2 1C-1.8 1-2.6-.8-1.8-2.6C-1.2-3.8-.2-4.4.2-6.4C2-4.6 3-3 2.6-1.2C2.4.2 1.4 1 .2 1Z", E.y); }
   else if (el === "water") { F(g, "M0-9C2.4-5.4 4.4-3 4.4-.4C4.4 2.2 2.4 4 0 4C-2.4 4-4.4 2.2-4.4-.4C-4.4-3-2.4-5.4 0-9Z", E.a); O(g, -1.4, .4, 1.2, 1.7, "#fff", .3); }
   else { F(g, "M0 6C-5 2-5-4 0-9C5-4 5 2 0 6Z", E.l); S(g, "M0 5V-5", E.d, 1); }
@@ -6706,120 +6775,411 @@ function createSheet(atlas) {
   function get(id) {
     let q = C.get(id); if (q) { return q; }
     const r = atlas.rects[id], base = id.replace(/W(?=@|$)/, ""); let m;
-    if (base !== id && atlas.rects[base]) q = flat(get(base), CREAM);
+    if (base !== id && atlas.rects[base]) { const V = find(base), A = r.w > 40 ? 5 : 8, P = V?.[3] || 0; q = flat(V ? { c: bake(r.w, r.h, A, P, V[2], 0, true), A, P } : get(base), CREAM); }
     else if ((m = /^slimeG(2?)(@\w+)?$/.exec(id))) q = flat(get("slime" + (m[2] || "@base")), skinCols((m[2] || "@base").slice(1))[1], m[1] ? .28 : .5);
     else { const V = find(id);
-      if (V) { const A = r.w > 40 ? 7 : r.w > 24 ? 8 : 9, P = V[3] || 0, c = document.createElement("canvas"); c.width = (r.w + 2 * P) * A; c.height = (r.h + 2 * P) * A; const g = c.getContext("2d"); g.scale(A, A); g.translate(P, P); V[2](g); q = { c, A, P }; }
-      else { const A = r.w > 60 ? 4 : 6; q = { c: trace(r.w, r.h, (x, y) => atlas.colorAt(id, x, y), A), A, P: 0 }; } }
+      if (V) { const A = r.w > 60 ? 4.5 : r.w > 40 ? 6 : r.w > 24 ? 8 : 9, P = V[3] || 0; q = { c: bake(r.w, r.h, A, P, V[2], /^(fx|bp|rq)_/.test(id) ? 0 : .6), A, P }; }
+      else { const A = r.w > 60 ? 4 : 6; q = { c: (/^(hat|atk|knight|affinity|lob|helm|bat|gslime)/.test(id) ? c => finish(c, A, .45) : c => c)(trace(r.w, r.h, (x, y) => atlas.colorAt(id, x, y), A)), A, P: 0 }; } }
     q.r = r; C.set(id, q); mem += q.c.width * q.c.height; if (mem > 14e6) for (const [k, v] of C) { if (k === id) continue; C.delete(k); mem -= v.c.width * v.c.height; if (mem < 10e6) break; }
     return q;
   }
   return { get, idAt: (x, y) => ids[map[(y | 0) * W + (x | 0)] - 1] };
 }
 // ── 땅: 한 칸(128도트)을 납작한 얼룩과 풀포기로 ──
-const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const sm = t => t * t * (3 - 2 * t), vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = sm(x - i), w = sm(y - j); return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - w) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * w; };
+const turf = (x0, y0) => { const x = x0 + Math.sin(y0 * .047 + 1) * 8 + Math.sin(y0 * .019 + x0 * .011) * 13, y = y0 + Math.sin(x0 * .041 + 2) * 7 + Math.sin(x0 * .017 - y0 * .013) * 11; return vn(x / 104, y / 88) * .6 + vn(x / 38 + 50, y / 34) * .28 + vn(x / 11 + 9, y / 10) * .12; }, dark = (x, y) => vn(x / 130 + 31, y / 110 + 7) * .7 + vn(x / 44, y / 40 + 80) * .3;
+const rgb3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// 흙과 풀밭의 색: 잡음으로 만든 자연스러운 경계 · 턱 그늘 · 넓은 밝고 어두움
+function soil(x0, y0, w, h, q, step = 2) {
+  const W = w * step, H = h * step, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), im = g.createImageData(W, H), D = im.data, C = 4, gw = Math.ceil(w / C) + 2, gh = Math.ceil((h + 4) / C) + 2, N = new Float32Array(gw * gh), M = new Float32Array(gw * gh), L = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const x = x0 + i * C, y = y0 - 4 + j * C, k = j * gw + i; N[k] = turf(x, y); M[k] = dark(x, y); L[k] = vn(x / 210 + 4, y / 170 + 90); }
+  const A = rgb3(q.gd), P = rgb3(q.p1), K = rgb3(q.p2), R = rgb3(mix(q.p1, q.tuft, .45)), Z = rgb3(mix(q.gd, "#02060c", .45));
+  const S0 = (t, a, b) => { t = (t - a) / (b - a); return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); };
+  for (let y = 0, o = 0; y < H; y++) { const fy = (y / step + 4) / C, j = fy | 0, v0 = fy - j, uy = (y / step + 2.200) / C, ju = uy | 0, vu = uy - ju; for (let x = 0; x < W; x++, o += 4) { const fx = x / step / C, i = fx | 0, u = fx - i, k = j * gw + i, ku = ju * gw + i;
+    const s = (B, k, v) => (B[k] * (1 - u) + B[k + 1] * u) * (1 - v) + (B[k + gw] * (1 - u) + B[k + gw + 1] * u) * v, n = s(N, k, v0), nu = s(N, ku, vu), d = s(M, k, v0), l = .93 + s(L, k, v0) * .16 + (hash(x, y) - .5) * .012;
+    const t = S0(n, .533, .545), tu = S0(nu, .533, .545), dk = S0(.4 - d, 0, .12) * .85, lip = (1 - t) * tu * .8, rim = t * (1 - tu) * .8, deep = S0(n, .55, .7) * .28 * t;
+    for (let z = 0; z < 3; z++) { let a = A[z] + (K[z] - A[z]) * dk * (1 - t); a += (P[z] - a) * t; a += (R[z] - a) * (rim + deep * .5); a += (Z[z] - a) * lip * .7; D[o + z] = a * l; } D[o + 3] = 255; } }
+  g.putImageData(im, 0, 0); return c;
+}
+const pebble = (g, x, y, r, c) => { O(g, x + r * .25, y + r * .35, r * 1.150, r * .6, "rgba(3,12,18,.4)"); F(g, blob(x, y, r, r * .72, 7, x + y, .14), c); O(g, x - r * .28, y - r * .28, r * .42, r * .2, mix(c, "#ffffff", .3), -.3); };
 function ground(cx, cy, size, field, obst, res) {
   const c = document.createElement("canvas"), q = T[field] || T.rainforest; c.width = c.height = Math.ceil(size * res); c._s = c.width / size;
-  const g = c.getContext("2d", { alpha: false }); g.scale(c._s, c._s); g.fillStyle = q.gd; g.fillRect(0, 0, size, size); g.translate(-cx * size, -cy * size);
-  const each = (cell, pad, fn) => { for (let j = Math.floor((cy * size - pad) / cell); j <= Math.floor(((cy + 1) * size + pad) / cell); j++) for (let i = Math.floor((cx * size - pad) / cell); i <= Math.floor(((cx + 1) * size + pad) / cell); i++) fn(i, j, (a, b) => hash(i * 7 + a, j * 13 + b)); };
-  each(92, 70, (i, j, h) => { const x = (i + h(1, 2)) * 92, y = (j + h(3, 4)) * 92, r = 26 + h(5, 6) * 34, k = h(7, 8); O(g, x, y, r, r * .62, k < .62 ? q.p1 : q.p2, (h(9, 1) - .5) * .5); if (k < .4) O(g, x + r * .7, y + r * .3, r * .6, r * .36, q.p1); });
-  if (field === "lava") each(150, 60, (i, j, h) => { if (h(2, 9) > .55) return; const x = (i + h(1, 5)) * 150, y = (j + h(6, 2)) * 150; let d = `M${x} ${y}`, X = x, Y = y; for (let k = 0; k < 4; k++) { X += 9 + h(k, 21) * 8; Y += (h(k, 31) - .5) * 20; d += `L${X.toFixed(1)} ${Y.toFixed(1)}`; } const p = new Path2D(d); S(g, p, "rgba(255,110,50,.14)", 9); S(g, p, "#7a2f36", 3.4); S(g, p, "#ff8a3c", 1.3); });
-  if (field === "abyss") each(110, 40, (i, j, h) => { if (h(4, 4) > .6) return; const x = (i + h(1, 5)) * 110, y = (j + h(6, 2)) * 110; for (let k = 0; k < 3; k++) S(g, new Path2D(`M${x - 13 + k * 3} ${y + k * 5}q6 -4 12 0t12 0`), q.p1 === "#163759" ? "#1d4569" : q.tuft, 1.3); });
-  each(30, 8, (i, j, h) => { const k = h(1, 1), x = (i + h(2, 3)) * 30, y = (j + h(4, 5)) * 30; if (k < .42) S(g, new Path2D(`M${x - 2.6} ${y - 2.4}L${x - 1.6} ${y}M${x} ${y - 3.6}V${y}M${x + 2.6} ${y - 2.4}L${x + 1.6} ${y}`), q.tuft, .75); else if (k < .5) { O(g, x, y, .8, .7, q.b); g.globalAlpha = .5; O(g, x + 1.8, y + 1, .5, .5, q.b); g.globalAlpha = 1; } });
-  for (const o of obst(cx * size - 24, cy * size - 24, (cx + 1) * size + 24, (cy + 1) * size + 30)) { O(g, o.x + 1, o.y, o.w * .58, 3.4, "rgba(5,16,22,.42)"); g.save(); g.translate(o.x - o.w / 2, o.y - o.h + 2); (PROP[o.kind] || PROP.rock)(g, field); g.restore(); }
+  const g = c.getContext("2d", { alpha: false }), X0 = cx * size, Y0 = cy * size; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(soil(X0 - 1, Y0 - 1, size + 2, size + 2, q), -c._s, -c._s, (size + 2) * c._s, (size + 2) * c._s); g.scale(c._s, c._s); g.translate(-X0, -Y0);
+  const each = (cell, pad, fn) => { for (let j = Math.floor((Y0 - pad) / cell); j <= Math.floor((Y0 + size + pad) / cell); j++) for (let i = Math.floor((X0 - pad) / cell); i <= Math.floor((X0 + size + pad) / cell); i++) fn(i, j, (a, b) => hash(i * 7 + a, j * 13 + b)); };
+  if (field === "lava") each(170, 80, (i, j, h) => { if (h(2, 9) > .62) return; let x = (i + h(1, 5)) * 170, y = (j + h(6, 2)) * 170, a = h(3, 3) * TAU; const arms = [], grow = (x, y, a, n, w, s) => { const p = [[x, y, w]]; for (let k = 0; k < n; k++) { a += (h(k + s, 21) - .5) * 1.300; const l = 6 + h(k, 31 + s) * 7; x += Math.cos(a) * l; y += Math.sin(a) * l * .62; p.push([x, y, w * (1 - (k + 1) / (n + 1))]); if (s < 40 && k > 0 && h(k, 51 + s) > .62) grow(x, y, a + (h(k, 61) > .5 ? 1 : -1), 3, w * .6, s + 40 + k); } arms.push(p); };
+    grow(x, y, a, 6, 2.400, 1); grow(x, y, a + 2.700, 4, 2.200, 9);
+    for (const [c, m, al] of [["#ff5a24", 9, .07], ["#ff6a2c", 5.500, .1], ["#1a0c16", 2.300, 1], ["#c23c26", 1.350, 1], ["#ff9a3c", .8, 1], ["#ffe08a", .34, 1]]) { g.globalAlpha = al; for (const p of arms) for (let k = 1; k < p.length; k++) { const A = p[k - 1], B2 = p[k]; g.strokeStyle = c; g.lineCap = "round"; g.lineWidth = Math.max(.25, (A[2] + B2[2]) / 2 * m + (m > 2 ? .8 : 0)); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B2[0], B2[1]); g.stroke(); } } g.globalAlpha = 1; });
+  if (field === "abyss") each(74, 40, (i, j, h) => { const x = (i + h(1, 5)) * 74, y = (j + h(6, 2)) * 74; if (h(4, 4) > .7) return; const n = 2 + (h(5, 5) * 3 | 0); for (let k = 0; k < n; k++) { const l = 20 + h(k, 8) * 22, X = x + (h(k, 9) - .5) * 12, Y = y + k * 4.500; F(g, new Path2D(`M${X - l / 2} ${Y}C${X - l * .25} ${Y - 3.200} ${X} ${Y + 2} ${X + l * .2} ${Y - .6}S${X + l * .4} ${Y - 1.800} ${X + l / 2} ${Y}C${X + l * .36} ${Y - .4} ${X + l * .3} ${Y + 1} ${X + l * .16} ${Y + .8}S${X - l * .24} ${Y - 1.600} ${X - l / 2} ${Y}Z`), "rgba(104,170,214,.16)"); } });
+  const G1 = mix(q.tuft, q.gd, .45), G2 = q.tuft, G3 = mix(q.tuft, q.a, .5);
+  each(15, 12, (i, j, h) => { const x = (i + h(2, 3)) * 15, y = (j + h(4, 5)) * 15, n = turf(x, y), k = h(1, 1), edge = Math.abs(n - .54) < .02, inside = n > .54;
+    if (field === "abyss") { if (k < .1) blades(g, x, y, 4, 5, [G1, G2], i * 7 + j, .5); else if (k > .95) pebble(g, x, y, 1.500 + h(8, 8) * 1.500, q.rock); else if (k > .943) { at(g, x, y, 1, .8, h(3, 7) * TAU, () => { for (let z = 0; z < 5; z++) { g.rotate(TAU / 5); F(g, "M-1.100 0C-.8-2-.3-3.400 0-3.900C.3-3.400.8-2 1.100 0Z", "#e58a5e"); } O(g, 0, 0, 1.200, 1.200, "#ffb98a"); }); } else if (k > .933) { F(g, new Path2D(`M${x - 2.400} ${y}C${x - 2.600} ${y - 3} ${x + 2.600} ${y - 3} ${x + 2.400} ${y}L${x} ${y + 1.200}Z`), "#e9c9b4"); S(g, new Path2D(`M${x} ${y + .8}L${x - 1.300} ${y - 1.800}M${x} ${y + .8}V${y - 2.100}M${x} ${y + .8}L${x + 1.300} ${y - 1.800}`), "#b98a80", .35); } return; }
+    if (field === "lava") { if (k < .07 || (edge && k < .22)) blades(g, x, y, 4, 4.600, [G1, G2], i * 7 + j, .5); else if (k > .94) pebble(g, x, y, 1.300 + h(8, 8) * 2.200, mix(q.rock, "#241428", h(9, 9) * .6)); else if (k > .925) { O(g, x, y, .6, .5, "#ff9a3c"); } return; }
+    if (edge && k < .62) blades(g, x, y + 1, 5 + (h(5, 6) * 3 | 0), 5.600 + h(7, 7) * 2.500, [G1, G2, G3], i * 7 + j, .62); else if (inside ? k < .26 : k < .06) blades(g, x, y, 3 + (h(5, 6) * 3 | 0), 4 + h(7, 7) * 2.200, [G1, G2], i * 7 + j, .55);
+    else if (!inside && k > .955) pebble(g, x, y, 1.300 + h(8, 8) * 1.800, q.rock); else if (k > .925 && k < .94) leaf(g, x, y, 3.600, 1.150, h(3, 8) * TAU, ["#a8683c", "#7d8a4a", "#b98a4c"][h(6, 9) * 3 | 0], "#4d3a30"); else if (inside && k > .9 && k < .918) for (let z = 0; z < 3; z++) { const X = x + (h(z, 71) - .5) * 9, Y = y + (h(z, 73) - .5) * 6, C = h(2, 77) > .5 ? "#f4ecd0" : "#e9b7c6"; for (let u = 0; u < 5; u++) O(g, X + Math.cos(u * 1.257) * .85, Y + Math.sin(u * 1.257) * .7, .55, .5, C); O(g, X, Y, .4, .36, "#e8b04a"); } });
+  for (const o of obst(X0 - 24, Y0 - 24, X0 + size + 24, Y0 + size + 30)) { O(g, o.x + 2, o.y + .3, o.w * .66, 3.800, "rgba(3,12,18,.34)"); O(g, o.x + 1, o.y, o.w * .52, 2.700, "rgba(3,12,18,.4)"); const k = "ob:" + o.kind + field; let im = PC.get(k); if (!im) PC.set(k, im = bake(18, 16, 9, 3, z => (PROP[o.kind] || PROP.rock)(z, field), .6)); g.drawImage(im, o.x - o.w / 2 - 3, o.y - o.h + 2 - 3, 24, 22); }
   return c;
+}
+// 원소 장판: 여러 자리를 한 덩어리로 칠함. Z = [{x, y, r, k}] 화면 좌표
+function pool(g, Z, el, t, strong = 1) {
+  if (!Z.length) return; const E = EL[el], al = g.globalAlpha, lay = (f, c, a, dy) => { const p = new Path2D(); for (const z of Z) p.addPath(blob(z.x, z.y + dy, z.r * f * z.k, z.r * f * (z.v || .62) * z.k, 15, z.s, .13, t * .9 + z.s)); g.globalAlpha = al * a; g.fillStyle = c; g.fill(p); g.globalAlpha = al; };
+  for (const z of Z) halo(g, z.x, z.y, z.r * 1.800, E.a, .17 * z.k * strong);
+  lay(1.060, E.n, .34 * strong, .8); lay(1, E.d, .5 * strong, 0); lay(.86, E.b, .5 * strong, -.3); lay(.64, E.b, .4 * strong, -.4); lay(.46, el === "grass" ? E.l : E.a, .42 * strong, -.5);
+  if (el === "fire") { const L = []; for (const z of Z) { const n = Math.max(4, Math.min(11, Math.round(z.r / 2.600))); for (let i = 0; i < n; i++) { const q = hash(i * 3, z.s * 97 | 0), a = i * 2.400 + q * 2, d = Math.sqrt((i + .4) / n) * z.r * .72 * z.k, w = Math.sin(t * (4 + q * 3) + i * 2 + z.s * 9); L.push([z.x + Math.cos(a) * d, z.y + Math.sin(a) * d * (z.v || .6) + 1, (1.500 + q * 1.200) * z.k * Math.min(1.500, .7 + z.r / 40), (5.500 + q * 5.500 + w * 1.200) * z.k * Math.min(1.700, .72 + z.r / 45), Math.sin(t * 2.600 + i + z.s * 5) * 1.500]); } } L.sort((a, b) => a[1] - b[1]); flames(g, L, [E.b, E.a, E.y]); }
+  else if (el === "water") { g.lineCap = "round"; for (const z of Z) { for (let i = 0; i < 2; i++) { const u = (t * .45 + i / 2 + z.s) % 1; g.globalAlpha = al * (1 - u) * .8; g.strokeStyle = E.y; g.lineWidth = .9; g.beginPath(); g.ellipse(z.x, z.y, z.r * .85 * u * z.k, z.r * .85 * (z.v || .62) * u * z.k, 0, .3 + i, 4.400 + i); g.stroke(); } g.globalAlpha = al; for (let i = 0; i < 3; i++) { const u = (t * .7 + i / 3 + z.s) % 1, a = i * 2.100 + z.s * 6; motif(g, "water", z.x + Math.cos(a) * z.r * .5, z.y + Math.sin(a) * z.r * .3 - Math.sin(u * Math.PI) * 6, .34 * Math.sin(u * Math.PI) * z.k); } } }
+  else for (const z of Z) { const n = Math.max(3, Math.round(z.r / 5)); for (let i = 0; i < n; i++) { const q = hash(i * 5, z.s * 97 | 0), a = i * 2.400 + q * 2, d = Math.sqrt((i + .4) / n) * z.r * .76 * z.k, x = z.x + Math.cos(a) * d, y = z.y + Math.sin(a) * d * (z.v || .6) + 1.500; blades(g, x, y, 4, (5 + q * 3.500) * z.k, [E.d, E.b, E.l], i * 7 + (z.s * 90 | 0), .6); if (q > .72) { O(g, x + 1, y - 4, 1.100, 1.100, "#ffd0dc"); O(g, x + 1, y - 4, .45, .45, "#ffe27a"); } } }
+  g.globalAlpha = al;
+}
+function puddle(g, x, y, r, c, d, seed, a = 1) { const o = g.globalAlpha; g.globalAlpha = o * a; F(g, blob(x, y + .8, r * 1.100, r * .56, 10, seed, .13), mix(d, "#0b1430", .3)); F(g, blob(x, y, r * 1.060, r * .52, 10, seed, .13), d); F(g, blob(x - r * .04, y - r * .05, r * .86, r * .39, 10, seed, .13), c); O(g, x - r * .34, y - r * .18, r * .3, r * .08, "rgba(255,255,255,.62)", -.12); O(g, x + r * .42, y + r * .1, r * .1, r * .05, "rgba(255,255,255,.5)"); if (seed % 2) O(g, x + r * 1.350, y + r * .25, r * .2, r * .12, d); g.globalAlpha = o; }
+function ore(g, x, y, n, white) {
+  const draw = z => { const c = white ? CREAM : "#6d6796", l = white ? CREAM : "#a49fcc", d = white ? CREAM : "#443f69"; F(z, "M8 33C7 29 9.500 25 14 24.500C17 20 25 20 28 24C33 24 36 29 35 33C28 35.500 15 35.500 8 33Z", c); F(z, "M14 24.500C17 20 25 20 28 24L24 27.500L16 27.500L11 26.500Z", l); F(z, "M28 24C33 24 36 29 35 33C32 34 28 34.600 24.500 34.800L24 27.500Z", d); S(z, "M16 27.500L14 33M24 27.500L20 30.500", d, .7); if (n) halo(z, 22, 17, 19, "#5fd6f5", .5);
+    for (const [X, Y, s, a] of [[21.500, 25, 1.500, .02], [16.500, 26, 1.050, -.3], [27, 26, 1.100, .28], [12.500, 28, .8, -.55], [31, 28.500, .8, .5]].slice(0, Math.min(5, n)).reverse()) at(z, X, Y, s, s, a, () => { F(z, "M-2.700 1L-3-6L0-10.500L3-6L2.700 1Z", white ? CREAM : "#55b9ee"); F(z, "M0-10.500L3-6L2.700 1H.3Z", white ? CREAM : "#2f78c9"); F(z, "M-3-6L0-10.500L.2-5L-2 -4Z", white ? CREAM : "#d3f4ff"); }); };
+  const k = "ore" + n + (white ? "w" : ""); let im = PC.get(k); if (!im) PC.set(k, im = bake(44, 38, 7, 4, draw, white ? 0 : .6)); g.drawImage(im, x - 22 - 4, y - 33 - 4, 52, 46);
+}
+// 들판 시설: 토벌 깃발 · 결정 · 제단 · 금빛 웅덩이
+function site(g, kind, el, x, y, t, n) {
+  const E = EL[el]; g.save(); g.translate(x, y);
+  if (kind === "pool") { halo(g, 0, 0, 24, "#ffd36a", .5); F(g, blob(0, .6, 13.500, 6.600, 12, 3, .08), "#c98228"); F(g, blob(0, 0, 12.600, 5.900, 12, 3, .08), "#ffd36a"); F(g, blob(0, 0, 10.600, 4.600, 12, 3, .08), E.b); F(g, blob(-.6, -.6, 8.600, 3.200, 12, 4, .08), E.a); O(g, -4, -1.500, 3, .7, "rgba(255,255,255,.7)"); for (let i = 0; i < 3; i++) { const u = (t * .5 + i / 3) % 1; O(g, -6 + i * 6, -2 - u * 13, .8 * (1 - u) + .3, .8 * (1 - u) + .3, "#ffe9a6"); } }
+  else if (kind === "hunt") { S(g, "M-3 0V-25", "#4a2b2c", 2.200); S(g, "M-3.500-1V-25", "#8a5a48", .8); O(g, -3, -26, 1.500, 1.500, "#ffc65a"); const w = i => Math.sin(t * 3.200 - i * .9) * 1.300 * i / 3, p = new Path2D(`M-2-24C2 ${-26 + w(1)} 6 ${-22 + w(2)} 13 ${-24 + w(3)}L10.500 ${-19 + w(3)}L13 ${-14 + w(3)}C6 ${-12 + w(2)} 2 ${-16 + w(1)} -2-14Z`); F(g, p, E.b); S(g, new Path2D(`M-2-15.500C2 ${-17.500 + w(1)} 6 ${-13.500 + w(2)} 11.500 ${-15.300 + w(3)}`), E.d, 1.600); motif(g, el, 4, -17 + w(1.500), .42); O(g, 0, .4, 5, 1.700, "rgba(3,12,18,.4)"); }
+  else if (kind === "crystal") { O(g, 0, .6, 10, 3, "rgba(3,12,18,.4)"); halo(g, 0, -10, 20, E.a, .55); for (const [X, s, a] of [[-5, .8, -.32], [5.500, .86, .3], [0, 1.500, 0]]) at(g, X, 0, s, s, a, () => { F(g, "M-3.400 0L-3.800-8L0-14L3.800-8L3.400 0Z", E.b); F(g, "M0-14L3.800-8L3.400 0H.4Z", E.d); F(g, "M-3.800-8L0-14L.3-7L-2.400-5.500Z", E.y); if (n === 1) S(g, "M1-10L-1-6L1.500-3", E.n, .7); }); }
+  else { O(g, 0, .8, 11, 3.400, "rgba(3,12,18,.4)"); F(g, "M-9 0L-7.500-5H7.500L9 0Z", "#3a4f5d"); F(g, "M-6-5L-5-13H5L6-5Z", "#5c7480"); F(g, "M1-5L1-13H5L6-5Z", "#3f5563"); B(g, -8, -15.500, 16, 3.400, 1.300, "#8ea6ab"); motif(g, el, 0, -7.500, .4); halo(g, 0, -22, 16, E.a, .6); motif(g, el, 0, -19 + Math.sin(t * 1.800) * .6, .95); }
+  g.restore();
 }
 // ── 투기장 벽: 원소 불길·물마루·덩굴 ──
 function wall(g, a, t, view, back) {
   const E = EL[a.el], R = a.r + 6, vis = (x, y) => x > view.x - 30 && x < view.x + view.w + 30 && y > view.y - 34 && y < view.y + view.h + 34;
   const grow = w => { const lag = .5 + .5 * Math.sin(w * 5 + Math.sin(w * 3) * 2); return a.st === "mark" ? Math.min(1, Math.max(0, a.t * 1.2 - lag * .7)) * .3 : a.st === "up" ? .3 + .7 * Math.min(1, Math.max(0, a.t * 2.4 - lag * .5)) : Math.max(0, 1 - a.t * 1.5 - lag * .3); };
-  const n = Math.round(TAU * R / (a.el === "water" ? 15 : 10)), from = back ? Math.PI : 0, list = [];
+  const n = Math.round(TAU * R / (a.el === "fire" ? 7 : 11)), from = back ? Math.PI : 0, list = [];
   for (let i = 0; i < n; i++) { const w = i / n * TAU; if ((w >= Math.PI) !== back) continue; const x = a.x + Math.cos(w) * R, y = a.y + Math.sin(w) * R; if (vis(x, y)) list.push([w, x, y, i, grow(w)]); }
   if (!list.length) return;
-  const arc = (r, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(a.x, a.y, r, from, from + Math.PI); g.stroke(); }, k0 = a.st === "mark" ? Math.min(1, a.t) * .5 : a.st === "up" ? 1 : Math.max(0, 1 - a.t * 1.5);
-  g.save(); for (const w of [40, 33, 26, 20]) { g.globalAlpha = .07 * k0; arc(R, E.a, w); } g.globalAlpha = k0; arc(R, E.n, 13); g.globalAlpha = 1; list.sort((p, q) => p[2] - q[2]);
-  if (a.el === "fire") for (const [w, x, y, i, k] of list) { if (k < .05) continue; const h = (17 + 12 * hash(i, 5)) * k * (.86 + .16 * Math.sin(t * 7 + i * 2.1)), b = 7 + hash(i, 9) * 3, s = Math.sin(t * 4 + i * 1.7) * 2.4;
-    for (const [f, c] of [[1, E.b], [.7, E.a], [.4, E.y]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - b * f, y + 1); g.quadraticCurveTo(x - b * f, y - h * f * .5, x + s, y - h * f - 2); g.quadraticCurveTo(x + b * f * 1.05, y - h * f * .45, x + b * f, y + 1); g.quadraticCurveTo(x, y + 5 * f, x - b * f, y + 1); g.fill(); } }
-  else if (a.el === "water") { arc(R, E.b, 12 * k0); arc(R - 3, E.l, 3 * k0); for (const [w, x, y, i, k] of list) { if (k < .05) continue; const h = (12 + 6 * Math.sin(t * 2.6 - i * .9)) * k; g.fillStyle = i % 2 ? E.b : mix(E.b, E.l, .28); g.beginPath(); g.moveTo(x - 12, y + 4); g.bezierCurveTo(x - 9, y - h * .4, x - 5, y - h * 1.5, x + 3, y - h * 1.35); g.bezierCurveTo(x + 8, y - h * 1.2, x + 8, y - h * .7, x + 4, y - h * .75); g.bezierCurveTo(x + 5, y - 2, x + 9, y + 2, x + 12, y + 4); g.closePath(); g.fill(); g.strokeStyle = E.y; g.lineWidth = 1.7; g.lineCap = "round"; g.beginPath(); g.moveTo(x - 5, y - h * .85); g.bezierCurveTo(x - 2, y - h * 1.4, x + 6, y - h * 1.45, x + 7, y - h * .95); g.stroke(); } }
-  else { for (const [c, w, p] of [[E.d, 6, 0], [E.b, 5, 2.1], [E.l, 2.6, 4.2]]) { g.strokeStyle = c; g.lineWidth = w * Math.max(.2, k0); g.lineCap = "round"; g.beginPath(); let on = false; for (let i = 0; i <= 260; i++) { const w0 = from + i / 260 * Math.PI, r = R + Math.sin(w0 * 26 + p) * 5, x = a.x + Math.cos(w0) * r, y = a.y + Math.sin(w0) * r - (6 + 4 * Math.cos(w0 * 26 + p)) * k0; if (!vis(x, y)) { on = false; continue; } on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; } g.stroke(); }
-    for (const [w, x, y, i, k] of list) { if (k < .4) continue; at(g, x, y - 7 * k, k, k, hash(i, 3) * 2.4 - 1.2 + Math.sin(t * 1.6 + i) * .08, () => { F(g, "M0 0C-5-3-5-9 0-14C5-9 5-3 0 0Z", i % 2 ? E.b : E.a); S(g, "M0-1V-10", i % 2 ? E.d : E.b, .8); }); if (i % 9 === 0) { O(g, x + 3, y - 12, 3, 3, "#ffb3c4"); O(g, x + 3, y - 12, 1.2, 1.2, "#ffe27a"); } } }
+  const k0 = a.st === "mark" ? Math.min(1, a.t) * .5 : a.st === "up" ? 1 : Math.max(0, 1 - a.t * 1.5), a0 = from, a1 = from + Math.PI;
+  const vb = (inn, out, c, al = 1, dy = 0) => { const p = new Path2D(), N = Math.ceil(Math.PI * R / 2); let run = []; const flush = () => { if (run.length > 1) { run.forEach(([w], i) => { const r = R + out(w); p[i ? "lineTo" : "moveTo"](a.x + Math.cos(w) * r, a.y + Math.sin(w) * r + dy); }); for (let i = run.length - 1; i >= 0; i--) { const w = run[i][0], r = R + inn(w); p.lineTo(a.x + Math.cos(w) * r, a.y + Math.sin(w) * r + dy); } p.closePath(); } run = []; }; for (let i = 0; i <= N; i++) { const w = a0 + (a1 - a0) * i / N; vis(a.x + Math.cos(w) * R, a.y + Math.sin(w) * R) ? run.push([w]) : flush(); } flush(); g.globalAlpha = al; g.fillStyle = c; g.fill(p); g.globalAlpha = 1; };
+  const u = (w, f, s) => Math.sin(w * f + s) * .5 + Math.sin(w * f * 2.300 - s * 1.300 + 1) * .3 + Math.sin(w * f * .37 + s * .4) * .2, f1 = Math.round(R / 14), f2 = Math.round(R / 10);
+  g.save(); { const G = g.createRadialGradient(a.x, a.y, R - 30, a.x, a.y, R + 30); G.addColorStop(0, rgba(E.a, 0)); G.addColorStop(.5, rgba(E.a, .3 * k0)); G.addColorStop(1, rgba(E.a, 0)); g.strokeStyle = G; g.lineWidth = 60; g.beginPath(); g.arc(a.x, a.y, R, a0, a1); g.stroke(); }
+  if (a.el === "fire") { vb(z => -6 + 2 * u(z, f1, 1), z => 7 + 2 * u(z, f1, 2), E.n, k0); vb(z => -4 + 2 * u(z, f1, 1), z => 5 + 2 * u(z, f1, 2), E.d, k0); const L = []; for (const [w, x, y, i, k] of list) for (let z = 0; z < 2; z++) { const q = hash(i * 2 + z, 5), e = hash(i * 2 + z, 9), r = (e - .5) * 9, big = q > .72 ? 1.450 : 1; if (k < .05) continue; L.push([x + Math.cos(w) * r + (q - .5) * 5, y + Math.sin(w) * r + (z ? 2 : -1), (2.600 + q * 2.200) * big, (11 + e * 10 + 2.200 * Math.sin(t * (4 + q * 3) + i * 2.100)) * k * big, Math.sin(t * 2.300 + i * .8 + z) * 2.600]); } L.sort((p, q) => p[1] - q[1]); flames(g, L, [E.d, E.b, E.a, E.y], (q, c) => { const h = [6, 5, 3.600, 1.700][q] * k0, w = [1.600, 1.500, 1.300, 1][q]; vb(z => -h + w * u(z, f1, t * .7 + q), z => h + w * u(z, f1, -t * .7 + q), c, 1, -q); }); for (let i = 0; i < list.length; i += 5) { const [w, x, y, n] = list[i], z = (t * .5 + hash(n, 4)) % 1; O(g, x + Math.sin(z * 6 + n) * 4, y - 14 - z * 18, .9 * (1 - z) + .2, .9 * (1 - z) + .2, z < .5 ? E.y : E.a); } }
+  else if (a.el === "water") { const h = 9 * k0; vb(z => -11 + 2 * u(z, f1, t), z => 10 + 2 * u(z, f1, -t), E.n, k0, 2); vb(z => -10 + 2.400 * u(z, f1, t), z => 10 + 2 * u(z, f1, -t), E.d, 1, -h * .15); vb(z => -7.500 + 2.400 * u(z, f1, t * .9), z => 9 + 2 * u(z, f1, -t), E.b, 1, -h * .6); vb(z => -1 + 2.600 * u(z, f1, t * 1.200 + 2), z => 2.600 + 2.600 * u(z, f1, t * 1.200), E.l, .9, -h * .75); vb(z => 4 + 1.500 * u(z, f2, -t * 1.600 + 1), z => 5 + 1.500 * u(z, f2, -t * 1.600), E.a, .95, -h * .8); vb(z => 8 + 2 * u(z, f1, -t), z => 10 + 2 * u(z, f1, -t) + 1.400 * Math.abs(u(z, f2, t * 2)), E.y, 1, -h * .6); vb(z => -8 + 2.400 * u(z, f1, t * .9), z => -6.900 + 2.400 * u(z, f1, t * .9), E.y, .75, -h * .6); }
+  else { const hgt = 5 * k0; vb(() => -7, () => 8, E.n, .55 * k0, 2); for (const [o, r, c, d] of [[0, 3.400, "#1d5a48", 0], [2.100, 3.200, E.d, 1], [4.200, 2.700, "#2f7d55", 2]]) { const q = z => Math.sin(z * f1 * 1.300 + o) * 5.500; vb(z => q(z) - r * k0, z => q(z) + r * k0, c, 1, -hgt + 2); vb(z => q(z) - r * .5 * k0, z => q(z) + r * .55 * k0, mix(c, E.l, .28), 1, -hgt + .9); }
+    for (const [w, x, y, i, k] of list) { if (k < .4) continue; for (let z = 0; z < 2; z++) { const q = hash(i, 3 + z), s = (q - .5) * 13; leaf(g, x + Math.cos(w) * s, y + Math.sin(w) * s - hgt, (9 + q * 6) * k, 3.200 * k, hash(i, 13 + z) * TAU + Math.sin(t * 1.200 + i) * .06, z ? E.b : i % 3 ? E.l : E.a, E.d); } if (i % 11 === 0) { for (let z = 0; z < 5; z++) O(g, x + Math.cos(z * 1.257) * 2.600, y - hgt - 1 + Math.sin(z * 1.257) * 2.300, 1.800, 1.700, "#ffb3c4"); O(g, x, y - hgt - 1, 1.400, 1.300, "#ffe27a"); } } }
   g.restore();
 }
 // ── 로비 ── 원점 = 발밑 가운데
-const ST = "#5c7480", SD = "#3a4f5d", SL = "#8ea6ab";
-const lamp = (g, x, y, t, c = "#ffc163") => { halo(g, x, y, 17, c, .5 + .06 * Math.sin(t * 3 + x)); B(g, x - 3, y - 4.4, 6, 1.4, .6, "#a8372f"); B(g, x - 2.7, y - 3.2, 5.4, 6.4, 1.3, c); B(g, x - 1.2, y - 2.2, 2.4, 4.4, 1, "#fff3c4"); B(g, x - 3, y + 2.9, 6, 1.4, .6, "#a8372f"); };
+const ST = "#61798a", SD = "#3b4f60", SL = "#93aab2";
+const lamp = (g, x, y, t, c = "#ffc163") => { halo(g, x, y, 19, c, .5 + .04 * Math.sin(t * 1.600 + x)); F(g, new Path2D(`M${x - 3.800} ${y - 3.200}C${x - 3} ${y - 5} ${x - 1.400} ${y - 5.600} ${x} ${y - 5.600}C${x + 1.400} ${y - 5.600} ${x + 3} ${y - 5} ${x + 3.800} ${y - 3.200}Z`), "#a8372f"); F(g, new Path2D(`M${x - 2.900} ${y - 3.200}H${x + 2.900}C${x + 4} ${y - 1} ${x + 4} ${y + 1.200} ${x + 2.900} ${y + 3.400}H${x - 2.900}C${x - 4} ${y + 1.200} ${x - 4} ${y - 1} ${x - 2.900} ${y - 3.200}Z`), c); O(g, x, y + .1, 1.500, 2.900, "#fff6d2"); B(g, x - 2.800, y + 3.200, 5.600, 1.300, .6, "#a8372f"); S(g, new Path2D(`M${x} ${y + 4.500}V${y + 6.500}`), "#d8573f", .7); };
+// 돌 쌓기: 한 장마다 색과 크기가 조금씩 다름
+const bricks = (g, x, y, w, h, rows, n, seed, c = ST) => { if (PASS === 2) return; B(g, x - .5, y - .5, w + 1, h + 1, 1, mix(c, "#0a1420", .55)); const rh = h / rows; for (let j = 0; j < rows; j++) { const off = j % 2 ? .5 : 0; let X = x; const cuts = []; for (let i = 1; i < n; i++) cuts.push(x + w * (i - off * .5 + (hash(i, seed + j) - .5) * .24) / n); cuts.push(x + w); cuts.forEach((e, i) => { const q = hash(i * 3 + j, seed), col = mix(mix(c, "#0c1626", q * .3), "#d9e6e6", hash(i, seed + j * 5) * .16); B(g, X + .3, y + j * rh + .3, e - X - .6, rh - .6, Math.min(1.200, rh * .3), col); B(g, X + .7, y + j * rh + .5, (e - X) * .55, rh * .22, .3, mix(col, "#ffffff", .2)); X = e; }); } };
+const slab = (g, x, y, rx, ry, h, c = ST, seed = 1) => { O(g, x, y + h, rx, ry, mix(c, "#0a1420", .5)); if (PASS !== 2) { g.fillStyle = mix(c, "#0a1420", .34); g.fillRect(x - rx, y, rx * 2, h); } O(g, x, y, rx, ry, c); if (PASS !== 2) { g.strokeStyle = mix(c, "#0a1420", .4); g.lineWidth = .7; const n = Math.round(rx / 3); for (let i = 0; i < n; i++) { const a = i / n * TAU + hash(i, seed) * .15; g.beginPath(); g.moveTo(x + Math.cos(a) * rx * .8, y + Math.sin(a) * ry * .78); g.lineTo(x + Math.cos(a) * rx, y + Math.sin(a) * ry); if (Math.sin(a) > 0) g.lineTo(x + Math.cos(a) * rx, y + Math.sin(a) * ry + h); g.stroke(); } g.beginPath(); g.ellipse(x, y, rx * .8, ry * .78, 0, 0, TAU); g.stroke(); } };
+const ivy = (g, pts, seed, n = 14) => { for (let i = 0; i < n; i++) { const q = hash(i, seed) * (pts.length - 1), k = q | 0, u = q - k, x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u + (hash(i, seed + 2) - .5) * 4, y = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u + (hash(i, seed + 3) - .5) * 4; leaf(g, x, y, 3.600 + hash(i, seed + 4) * 2, 1.400, hash(i, seed + 5) * TAU, ["#2f8a55", "#46a35a", "#74b95f"][i % 3], "#1d5a48"); } };
+const tuftG = (g, x, y, n = 6, h = 6, s = 1) => blades(g, x, y, n, h, ["#1d5a48", "#357c5f", "#63b566"], s, .6);
 const HOUSE = {
   gate(g, t) {
-    F(g, "M-30 1C-30-4-20-7 0-7C20-7 30-4 30 1C24 4-24 4-30 1Z", SD); F(g, "M-24-3C-18-6 18-6 24-3C18 0-18 0-24-3Z", ST);
-    halo(g, 0, -26, 34, "#5fd6f5", .55); const d = "M-14-4V-34C-14-46-7-50 0-50C7-50 14-46 14-34V-4Z"; F(g, d, "#1d5fae"); clip(g, d, () => { for (let i = 0; i < 5; i++) { const r = 24 - i * 5; at(g, 0, -26, 1, 1.5, t * (.5 + i * .12) + i, () => { g.strokeStyle = ["#2f7fd0", "#3f9be6", "#63bdf5", "#9fe0ff", "#eafcff"][i]; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r * .62, 0, 4.4); g.stroke(); }); } });
-    F(g, "M-21-3V-36C-21-52-11-57 0-57C11-57 21-52 21-36V-3H13V-35C13-45 7-48 0-48C-7-48-13-45-13-35V-3Z", ST); F(g, "M13-3V-35C13-45 7-48 0-48C-2-48-4-47.6-6-47C-2-49.4 4-50 9-46.6C14-43 16-39 16-33V-3Z", SD);
-    S(g, "M-20.4-14H-13.6M-20.6-25H-13.4M-20.4-36H-13.4M14-14H20.6M13.8-25H20.8M14-36H20.6M-11-52L-8-46.4M11-52L8-46.4M0-56.6V-49", SD, 1); F(g, "M-20-50C-14-58-4-60 3-57C0-54-6-53-9-50C-13-52-17-51-20-50Z", "#3b9160"); O(g, 14, -53, 5, 2.6, "#3b9160", .5);
-    lamp(g, -28, -30, t); lamp(g, 28, -30, t); S(g, "M-28-35V-41H-21M28-35V-41H21", "#5a3230", 1.3); gemAt(g, 0, -62 + Math.sin(t * 2) * .8);
+    slab(g, 0, -1, 31, 6.500, 3); slab(g, 0, -4.500, 24, 4.800, 2.600, "#6d8593", 3);
+    halo(g, 0, -26, 36, "#5fd6f5", .5); const d = "M-14-5V-34C-14-46-7-50 0-50C7-50 14-46 14-34V-5C8-3-8-3-14-5Z"; F(g, d, "#17468c"); clip(g, d, () => { if (PASS === 2) return; const G = g.createRadialGradient(0, -27, 1, 0, -27, 26); G.addColorStop(0, "#eafcff"); G.addColorStop(.25, "#8fdcff"); G.addColorStop(.6, "#3585dc"); G.addColorStop(1, "#17468c"); g.fillStyle = G; g.fillRect(-15, -52, 30, 50); for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) at(g, 0, -27, 1, 1.550, t * .22 + i * TAU / 3 + k * .5, () => F(g, `M0 0C3-7 11-10 ${17 - k * 3}-4C12-6 5-4 0 0Z`, k ? "rgba(234,252,255,.55)" : "rgba(121,195,255,.7)")); });
+    for (const s of [-1, 1]) bricks(g, s < 0 ? -21.500 : 13.500, -37, 8, 34, 6, 1, s + 5);
+    for (let i = 0; i < 9; i++) { const a = Math.PI + (i + .5) / 9 * Math.PI; at(g, 0, -37, 1, 1, a + Math.PI / 2, () => { const c = mix(ST, i % 2 ? "#0c1626" : "#d9e6e6", .12 + hash(i, 4) * .08); B(g, -3.700, -21.800, 7.400, 8.200, 1.200, mix(c, "#0a1420", .5)); B(g, -3.200, -21.300, 6.400, 7.300, 1, c); B(g, -2.700, -21, 4, 1.300, .5, mix(c, "#ffffff", .2)); }); }
+    cluster(g, -15, -53, 6.500, 3.200, "#236a52", 3, 9); cluster(g, -15.500, -54, 5, 2, "#46a35a", 5, 8); cluster(g, 13, -55, 4.600, 2.400, "#236a52", 6, 8); cluster(g, 12.600, -55.800, 3.400, 1.400, "#63b566", 2, 7); ivy(g, [[-21, -50], [-22, -34], [-20, -18]], 3, 16); ivy(g, [[17, -52], [20, -40]], 8, 7);
+    S(g, "M-20.500-41H-28V-36M20.500-41H28V-36", "#4a2b2c", 1.500); lamp(g, -28, -30, t); lamp(g, 28, -30, t); gemAt(g, 0, -63 + Math.sin(t * 1.200) * .6); tuftG(g, -27, 3, 7, 7, 3); tuftG(g, 25, 4, 6, 6, 8);
   },
   altar(g, t) {
-    F(g, "M-31-8C-31 4-16 5 0 5C16 5 31 4 31-8Z", SD); O(g, 0, -10, 31, 13, ST); O(g, 0, -11, 25, 9.6, SD);
-    g.save(); g.beginPath(); g.ellipse(0, -11, 23.4, 8.6, 0, 0, TAU); g.clip(); O(g, 0, -11, 24, 9, "#2d7a58"); at(g, 0, -11, 1, .38, t * .35, () => { ["#e4512f", "#3a86d8", "#46a35a"].forEach((c, i) => { g.rotate(TAU / 3); F(g, "M0 0C4-22 26-22 25 6C22 16 16 20 11 21C18 8 14-2 0 0Z", c); F(g, "M8-6C14-14 22-8 21 4C19-2 14-6 8-6Z", ["#ffb03b", "#79c3ff", "#b9e35c"][i]); }); O(g, 0, 0, 4, 4, CREAM); }); g.restore();
-    [["fire", -24, -20], ["grass", 24, -20], ["water", 0, -26]].forEach(([e, x, y]) => { B(g, x - 4, y, 8, 12, 1.5, ST); B(g, x + 1, y, 3, 12, 1.5, SD); B(g, x - 6, y - 3, 12, 4, 1.4, SL); halo(g, x, y - 9, 15, EL[e].a, .6); tuft(g, e, x, y - 3, 1.35 + .06 * Math.sin(t * 6 + x)); }); F(g, "M-9 5L-7-1H7L9 5Z", SL);
+    slab(g, 0, -4, 31.500, 11, 6, ST, 5); slab(g, 0, -9.500, 28, 9.400, 3, "#6d8593", 7); O(g, 0, -10.500, 23.600, 7.600, "#20303f");
+    g.save(); g.beginPath(); g.ellipse(0, -11, 22.500, 7, 0, 0, TAU); g.clip(); O(g, 0, -11, 24, 9, "#1c3f54"); at(g, 0, -11, 1, .34, t * .12, () => { [["#e4512f", "#ffb03b"], ["#3a86d8", "#8fdcff"], ["#46a35a", "#c4ee6a"]].forEach(([c, l]) => { g.rotate(TAU / 3); F(g, "M0 0C2-15 16-26 25-6C25 6 22 14 13 21C18 8 13-2 0 0Z", c); F(g, "M3-4C8-14 18-18 22-6C17-12 10-10 3-4Z", l); }); O(g, 0, 0, 4.500, 4.500, "#fff6d8"); }); g.restore();
+    [["fire", -24, -20, 1], ["grass", 24, -20, 2], ["water", 0, -27, 3]].forEach(([e, x, y, s]) => { bricks(g, x - 4, y, 8, 13, 3, 1, s * 7); O(g, x, y, 6.400, 2.400, SD); O(g, x, y - 1, 6.400, 2.300, SL); O(g, x, y - 1.200, 4.600, 1.400, SD); halo(g, x, y - 9, 17, EL[e].a, .55); if (e === "fire") flames(g, [[x - 2.500, y - .8, 2.200, 8, -1], [x + 2.500, y - .8, 2.200, 7.500, 1], [x, y - .4, 3.400, 13 + Math.sin(t * 3) * .7, Math.sin(t * 1.700)]], [EL.fire.b, EL.fire.a, EL.fire.y]); else tuft(g, e, x, y - 1, 1.350); }); slab(g, 0, 3, 9, 2.400, 2, SL, 2); tuftG(g, -30, 5, 6, 6, 4); tuftG(g, 29, 5, 6, 5, 6);
   },
   hall(g, t) {
-    F(g, "M-32 2V-20L-24-26H24L32-20V2Z", SD); F(g, "M-22 2V-28H22V2Z", ST); F(g, "M-11 4L-7-20H7L11 4Z", "#c8402f"); for (let i = 0; i < 4; i++) S(g, `M${-10.4 + i * .9} ${1 - i * 5.4}H${10.4 - i * .9}`, "#8f2a2c", 1.1); S(g, "M-10 4L-6.4-20M10 4L6.4-20", "#f2c96a", 1.1);
-    B(g, -11, -30, 22, 9, 1.6, SL); halo(g, 0, -42, 26, "#ffc163", .55 + .06 * Math.sin(t * 2)); S(g, "M-6-46C-13-48-12-38-5-37M6-46C13-48 12-38 5-37", "#d98a2c", 2); F(g, "M-8-50H8C8-40 5-36 2-35L3-31H5V-29H-5V-31H-3L-2-35C-5-36-8-40-8-50Z", "#ffc13d"); F(g, "M2-50H8C8-40 5-36 2-35Z", "#d98a2c"); O(g, 0, -50, 8, 1.8, "#fff3b8"); F(g, "M-4-47C-4-42-3-39-1-37C-4-39-6-42-6-47Z", "#fff3b8");
-    for (const x of [-27, 27]) { B(g, x - 5, -34, 10, 36, 1.6, ST); B(g, x + 1, -34, 4, 36, 1.6, SD); B(g, x - 6.4, -37, 12.8, 4, 1.4, SL); F(g, `M${x - 4}-30H${x + 4}V-12L${x}-16L${x - 4}-12Z`, "#c8402f"); O(g, x, -24, 2, 2, "#f2c96a"); halo(g, x, -43, 15, "#ffb03b", .6); tuft(g, "fire", x, -37, 1.2 + .1 * Math.sin(t * 8 + x)); }
+    slab(g, 0, 0, 33, 5, 2.500, ST, 3); bricks(g, -22, -28, 44, 28, 5, 6, 11, "#566d7e");
+    F(g, "M-12 4L-7.500-21H7.500L12 4Z", "#7d2529"); for (let i = 0; i < 6; i++) { const y = 3.500 - i * 4.200, w = 11.400 - i * .75; B(g, -w, y - 4, w * 2, 3.900, .5, i % 2 ? "#cf4634" : "#bd3b2e"); B(g, -w, y - 4, w * 2, 1.100, .4, "#e8705a"); } S(g, "M-11.200 3.500L-7-21M11.200 3.500L7-21", "#f2c96a", 1);
+    bricks(g, -11, -30, 22, 8.500, 2, 3, 6, SL); halo(g, 0, -42, 28, "#ffc163", .5 + .04 * Math.sin(t)); S(g, "M-6-46C-14-48.500-13-37-4.500-37M6-46C14-48.500 13-37 4.500-37", "#b9782a", 2.400); S(g, "M-6-46C-13.500-48-12.500-37.500-4.500-37.500M6-46C13.500-48 12.500-37.500 4.500-37.500", "#ffd27a", 1); F(g, "M-8.500-50H8.500C8.500-40 5.500-36 2-35L3-31.500H5.500V-29H-5.500V-31.500H-3L-2-35C-5.500-36-8.500-40-8.500-50Z", "#ffc13d"); F(g, "M2.500-50H8.500C8.500-40 5.500-36 2-35L3-31.500H5.500V-29H2.500Z", "#d08a2a"); O(g, 0, -50, 8.500, 2.100, "#fff0b0"); O(g, 0, -49.800, 6.800, 1.300, "#b9782a"); F(g, "M-5.500-47C-5.500-42-4-39-2-37.500C-5-39.500-7-42-7-47Z", "#fff6d2"); at(g, 0, -43, 2.700, 2.700, 0, () => F(g, "M0-1L.29-.4L.95-.31L.47.15L.59.81L0 .5L-.59.81L-.47.15L-.95-.31L-.29-.4Z", "#fff0b0"));
+    for (const x of [-28, 28]) { bricks(g, x - 5, -34, 10, 34, 6, 1, x); slab(g, x, -35, 7, 2.400, 2, SL, 4); F(g, new Path2D(`M${x - 4}-30H${x + 4}V-11.500L${x}-15.500L${x - 4}-11.500Z`), "#a8322c"); F(g, new Path2D(`M${x - 4}-30H${x}V-15.500L${x - 4}-11.500Z`), "#cf4634"); S(g, new Path2D(`M${x - 4}-29.600H${x + 4}`), "#f2c96a", 1); O(g, x, -23.500, 1.900, 1.900, "#f2c96a"); halo(g, x, -43, 17, "#ffb03b", .55); flames(g, [[x - 2.500, -36, 2.100, 7, -1], [x + 2.500, -36, 2.100, 7.500, 1], [x, -35.600, 3.200, 12 + Math.sin(t * 3 + x) * .7, Math.sin(t * 1.600 + x)]], [EL.fire.b, EL.fire.a, EL.fire.y]); } ivy(g, [[-33, -4], [-31, -22]], 5, 9); tuftG(g, -32, 4, 7, 7, 2); tuftG(g, 32, 4, 6, 6, 9);
   },
   hatch(g, t) {
-    F(g, "M-29 1C-31-14-22-23 0-23C22-23 31-14 29 1C18 4-18 4-29 1Z", SD); F(g, "M-26-2C-27-14-18-20 0-20C10-20 16-18 20-14C8-17-14-15-19 2Z", ST);
-    O(g, 0, -20, 21, 7, SL); O(g, 0, -20.6, 18, 5.4, "#1e5a50"); halo(g, 0, -28, 26, "#8fd06a", .45);
-    const b = Math.sin(t * 2.4) * .04; at(g, 0, -17, 1.6 * (1 + b), 1.6 * (1 - b), 0, () => { g.translate(-8, -13.2); slime(g, "", skinCols("base")); });
-    g.globalAlpha = .26; F(g, "M-18.6-20C-19-38-10-46 0-46C10-46 19-38 18.6-20C12-15-12-15-18.6-20Z", "#bff5ea"); g.globalAlpha = .75; S(g, "M-13-26C-13-34-10-39-5-41.6", "#fff", 1.7); g.globalAlpha = 1; B(g, -6, -49, 12, 4, 1.6, SL); tuft(g, "grass", 0, -48, 1.15, Math.sin(t * 1.6) * .08);
-    F(g, "M-8 3V-6C-8-12 8-12 8-6V3Z", "#2a1a22"); halo(g, 0, -3, 13, "#ffb03b", .7); F(g, "M-6 3V-5C-6-9.6 6-9.6 6-5V3Z", "#ffb03b"); F(g, "M-3 3V-3C-3-6 3-6 3-3V3Z", "#fff0a8"); for (const [x, y, c] of [[-24, 0, "#ffb3c4"], [-19, 2, "#ffe27a"], [22, 1, "#ff8b5a"], [26, -2, "#ffe27a"]]) { O(g, x, y, 4.4, 2.8, "#3b9160"); O(g, x, y - 1.6, 1.8, 1.7, c); }
+    slab(g, 0, 0, 30, 5.500, 2, SD, 3); const b0 = "M-28 0C-30-13-22-23 0-23C22-23 30-13 28 0C18 4-18 4-28 0Z"; F(g, b0, SD); clip(g, b0, () => { for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) { const x = -27 + i * 6.700 + (j % 2) * 3.300, y = -19.500 + j * 5.200, c = mix(ST, hash(i, j + 3) > .5 ? "#0c1626" : "#d9e6e6", hash(i, j) * .2); F(g, blob(x, y, 3.700, 2.800, 8, i * 5 + j, .1), c); O(g, x - .9, y - 1, 1.700, .6, mix(c, "#ffffff", .2), -.1); } });
+    O(g, 0, -20, 21.500, 7, SD); O(g, 0, -21, 21.500, 6.800, SL); O(g, 0, -21.300, 18.500, 5.300, "#1a4a47"); halo(g, 0, -29, 27, "#8fd06a", .42); tuftG(g, -11, -18.500, 5, 5, 3); tuftG(g, 11, -18.500, 5, 5, 6);
+    const b = Math.sin(t * 1.300) * .022; at(g, 0, -17, 1.620 * (1 + b), 1.620 * (1 - b), 0, () => { g.translate(-8, -13.2); slime(g, "", skinCols("base")); });
+    if (PASS !== 2) { const G = g.createLinearGradient(-18, -44, 16, -18); G.addColorStop(0, "rgba(214,250,240,.42)"); G.addColorStop(.5, "rgba(160,230,220,.12)"); G.addColorStop(1, "rgba(140,220,214,.3)"); g.fillStyle = G; g.fill(path("M-19-20C-19.500-38-10-46.500 0-46.500C10-46.500 19.500-38 19-20C12-14.500-12-14.500-19-20Z")); } S(g, "M-19-20C-19.500-38-10-46.500 0-46.500C10-46.500 19.500-38 19-20", "rgba(214,250,240,.6)", .9); S(g, "M-14-27C-14-35-10.500-40-5.500-42.600", "rgba(255,255,255,.85)", 1.900); O(g, -14, -23.500, 1, 1.200, "rgba(255,255,255,.85)"); slab(g, 0, -47, 6.500, 1.900, 2, SL, 2); tuft(g, "grass", 0, -48.500, 1.200, Math.sin(t * .9) * .05);
+    F(g, "M-9.500 3.400V-6C-9.500-14 9.500-14 9.500-6V3.400Z", SL); F(g, "M-7.600 3.400V-5.500C-7.600-12 7.600-12 7.600-5.500V3.400Z", "#2a1a22"); halo(g, 0, -3, 15, "#ffb03b", .65); F(g, "M-6 3.300V-5C-6-10 6-10 6-5V3.300Z", "#f0903a"); F(g, "M-4 3.200V-4C-4-8 4-8 4-4V3.200Z", "#ffc65a"); F(g, "M-2 3.100V-2.500C-2-5 2-5 2-2.500V3.100Z", "#fff3bd"); ivy(g, [[-27, -6], [-22, -17], [-15, -21]], 6, 13); ivy(g, [[27, -5], [23, -15]], 9, 8); for (const [x, y, s, c] of [[-23, 3, .5, "#ffb3c4"], [23, 3.500, .52, "#ffe0a0"]]) at(g, x, y, s, s, 0, () => { g.translate(-10, -18); PROP.bush(g, "rainforest", c); });
   },
-  cart(g, t) { B(g, -26, -20, 48, 14, 2, "#8a5638"); F(g, "M-30-38H28L32-26H-34Z", "#c8402f"); for (let i = 0; i < 4; i++) F(g, `M${-22 + i * 15}-38H${-15 + i * 15}L${-15 + i * 16.4}-26H${-25 + i * 16.6}Z`, CREAM); S(g, "M-24-26V-8M20-26V-8", "#5a3428", 2); O(g, -14, -3, 6, 6, "#5a3428"); O(g, 12, -4, 7, 7, "#5a3428"); O(g, 12, -4, 3, 3, "#c98f58"); lamp(g, -32, -20, t); lamp(g, 28, -20, t); },
+  cart(g, t) { B(g, -26, -20, 48, 14, 2, "#8a5638"); for (let i = 1; i < 4; i++) S(g, new Path2D(`M-25 ${-20 + i * 3.500}H21`), "#5a3428", .7); F(g, "M-30-38H28L32-26H-34Z", "#c8402f"); for (let i = 0; i < 4; i++) F(g, new Path2D(`M${-22 + i * 15}-38H${-15 + i * 15}L${-15 + i * 16.4}-26H${-25 + i * 16.6}Z`), CREAM); S(g, "M-24-26V-8M20-26V-8", "#5a3428", 2); O(g, -14, -3, 6, 6, "#5a3428"); O(g, 12, -4, 7, 7, "#5a3428"); O(g, 12, -4, 3, 3, "#c98f58"); lamp(g, -32, -20, t); lamp(g, 28, -20, t); },
   pond(g, t) {
-    O(g, 0, -11, 32, 14, SD); O(g, 0, -13, 30, 12.4, ST); O(g, 0, -12, 25.4, 9.8, "#1c4f93"); O(g, -1, -12.8, 23, 8, "#2f7fd0");
-    F(g, "M-15-18C-19-36-10-48 1-48C12-48 20-38 16-18C8-15-8-15-15-18Z", SD); F(g, "M-13-22C-15-36-8-45 0-45C-5-40-7-30-6-19Z", ST); F(g, "M-5-46H7V-14C4-11-2-11-5-14Z", "#79c3ff"); for (let i = 0; i < 3; i++) { const y = -44 + ((t * 16 + i * 11) % 31); S(g, `M${-2.4 + i * 3.6} ${y}V${y + 5}`, "#eafcff", 1.2); } O(g, 1, -12.6, 9, 2.6, "#c8efff"); F(g, "M-17-42C-12-52 12-53 17-42C10-45 6-41 2-44C-4-41-10-45-17-42Z", "#3b9160"); O(g, -4, -47.6, 6, 1.6, "#63b566", -.1);
-    const k = (t * .4) % 1; g.globalAlpha = (1 - k) * .7; g.strokeStyle = "#c8efff"; g.lineWidth = 1; g.beginPath(); g.ellipse(-12, -11, 3 + k * 8, 1.2 + k * 3, 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
-    O(g, -15, -9.6, 5, 1.9, "#3b9160"); for (const a of [-.6, 0, .6]) at(g, -15, -10.6, 1, 1, a, () => F(g, "M0 0C-2-2-1.6-4.6 0-6C1.6-4.6 2-2 0 0Z", a ? "#ff9fb8" : "#ffc9d6")); O(g, 14, -8, 3.6, 1.4, "#3b9160"); lamp(g, -29, -31, t, "#8fd6ff"); lamp(g, 29, -29, t, "#8fd6ff"); S(g, "M-29-26V-6M29-24V-6", "#3a4f5d", 1.8);
+    O(g, 0, -10, 32, 14, "#1c2f38"); O(g, 0, -12, 25.500, 9.800, "#17427f"); if (PASS !== 2) { const G = g.createRadialGradient(0, -14, 2, 0, -12, 25); G.addColorStop(0, "#9fe0ff"); G.addColorStop(.35, "#3f93df"); G.addColorStop(1, "#1d569f"); g.fillStyle = G; g.beginPath(); g.ellipse(0, -12, 24.500, 9, 0, 0, TAU); g.fill(); }
+    const rk = (x, y, r, s, c = ST) => { F(g, blob(x, y + r * .2, r * 1.050, r * .82, 9, s, .1), mix(c, "#0a1420", .5)); F(g, blob(x, y - r * .1, r, r * .72, 9, s, .1), c); F(g, blob(x - r * .16, y - r * .36, r * .66, r * .3, 8, s + 1, .12), mix(c, "#e6f0f0", .3)); };
+    for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; if (Math.sin(a) < .12) rk(Math.cos(a) * 28, -11 + Math.sin(a) * 11.500, 4.200 + hash(i, 3), i, mix(ST, "#0c1626", hash(i, 6) * .3)); }
+    for (const [x, y, r, s] of [[-11, -21, 7.500, 31], [12, -20, 7, 32], [-9, -31, 8, 33], [11, -30, 7.500, 34], [-7, -40, 7, 35], [9, -39.500, 6.500, 36]]) rk(x, y, r, s, mix(ST, "#0c1626", hash(s, 6) * .32));
+    F(g, "M-5-46C-2-48 4-48 7-46C6.500-36 7.500-26 7-15C4-12.500-2-12.500-5-15C-5.500-26-4.500-36-5-46Z", "#5fb0f2"); F(g, "M-2.500-46.500C0-47.300 2-47.300 4-46.500C3.500-36 4.500-26 3.500-14C2-13.400 0-13.400-2-14C-3-26-2-36-2.500-46.500Z", "#a9ddff"); for (let i = 0; i < 4; i++) { const y = -44 + ((t * 9 + i * 8) % 30); S(g, new Path2D(`M${-3 + i * 2.700} ${y}V${y + 4}`), "rgba(255,255,255,.8)", .9); } for (const [x, y, r] of [[-5, -13.500, 2.600], [-1, -12.600, 3.200], [3.500, -12.700, 3], [7, -13.800, 2.300]]) O(g, x, y, r, r * .6, "#eafcff"); O(g, 1, -12, 8.500, 1.500, "#c8efff");
+    cluster(g, -8, -46, 10, 4.200, "#1d5a48", 3, 11); cluster(g, 9, -46, 9, 3.800, "#1d5a48", 6, 11); cluster(g, -8.500, -47.500, 8, 2.800, "#328762", 5, 10); cluster(g, 9, -47.200, 7, 2.500, "#328762", 8, 10); cluster(g, -10, -48.500, 4.500, 1.400, "#74b96c", 2, 8); ivy(g, [[-15, -42], [-16, -28]], 4, 10); ivy(g, [[15, -42], [16, -30]], 7, 8);
+    if (PASS !== 2) for (let i = 0; i < 2; i++) { const k = (t * .22 + i * .5) % 1; g.globalAlpha = (1 - k) * .6; g.strokeStyle = "#dff6ff"; g.lineWidth = .8; g.beginPath(); g.ellipse(1, -10.500, 9 + k * 13, 2.500 + k * 5, 0, .2, 2.900); g.stroke(); g.globalAlpha = 1; }
+    for (const [x, y, r] of [[-15, -8.500, 4.600], [-19.500, -11.500, 3], [13, -7.500, 3.800]]) { O(g, x, y + .5, r, r * .42, "#12355f"); O(g, x, y, r, r * .42, "#328762"); O(g, x - r * .2, y - r * .1, r * .6, r * .18, "#63b566"); } for (const a of [-1, -.5, .5, 1, 0]) at(g, -15, -9.400, 1, 1, a, () => F(g, "M0 0C-2.300-2-1.800-5 0-6.800C1.800-5 2.300-2 0 0Z", a ? (Math.abs(a) > .7 ? "#f08aa6" : "#ffabc0") : "#ffd3de"));
+    for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * Math.PI; rk(Math.cos(a) * 29, -10 + Math.sin(a) * 12, 4.600 + hash(i, 8) * 1.200, i + 40, mix(ST, "#0c1626", hash(i, 9) * .3)); }
+    S(g, "M-29-26C-29.600-18-28.600-12-29-5M29-24C29.600-17 28.600-11 29-5", "#4a2b2c", 1.900); lamp(g, -29, -31, t, "#8fd6ff"); lamp(g, 29, -29, t, "#8fd6ff"); tuftG(g, -24, 3, 7, 7, 5); tuftG(g, 23, 3.500, 7, 8, 2);
   }
 };
-const gemAt = (g, x, y) => { halo(g, x, y, 13, "#8ff0ff", .7); at(g, x - 3.5, y - 4.5, 1, 1, 0, () => gem(g, 7, 9, "#5fd6f5", "#eafcff", "#3190d6")); };
-const house = (g, id, x, y, t) => { if (!HOUSE[id]) return false; g.save(); g.translate(x, y); HOUSE[id](g, t); g.restore(); return true; };
-function tree(g, x, y, v, t) {
-  const [a, b, c] = v === "autumn" ? ["#a8483c", "#d0673e", "#f0a052"] : v === "teal" ? ["#1f6464", "#2f8580", "#5fb8a6"] : ["#1f6048", "#2f8560", "#63b566"], w = Math.sin(t * 1.3 + x) * .7;
-  g.save(); g.translate(x, y); O(g, 1, 0, 13, 4, "rgba(5,16,22,.4)"); S(g, "M0 0C1-6-2-11 0-18M0-10L6-17", "#6b3433", 3.4); O(g, -7 + w, -21, 11, 6.6, a); O(g, 8 + w, -20, 10, 6, a); O(g, w, -29, 12.4, 7.6, b); O(g, -2.6 + w, -31.6, 7, 2.6, c, -.1); g.restore();
+const gemAt = (g, x, y) => { halo(g, x, y, 14, "#8ff0ff", .65); at(g, x - 3.5, y - 4.5, 1, 1, 0, () => gem(g, 7, 9, "#5fd6f5", "#eafcff", "#3190d6")); };
+const HC = new Map(); let hTurn = -1;
+function house(g, id, x, y, t) {                                   // 건물은 초당 10번쯤 차례로 다시 그림(천천히 움직임)
+  if (!HOUSE[id]) return false; let h = HC.get(id); if (!h) HC.set(id, h = { k: {}, t: -9 });
+  if (Math.abs(t - h.t) > .1 && (h.t < -1 || hTurn !== t)) { hTurn = t; h.t = t; h.c = bake(88, 92, 5, 0, z => { z.translate(44, 78); HOUSE[id](z, t); }, .5, false, h.k); }
+  if (h.c) g.drawImage(h.c, x - 44, y - 78, 88, 92); return true;
 }
+// 나무: 잎 뭉치 네 겹
+function crownTree(g, x, y, r, c, s, trunk = 1) {
+  if (trunk) { S(g, new Path2D(`M${x} ${y}C${x + r * .08} ${y - r * .4} ${x - r * .1} ${y - r * .7} ${x} ${y - r * 1.100}M${x} ${y - r * .55}L${x + r * .4} ${y - r}`), c[4], r * .2); }
+  const Y = y - r * 1.150; cluster(g, x, Y + r * .16, r, r * .74, c[0], s, 11); cluster(g, x - r * .03, Y, r * .94, r * .62, c[1], s + 3, 11); cluster(g, x - r * .1, Y - r * .16, r * .74, r * .44, c[2], s + 5, 10); cluster(g, x - r * .2, Y - r * .32, r * .42, r * .2, c[3], s + 7, 8);
+  for (let i = 0; i < 9; i++) { const a = hash(i, s) * TAU, d = Math.sqrt(hash(i, s + 1)) * .8; cluster(g, x + Math.cos(a) * r * d, Y + Math.sin(a) * r * d * .6, r * .13, r * .07, c[Math.sin(a) < 0 ? 3 : 2], s + i, 6); }
+}
+function conifer(g, x, y, h, c, s) { S(g, new Path2D(`M${x} ${y}V${y - h * .3}`), c[4], h * .07); for (let k = 0; k < 4; k++) { const w = h * (.34 - k * .068), Y = y - h * (.12 + k * .2), T2 = Y - h * .32, p = new Path2D(`M${x} ${T2}C${x + w * .25} ${Y - h * .14} ${x + w * .6} ${Y - h * .05} ${x + w} ${Y}Q${x + w * .72} ${Y + h * .035} ${x + w * .5} ${Y}Q${x + w * .25} ${Y + h * .055} ${x} ${Y + h * .012}Q${x - w * .25} ${Y + h * .055} ${x - w * .5} ${Y}Q${x - w * .72} ${Y + h * .035} ${x - w} ${Y}C${x - w * .6} ${Y - h * .05} ${x - w * .25} ${Y - h * .14} ${x} ${T2}Z`); F(g, p, c[k % 2 ? 1 : 0]); F(g, new Path2D(`M${x} ${T2}C${x - w * .25} ${Y - h * .14} ${x - w * .6} ${Y - h * .05} ${x - w * .9} ${Y - h * .01}C${x - w * .5} ${Y - h * .05} ${x - w * .2} ${Y - h * .1} ${x} ${T2}Z`), c[3]); } }
+const TREEC = { green: ["#154a40", "#1f6650", "#318560", "#63b06a", "#3d2a2c"], teal: ["#154650", "#1f6470", "#2f8488", "#6cc0b0", "#3d2a2c"], autumn: ["#6d2b30", "#97403a", "#c05f3e", "#ee9f58", "#4a2b2c"] };
+function tree(g, x, y, v, t) {
+  const k = "tree" + v; let im = PC.get(k); if (!im) PC.set(k, im = bake(44, 48, 7, 2, z => { O(z, 23, 44, 13, 3.600, "rgba(3,12,18,.42)"); crownTree(z, 22, 44, 17.500, TREEC[v] || TREEC.green, v.length, 1); tuftG(z, 15, 45, 6, 6, 2); }, .55));
+  g.save(); g.translate(x, y); g.transform(1, 0, -Math.sin(t * .8 + x) * .012, 1, 0, 0); g.drawImage(im, -24, -46, 48, 52); g.restore();
+}
+const LC = {};
 function lobby(L, M, res) {                                        // 로비 바닥: 달빛 드는 숲속 빈터
+  const key = L.w + "x" + L.h + ":" + L.objs.length; if (LC.k === key) return { back: LC.c, front: LC.f, grass: [] };
   const c = document.createElement("canvas"), W = L.w + M * 2, H = L.h + M * 2; res = Math.min(res, Math.sqrt(9e6 / (W * H))); c.width = Math.floor(W * res); c.height = Math.floor(H * res); c._s = res;
-  const g = c.getContext("2d", { alpha: false }); g.scale(res, res); g.fillStyle = "#0b2226"; g.fillRect(0, 0, W, H); g.translate(M, M);
-  const P = L.plaza; O(g, L.w / 2, L.h / 2, L.w * .66, L.h * .68, "#113637"); O(g, L.w / 2, L.h / 2, L.w * .56, L.h * .58, "#15443f"); O(g, P.x, P.y, L.w * .36, L.h * .32, "#1b524a"); halo(g, P.x, P.y - 10, L.w * .45, "#f5ebcf", .16);
-  for (let i = 0; i < 26; i++) O(g, hash(i, 1) * L.w, hash(i, 2) * L.h, 12 + hash(i, 3) * 20, 6 + hash(i, 4) * 9, i % 2 ? "rgba(30,96,82,.35)" : "rgba(10,38,42,.32)");
-  for (const o of L.objs) { const n = Math.floor(Math.hypot(o.x - P.x, o.y + 8 - P.y) / 13); for (let i = 3; i < n; i++) { const k = i / n, x = P.x + (o.x - P.x) * k + Math.sin(i * 2) * 2, y = P.y + (o.y + 8 - P.y) * k; O(g, x, y + 1, 5, 2.8, "#12302f"); O(g, x, y, 4.8, 2.5, "#54716e"); } O(g, o.x + 1, o.y + 1, 32, 7, "rgba(5,18,22,.42)"); }
-  O(g, P.x, P.y + 4, P.rx + 9, P.ry + 7, "#0f2c2f"); O(g, P.x, P.y, P.rx + 8, P.ry + 6, "#3f5a63"); O(g, P.x, P.y - 1, P.rx + 4, P.ry + 3, "#6b858a"); O(g, P.x, P.y - 1, P.rx - 3, P.ry - 3, "#23416a"); halo(g, P.x, P.y, P.rx, "#5fd6f5", .5);
-  for (let i = 0; i < 3; i++) { g.strokeStyle = ["#3f8fd0", "#79c3ff", "#c8efff"][i]; g.lineWidth = 1.1; g.setLineDash([9 - i * 2, 4]); g.beginPath(); g.ellipse(P.x, P.y - 1, P.rx - 7 - i * 7, P.ry - 6 - i * 4.6, 0, 0, TAU); g.stroke(); } g.setLineDash([]);
-  for (let i = 0; i < 90; i++) { const x = 6 + hash(i, 41) * (L.w - 12), y = 8 + hash(i, 42) * (L.h - 14); if (((x - P.x) / (P.rx + 12)) ** 2 + ((y - P.y) / (P.ry + 10)) ** 2 < 1) continue; if (i % 9 === 0) reed(g, x, y, "#5f8a72", "#d6c793", 4); else if (i % 5 === 0) { O(g, x, y, 1.2, 1.1, ["#ffb3c4", "#ffe9a8", "#8fd6ff"][i % 3]); O(g, x + 3, y + 2, .9, .8, "#ffe9a8"); } else S(g, new Path2D(`M${x - 2.6} ${y - 2.4}L${x - 1.6} ${y}M${x} ${y - 3.6}V${y}M${x + 2.6} ${y - 2.4}L${x + 1.6} ${y}`), "#37806b", .8); }
-  const d = (x, y) => Math.max(-x, x - L.w, -y, y - L.h), pts = []; for (let y = -M; y < L.h + M; y += 17) for (let x = -M; x < L.w + M; x += 19) { const X = x + hash(x, y) * 12, Y = y + hash(y, x) * 10, q = d(X, Y); if (q > 4) pts.push([X, Y, q]); }
-  for (const [x, y, q] of pts) { const k = Math.min(1, q / 90), r = 15 + hash(x | 0, y | 0) * 8, b = mix("#24685a", "#0b2226", k), l = mix("#378a6c", "#0d282b", k); O(g, x, y + 4, r, r * .72, mix(b, "#04100f", .4)); O(g, x, y, r, r * .72, b); O(g, x - 2, y - 3.6, r * .66, r * .34, l); }
-  const front = document.createElement("canvas"); front.width = front.height = 1; return { back: c, front, grass: [] };
+  const g = c.getContext("2d", { alpha: false }); g.scale(res, res); g.fillStyle = "#081a1f"; g.fillRect(0, 0, W, H); g.translate(M, M);
+  const P = L.plaza, m = 56, q = { gd: "#174640", p1: "#1f5c4c", p2: "#123733", tuft: "#3f8f69", a: "#7cc06c" }; g.drawImage(soil(-m, -m, L.w + 2 * m, L.h + 2 * m, q), -m, -m, L.w + 2 * m, L.h + 2 * m);
+  halo(g, P.x, P.y - 14, L.w * .5, "#f5ebcf", .2);
+  for (const o of L.objs) { const n = Math.floor(Math.hypot(o.x - P.x, o.y + 8 - P.y) / 11); for (let i = 3; i < n; i++) { const k = i / n, s = hash(i, o.x | 0), x = P.x + (o.x - P.x) * k + Math.sin(i * 1.700 + o.x) * 3, y = P.y + (o.y + 8 - P.y) * k + (s - .5) * 3, r = 4.200 + s * 1.800, col = mix("#5d7a7c", s > .5 ? "#0c1c26" : "#c9d6cc", .16); F(g, blob(x + .5, y + 1.300, r * 1.080, r * .62, 8, i + o.x, .13), "rgba(4,18,20,.6)"); F(g, blob(x, y, r, r * .56, 8, i + o.x, .13), col); F(g, blob(x - r * .16, y - r * .12, r * .66, r * .28, 8, i + o.x, .13), mix(col, "#eef6ee", .18)); if (s > .6) tuftG(g, x + r * .8, y + 1.500, 4, 4, i); } O(g, o.x + 3, o.y + 1, 36, 9, "rgba(3,14,18,.4)"); }
+  // 가운데 돌 광장: 고리 모양으로 깐 판석
+  O(g, P.x + 2, P.y + 5, P.rx + 11, P.ry + 8, "rgba(3,14,18,.5)"); O(g, P.x, P.y + 2.500, P.rx + 9, P.ry + 6.500, "#24343f"); O(g, P.x, P.y, P.rx + 9, P.ry + 6.500, "#2f434e");
+  const kk = (P.ry + 6.500) / (P.rx + 9), ring = (r1, r2, n, s) => { for (let i = 0; i < n; i++) { const a0 = i / n * TAU + .02 + s, a1 = (i + 1) / n * TAU - .02 + s, col = mix("#6f8a92", hash(i, n) > .5 ? "#0c1c26" : "#d6e2de", .06 + hash(i, n + 3) * .16), p = (a, r) => [P.x + Math.cos(a) * r, P.y + Math.sin(a) * r * kk], d = [p(a0, r1), p((a0 + a1) / 2, r1), p(a1, r1), p(a1, r2), p((a0 + a1) / 2, r2 * 1.004), p(a0, r2)]; g.beginPath(); d.forEach(z => g.lineTo(...z)); g.closePath(); g.lineJoin = "round"; g.fillStyle = g.strokeStyle = col; g.lineWidth = .8; g.fill(); g.stroke(); g.globalAlpha = .22; g.fillStyle = "#ffffff"; g.beginPath(); [p(a0, r1), p(a1, r1), p(a1, r1 + (r2 - r1) * .3), p(a0, r1 + (r2 - r1) * .3)].forEach(z => g.lineTo(...z)); g.fill(); g.globalAlpha = 1; } };
+  ring(P.rx + 2.500, P.rx + 8, 24, 0); ring(P.rx - 4, P.rx + 1, 17, .1); O(g, P.x, P.y, P.rx - 5, (P.rx - 5) * kk, "#1c3040"); const R0 = P.rx - 6.500; { const G = g.createRadialGradient(P.x, P.y, 2, P.x, P.y, R0); G.addColorStop(0, "#5fd6f5"); G.addColorStop(.4, "#2d7cc4"); G.addColorStop(1, "#1a3a6a"); g.fillStyle = G; g.beginPath(); g.ellipse(P.x, P.y, R0, R0 * kk, 0, 0, TAU); g.fill(); }
+  g.save(); g.translate(P.x, P.y); g.scale(1, kk); g.strokeStyle = "rgba(214,246,255,.75)"; g.lineWidth = .8; for (const r of [R0 * .86, R0 * .56]) { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); } for (let i = 0; i < 6; i++) { g.rotate(TAU / 6); g.beginPath(); g.moveTo(0, -R0 * .56); g.lineTo(3, -R0 * .71); g.lineTo(0, -R0 * .86); g.lineTo(-3, -R0 * .71); g.closePath(); g.stroke(); } g.restore(); halo(g, P.x, P.y, P.rx + 10, "#5fd6f5", .4);
+  let reedC = null; for (let i = 0; i < 260; i++) { const x = -20 + hash(i, 41) * (L.w + 40), y = -8 + hash(i, 42) * (L.h + 20), n = turf(x, y); if (((x - P.x) / (P.rx + 13)) ** 2 + ((y - P.y) / (P.ry + 11)) ** 2 < 1) continue; const k = hash(i, 47); if (k < .07) { g.drawImage(reedC ||= bake(18, 25, 6, 1, z => PROP.reed(z, "rainforest"), .5), x - 10, y - 25, 20, 27); } else if (k < .11) pebble(g, x, y, 1.500 + hash(i, 5) * 2, "#5b7478"); else if (k < .2) for (let z = 0; z < 4; z++) { const X = x + (hash(z, i) - .5) * 10, Y = y + (hash(z, i + 1) - .5) * 6, C = ["#ffd0dc", "#fff0c0", "#bfe4ff"][i % 3]; for (let u = 0; u < 5; u++) O(g, X + Math.cos(u * 1.257), Y + Math.sin(u * 1.257) * .8, .62, .55, C); O(g, X, Y, .45, .4, "#e8b04a"); } else if (n > .53 || k > .7) tuftG(g, x, y, 4 + (hash(i, 9) * 4 | 0), 4.500 + hash(i, 10) * 4, i); }
+  // 둘레 숲: 크기와 종류가 다른 나무를 뒤에서 앞으로
+  const pts = []; for (let j = 0, y = -M - 10; y < L.h + M + 40; y += 13, j++) for (let x = -M - 10 + (j % 2) * 9; x < L.w + M + 20; x += 18) { const X = x + (hash(x | 0, y | 0) - .5) * 13, Y = y + (hash(y | 0, x | 0) - .5) * 9, d = Math.max(-X, X - L.w, -Y - 2, Y - L.h - 14); if (d > 3 && (d < 58 || (j + Math.round(x / 18)) % 2)) pts.push([X, Y, d]); } pts.sort((a, b) => a[1] - b[1]);
+  for (const [x, y, d] of pts) { const s = (x * 3 + y * 7 | 0) & 1023, h = hash(s, 3), f = Math.min(.93, .12 + d / 100), base = h > .93 ? TREEC.autumn : h > .62 ? TREEC.teal : TREEC.green, cc = base.map((z, i) => mix(z, i > 1 ? "#0a2025" : "#081a1f", i > 1 ? Math.min(.97, f * 1.100) : f)); O(g, x, y, 12, 3.600, "rgba(3,12,16,.4)"); hash(s, 8) > .74 && base !== TREEC.autumn ? conifer(g, x, y, 40 + h * 18, cc, s) : d < 58 ? crownTree(g, x, y, 13 + hash(s, 9) * 8, cc, s, d < 40) : (cluster(g, x, y - 17, 19, 13, cc[0], s, 9), cluster(g, x - 1, y - 20, 16, 9.500, cc[1], s + 3, 8), cluster(g, x - 3, y - 23, 10, 5, cc[2], s + 5, 8)); }
+  // 나뭇잎 사이로 내려오는 달빛
+  g.save(); g.globalCompositeOperation = "screen"; for (const [x, w, a] of [[.2, 34, .1], [.46, 54, .13], [.74, 30, .09]]) { const X = L.w * x, G = g.createLinearGradient(X, -40, X + 60, L.h); G.addColorStop(0, `rgba(245,235,200,${a})`); G.addColorStop(1, "rgba(245,235,200,0)"); g.fillStyle = G; g.beginPath(); g.moveTo(X, -50); g.lineTo(X + w * .5, -50); g.lineTo(X + w * 1.900 + 50, L.h); g.lineTo(X + 20, L.h); g.closePath(); g.fill(); } g.restore();
+  const front = document.createElement("canvas"); front.width = front.height = 1; Object.assign(LC, { k: key, c, f: front }); return { back: c, front, grass: [] };
 }
 // ── 첫 화면과 보스 등장 그림 ──
+const TS = {};
+function titleBack(W, H, tall, u, cx, by) {
+  const mk = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; }, c = mk(), g = c.getContext("2d"); let G = g.createLinearGradient(0, 0, 0, H); G.addColorStop(0, "#0c2740"); G.addColorStop(.4, "#1b4f5c"); G.addColorStop(.72, "#3b7263"); G.addColorStop(1, "#12302f"); g.fillStyle = G; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 130; i++) { const x = hash(i, 1) * W, y = hash(i, 2) * H * .55, r = (.25 + hash(i, 3) ** 3 * .9) * u * .26; g.globalAlpha = .3 + hash(i, 4) * .6; O(g, x, y, r, r, "#fff4d6"); } g.globalAlpha = 1;
+  g.save(); g.translate(cx, by); g.scale(u, u); const X0 = -cx / u - 5, X1 = (W - cx) / u + 5;
+  halo(g, 0, -38, 74, "#f5e6a8", .42); halo(g, 0, -38, 46, "#fff3cf", .45); { const G = g.createRadialGradient(-9, -49, 4, 0, -38, 33); G.addColorStop(0, "#fffbe9"); G.addColorStop(.6, "#f6eac6"); G.addColorStop(1, "#dcc797"); g.fillStyle = G; g.beginPath(); g.arc(0, -38, 32, 0, TAU); g.fill(); }
+  g.save(); g.beginPath(); g.arc(0, -38, 32, 0, TAU); g.clip(); for (const [x, y, a, b, s] of [[-12, -48, 8, 6, 1], [11, -29, 10, 7, 2], [14, -54, 4, 3, 3], [-19, -33, 5, 4, 4], [1, -60, 3.500, 2.400, 5], [-3, -37, 2.600, 2, 6], [22, -42, 3, 2.600, 7]]) { F(g, blob(x, y, a, b, 12, s, .12), "rgba(196,172,118,.34)"); F(g, blob(x + a * .1, y + b * .14, a * .82, b * .8, 12, s, .12), "rgba(214,192,140,.4)"); } g.restore();
+  for (const [x, y, w, h, a] of [[-26, -56, 30, 2.600, .5], [22, -45, 34, 2.200, .42], [-46, -34, 26, 1.900, .34], [44, -62, 24, 2, .32]]) { g.globalAlpha = a; cluster(g, x, y, w, h, "#cfe0d2", x | 0, 12); cluster(g, x + 5, y + 1, w * .7, h * .7, "#8fb3ac", y | 0, 11); } g.globalAlpha = 1;
+  const ridge = (y, amp, c, f, s) => { const p = new Path2D(); p.moveTo(X0, 60); for (let x = X0; x <= X1; x += 3) p.lineTo(x, y - vn(x / f + s, s) * amp); p.lineTo(X1, 60); p.closePath(); F(g, p, c); }, woods = (y, amp, f, s, step, size, fog, tint) => { for (let x = X0; x < X1; x += step) { const q = hash(x * 10 | 0, s), X = x + (q - .5) * step, Y = y - vn(X / f + s, s) * amp + 2, cc = TREEC[q > .5 ? "green" : "teal"].map(z => mix(z, tint, fog)); hash(x * 10 | 0, s + 1) > .45 ? conifer(g, X, Y, size * (1.300 + q), cc, x | 0) : crownTree(g, X, Y, size * (.42 + q * .22), cc, x | 0, 1); } };
+  ridge(2, 24, "#3f7a6c", 46, 3); woods(1, 24, 46, 3, 3.400, 5.500, .74, "#4a8574"); ridge(4, 15, "#2a6058", 34, 8); woods(3.500, 15, 34, 8, 5.200, 10, .52, "#2f6a60"); { const G = g.createLinearGradient(0, -16, 0, 8); G.addColorStop(0, "rgba(190,224,200,0)"); G.addColorStop(1, "rgba(190,224,200,.3)"); g.fillStyle = G; g.fillRect(X0, -16, X1 - X0, 24); }
+  ridge(6.500, 7, "#1a4a45", 28, 12); woods(7, 6, 28, 12, 11, 19, .3, "#143a39");
+  { const p = new Path2D(); p.moveTo(X0, 200); for (let x = X0; x <= X1; x += 4) p.lineTo(x, 5 - vn(x / 40 + 7, 4) * 5); p.lineTo(X1, 200); p.closePath(); const G = g.createLinearGradient(0, 0, 0, 34); G.addColorStop(0, "#22604f"); G.addColorStop(.5, "#174640"); G.addColorStop(1, "#0d2829"); g.fillStyle = G; g.fill(p); } halo(g, 0, 8, 58, "#f5ebcf", .16);
+  for (let i = 0; i < 210; i++) { const x = X0 + hash(i, 51) * (X1 - X0), y = 4 + hash(i, 52) ** 1.400 * 34; blades(g, x, y, 5, 2.600 + y * .14, ["#1d5a48", "#2f7d5c", y < 14 ? "#6fb377" : "#3f8f69"], i, .34); if (i % 13 === 0) for (let u2 = 0; u2 < 5; u2++) O(g, x + Math.cos(u2 * 1.257) * .8, y - 3 + Math.sin(u2 * 1.257) * .7, .5, .46, i % 2 ? "#ffe9c0" : "#ffc9d6"); } g.drawImage(bake(22, 36, 12, 16, w => PROP.lantern(w), .55), tall ? -68 : -84, -38, 54 * .92, 68 * .92); g.restore();
+  const f = mk(), z = f.getContext("2d"); z.save(); z.translate(cx, by); z.scale(u, u); for (const [x, y, k, s] of [[-55, 21, .8, 1], [44, 23, .66, 2], [57, 21, .92, 3], [-64, 23, .95, 4]]) z.drawImage(bake(18, 25, 14, 1, w => PROP.reed(w, "rainforest"), .55), x - 9 * k, y - 24 * k, 20 * k, 27 * k); for (let i = 0; i < 46; i++) { const x = X0 + hash(i, 61) * (X1 - X0), y = 17 + hash(i, 62) * 12; blades(z, x, y, 7, 5 + hash(i, 63) * 4, ["#12403a", "#1f6650", "#358a64"], i + 300, .5); } z.restore();
+  G = tall ? z.createLinearGradient(0, H * .56, 0, H * .72) : z.createLinearGradient(W * .3, 0, W * .6, 0); G.addColorStop(tall ? 0 : 1, "rgba(9,30,36,0)"); G.addColorStop(tall ? 1 : 0, "rgba(9,30,36,.9)"); z.fillStyle = G; z.fillRect(0, 0, W, H); return [c, f];
+}
 function titleScene(cv, t = 0) {
-  const W = cv.width, H = cv.height, g = cv.getContext("2d"), tall = H > W; let G = g.createLinearGradient(0, 0, 0, H); G.addColorStop(0, "#123c47"); G.addColorStop(.62, "#2c5b50"); G.addColorStop(1, "#0e2a2c"); g.fillStyle = G; g.fillRect(0, 0, W, H);
-  const u = tall ? W / 100 : H / 100, cx = tall ? W * .56 : W * .69, by = tall ? H * .54 : H * .84; g.save(); g.translate(cx, by); g.scale(u, u);
-  halo(g, 0, -38, 62, "#f5e6a8", .4); O(g, 0, -38, 32, 32, "#f5ebcf"); O(g, -11, -48, 7, 5.4, "#e6d8b4"); O(g, 10, -26, 9, 6, "#e6d8b4"); O(g, 13, -52, 3, 2.4, "#e6d8b4");
-  O(g, -74, 6, 74, 20, "#1b4f48"); O(g, 84, 8, 80, 24, "#174640"); F(g, "M-400 2C-120-8 120-6 400 2V400H-400Z", "#12393a");
-  for (const [x, y, s] of [[44, -26, 1.5], [57, -14, 1.7], [66, -34, 1.6]]) { O(g, x, y, 13 * s, 5 * s, "#1c5c52"); O(g, x - 2, y - 2, 9 * s, 2.6 * s, "#2a786a"); } S(g, "M64 4C62-10 68-20 60-30", "#6b3433", 4);
-  at(g, -46, 7, 1.35, 1.35, 0, () => reed(g, 0, 0, "#7a9a72", "#e0cf9c", 5)); at(g, 41, 10, 1.1, 1.1, 0, () => reed(g, 0, 0, "#7a9a72", "#e0cf9c", 4));
-  const m = (k, e, x, y, s, f) => { O(g, x, y, 8 * s, 2 * s, "rgba(5,16,22,.4)"); at(g, x, y, s * f, s, 0, () => { g.translate(-10, -18); mob(g, k, e, Math.sin(t * 2 + x) > .6 ? 1 : 0, false); }); };
-  m("mushroom", "fire", -31, 6, 1.05, 1); m("frog", "water", 31, 7, 1.15, -1); m("snail", "grass", 47, 3, .8, -1); m("ninja", "water", -45, 2, .75, 1);
-  const b = Math.sin(t * 2.2) * .025; O(g, 0, 11, 23, 4, "rgba(5,16,22,.45)"); at(g, 0, 11, 3.1 * (1 + b), 3.1 * (1 - b), 0, () => { g.translate(-8, -13.2); slime(g, "", skinCols("base")); });
-  [["fire", -24, -16], ["water", 24, -20], ["grass", 0, -36]].forEach(([e, x, y], i) => { const Y = y + Math.sin(t * 1.8 + i * 2) * 1.6; halo(g, x, Y - 3, 13, EL[e].a, .75); tuft(g, e, x, Y, 1.05); });
-  g.restore(); G = tall ? g.createLinearGradient(0, H * .5, 0, H * .7) : g.createLinearGradient(W * .3, 0, W * .62, 0); G.addColorStop(tall ? 0 : 1, "rgba(12,38,41,0)"); G.addColorStop(tall ? 1 : 0, "rgba(12,38,41,.94)"); g.fillStyle = G; g.fillRect(0, 0, W, H);
+  const W = cv.width, H = cv.height, g = cv.getContext("2d"), tall = H > W, u = tall ? W / 100 : H / 100, cx = tall ? W * .54 : W * .69, by = tall ? H * .54 : H * .8;
+  if (TS.k !== W + "x" + H) { TS.k = W + "x" + H; TS.l = titleBack(W, H, tall, u, cx, by); TS.m = {}; } g.drawImage(TS.l[0], 0, 0); g.save(); g.translate(cx, by); g.scale(u, u);
+  const im = (k, w, h, P, fn) => TS.m[k] ||= bake(w, h, Math.min(18, u * 3.200 / (k === "s" ? 1 : 2.200)), P, fn, .6), m = (k, e, x, y, s, f) => { O(g, x, y, 8.500 * s, 2 * s, "rgba(3,12,18,.42)"); const c = im(k + e, 20, 20, 3, z => mob(z, k, e, 0, false)), b = Math.sin(t * 1.500 + x) * .016; at(g, x, y, s * f * (1 + b), s * (1 - b), 0, () => g.drawImage(c, -13, -21, 26, 26)); };
+  m("snail", "grass", 47, 7, .86, -1); m("ninja", "water", -46, 7, .84, 1); m("mushroom", "fire", -31, 11, 1.120, 1); m("frog", "water", 31, 12, 1.200, -1);
+  const b = Math.sin(t * 1.700) * .016; O(g, 0, 15, 25, 4.600, "rgba(3,12,18,.5)"); at(g, 0, 15.500, 3.150 * (1 + b), 3.150 * (1 - b), 0, () => g.drawImage(im("s", 16, 16, 1, z => slime(z, "", skinCols("base"))), -9, -14.200, 18, 18));
+  [["fire", -25, -13], ["water", 25, -16], ["grass", 0, -31]].forEach(([e, x, y], i) => { const Y = y + Math.sin(t * 1.100 + i * 2) * 1.300; halo(g, x, Y - 3, 14, EL[e].a, .7); const c = im("e" + e, 14, 14, 2, z => { z.translate(7, 11); tuft(z, e, 0, 0, 1.100); }); g.drawImage(c, x - 9, Y - 13, 18, 18); });
+  for (let i = 0; i < 12; i++) { const x = (hash(i, 81) - .5) * 120 + Math.sin(t * .4 + i) * 4, y = -22 + hash(i, 82) * 36 + Math.cos(t * .5 + i * 2) * 3, a = .5 + .5 * Math.sin(t * 1.200 + i * 2.300); halo(g, x, y, 3, "#ffe9a0", a * .9); O(g, x, y, .35 * a, .35 * a, "#fffbe0"); }
+  g.restore(); g.drawImage(TS.l[1], 0, 0);
 }
 function illust(el) {
-  const c = document.createElement("canvas"); c.width = 720; c.height = 800; const g = c.getContext("2d"); g.scale(12, 12); g.translate(2, 14);
-  boss(g, { fire: "boss_fire_tortoise_eruption_1", water: "boss_water_angler_abyssal_snap_0", grass: "boss_grass_stag_move_0" }[el]); return { w: 720, h: 800, src: c.toDataURL() };
+  const id = { fire: "boss_fire_tortoise_eruption_1", water: "boss_water_angler_abyssal_snap_0", grass: "boss_grass_stag_move_0" }[el], c = bake(60, 60, 12, 0, z => { z.translate(2, 8); boss(z, id); }, .6); return { w: 720, h: 720, src: c.toDataURL() };
 }
 
-return { get F() { return F; }, get S() { return S; }, get O() { return O; }, get B() { return B; }, get mix() { return mix; }, get halo() { return halo; }, get EL() { return EL; }, get boss() { return boss; }, get themeOf() { return themeOf; }, get find() { return find; }, get trace() { return trace; }, get has() { return has; }, get vecURL() { return vecURL; }, get motif() { return motif; }, get createSheet() { return createSheet; }, get ground() { return ground; }, get wall() { return wall; }, get house() { return house; }, get tree() { return tree; }, get lobby() { return lobby; }, get titleScene() { return titleScene; }, get illust() { return illust; } };
+return { get F() { return F; }, get S() { return S; }, get O() { return O; }, get B() { return B; }, get mix() { return mix; }, get halo() { return halo; }, get finish() { return finish; }, get blob() { return blob; }, get flames() { return flames; }, get leaf() { return leaf; }, get ringFire() { return ringFire; }, get waterRing() { return waterRing; }, get vineRing() { return vineRing; }, get EL() { return EL; }, get slime() { return slime; }, get boss() { return boss; }, get bossLive() { return bossLive; }, get themeOf() { return themeOf; }, get cluster() { return cluster; }, get extend() { return extend; }, get find() { return find; }, get trace() { return trace; }, get has() { return has; }, get vecURL() { return vecURL; }, get motif() { return motif; }, get createSheet() { return createSheet; }, get ground() { return ground; }, get pool() { return pool; }, get puddle() { return puddle; }, get ore() { return ore; }, get site() { return site; }, get wall() { return wall; }, get house() { return house; }, get tree() { return tree; }, get lobby() { return lobby; }, get titleScene() { return titleScene; }, get illust() { return illust; } };
+})();
+__M.vecart = (() => {
+// 달밤 외전 그림 2: 효과 · 기술 아이콘 · 카드 아이콘 (전부 벡터)
+const { F, S, O, B, EL, halo, mix, slime, boss, motif, flames, leaf, waterRing, vineRing, ringFire, blob, extend } = __M.vec;
+const TAU = Math.PI * 2, INK = "#1b2036", CREAM = "#f8edd2";
+const rnd = s => { let q = (s * 9301 + 49297) % 233280; return () => ((q = (q * 9301 + 49297) % 233280) / 233280); };
+const at = (g, x, y, s, r, fn) => { g.save(); g.translate(x, y); if (r) g.rotate(r); g.scale(s, s); fn(); g.restore(); };
+const drop = (g, x, y, r, a, c, l) => at(g, x, y, r, a, () => { F(g, "M0-1.9C.5-1.1 1-.6 1 .1C1 .7.6 1.100 0 1.100C-.6 1.100-1 .7-1 .1C-1-.6-.5-1.100 0-1.9Z", c); if (l) O(g, -.3, .2, .26, .4, l, .3); });
+const star = (g, x, y, r, c = "#fff0b0") => at(g, x, y, r, 0, () => F(g, "M0-1C.12-.25.25-.12 1 0C.25.12.12.25 0 1C-.12.25-.25.12-1 0C-.25-.12-.12-.25 0-1Z", c));
+// ── 효과 ──
+function hit(g, el, n, R) {                                               // 가운데 0,0
+  const E = EL[el], k = [.36, .8, 1, 1.12][n], r = rnd(el.length * 7 + 3), bits = n === 3;
+  if (n < 3) halo(g, 0, 0, R * 1.5 * k, E.a, .75);
+  if (el === "fire") { if (!bits) for (const [f, c] of [[1, E.b], [.72, E.a], [.42, E.y]]) for (let i = 0; i < 9; i++) at(g, 0, 0, 1, i / 9 * TAU + n * .3, () => flames(g, [[0, 0, R * .24 * f, R * k * f * (.72 + .4 * ((i * 7) % 5) / 5), (i % 2 ? 1 : -1) * R * .1]], [c])); }
+  else if (el === "water") { if (!bits) { O(g, 0, 0, R * .42 * (n === 2 ? .7 : 1), R * .42 * (n === 2 ? .7 : 1), E.a); O(g, 0, 0, R * .24, R * .24, E.y); } for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + .2, d = R * k * (.62 + .3 * r()); drop(g, Math.cos(a) * d, Math.sin(a) * d, R * (.09 + .08 * r()) * (bits ? .7 : 1.25), a + 1.57, i % 3 ? E.a : E.l, E.y); } return; }
+  else { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + n * .35, d = R * k * (.3 + (n > 1 ? .28 : .1)); leaf(g, Math.cos(a) * d, Math.sin(a) * d, R * (bits ? .22 : .5), R * (bits ? .08 : .17), a + (n > 1 ? .5 : 0), i % 2 ? E.l : E.b, E.d); } if (!bits) { O(g, 0, 0, R * .2, R * .2, E.y); } return; }
+  if (bits) for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + r(), d = R * (.6 + r() * .4); O(g, Math.cos(a) * d, Math.sin(a) * d, R * .07, R * .07, i % 2 ? E.a : E.b); }
+}
+function dash(g, el, n) {                                                 // 40×20, 오른쪽이 머리
+  const E = EL[el], k = [1, .94, .7, .4][n], r = rnd(n * 5 + 11); halo(g, 31, 10, 13, E.a, .55 * k);
+  const L = []; for (let i = 0; i < 6; i++) { const y = 10 + (i - 2.5) * 2.3; L.push([y - 10, (1 - Math.abs(i - 2.5) / 3.4) * 5 + 1.4, (24 + r() * 11) * k * (1 - Math.abs(i - 2.5) * .12), (r() - .5) * 5]); }
+  g.save(); g.translate(36, 10); g.rotate(-Math.PI / 2);
+  const cols = el === "fire" ? [E.d, E.b, E.a, E.y] : el === "water" ? [E.d, E.b, E.a, E.y] : [E.d, E.b, E.l, E.y];
+  cols.forEach((c, q) => { const f = [1, .86, .62, .32][q]; if (n > 2 && q > 2) return; flames(g, L.map(([x, w, h, s]) => [x * (1 - q * .12), -x * x * .2 - q * .5, w * f * .62, h * f, s * f]), [c]); }); g.restore();
+  for (let i = 0; i < 5; i++) { const x = 3 + r() * 22, y = 3 + r() * 14; if (el === "fire") O(g, x, y, .7, .7, E.a); else if (el === "water") O(g, x, y, .9, .9, E.y); else leaf(g, x, y, 4, 1.4, r() * 6, E.a, E.d); }
+}
+function pillar(g, el, n, H = 36, W = 8) {                                 // 밑 가운데 0,0
+  const E = EL[el], k = [.4, .86, 1, .5][n], r = rnd(n + 21), bits = n === 3;
+  if (!bits) { halo(g, 0, -H * .4 * k, H * .8, E.a, .6); O(g, 0, 0, W * 1.7, W * .5, E.d); }
+  if (el === "fire") { if (!bits) { const L = [[0, 0, W, H * k, 1.4], [-W * .85, .6, W * .62, H * .5 * k, -2.4], [W * .85, .6, W * .62, H * .56 * k, 2.4], [-W * 1.5, 1, W * .4, H * .26 * k, -2], [W * 1.5, 1, W * .4, H * .3 * k, 2]]; flames(g, L, [E.d, E.b, E.a, E.y]); } }
+  else if (el === "water") { if (!bits) { const h = H * k; F(g, new Path2D(`M${-W} 0C${-W * .5} ${-h * .3} ${-W * .55} ${-h * .7} ${-W * .9} ${-h * .84}C${-W * .5} ${-h * .8} ${-W * .2} ${-h * .86} 0 ${-h}C${W * .2} ${-h * .86} ${W * .5} ${-h * .8} ${W * .9} ${-h * .84}C${W * .55} ${-h * .7} ${W * .5} ${-h * .3} ${W} 0Z`), E.b); F(g, new Path2D(`M${-W * .5} 0C${-W * .2} ${-h * .3} ${-W * .3} ${-h * .6} ${-W * .3} ${-h * .78}C0 ${-h * .7} ${W * .2} ${-h * .6} ${W * .1} ${-h * .3}L${W * .3} 0Z`), E.a); S(g, new Path2D(`M${W * .1} ${-h * .1}C${W * .2} ${-h * .4} ${W * .05} ${-h * .6} ${W * .1} ${-h * .8}`), E.y, 1.4); for (const [x, q] of [[-W * 1.1, 2.6], [-W * .4, 3.4], [W * .4, 3.2], [W * 1.1, 2.5]]) O(g, x, 0, q, q * .7, E.y); O(g, 0, .6, W * .8, 2, E.a); } }
+  else if (!bits) { const h = H * k; S(g, new Path2D(`M-1 0C-3 ${-h * .3} 3 ${-h * .6} 0 ${-h * .8}`), E.d, 3.6); S(g, new Path2D(`M-1 0C-3 ${-h * .3} 3 ${-h * .6} 0 ${-h * .8}`), E.b, 2); leaf(g, 0, -h * .68, h * .36, W * .42, -1.57, E.a, E.l); for (let i = 0; i < 7; i++) { const y = -h * (.06 + i * .1), s = i % 2 ? 1 : -1; leaf(g, s * .8, y, W * (1.5 - i * .1), W * .32, s > 0 ? -.55 : -2.6, i % 3 ? E.b : E.l, E.d); } }
+  for (let i = 0; i < (bits ? 12 : 6); i++) { const x = (r() - .5) * W * 3.6, y = -r() * H * (bits ? .95 : .8), c = i % 2 ? E.a : E.l; el === "grass" ? leaf(g, x, y, 4.6, 1.5, r() * 6, c, E.d) : el === "water" ? drop(g, x, y, 1.2, 0, c) : O(g, x, y, 1 + r() * .5, 1 + r() * .5, c); }
+}
+function area(g, el, n) {                                                 // 96×96
+  const rx = [21, 34, 40, 43][n], a = [.95, 1, 1, .5][n]; g.save(); g.globalAlpha *= a; g.translate(48, 50); halo(g, 0, 0, rx * 1.5, EL[el].a, .3);
+  if (el === "fire") ringFire(g, 0, 0, rx, rx * .62, [11, 16, 17, 9][n], n * 1.7); else if (el === "water") waterRing(g, 0, 0, rx, rx * .62, [9, 11, 11, 6][n], n * .9); else vineRing(g, 0, 0, rx, rx * .62, [3.6, 5, 5, 3][n], n); g.restore();
+}
+const rock = (g, x, y, r, c = "#5b3a4a") => { F(g, new Path2D(`M${x - r} ${y + r * .3}L${x - r * .6} ${y - r * .7}L${x + r * .2} ${y - r}L${x + r} ${y - r * .3}L${x + r * .8} ${y + r * .6}L${x} ${y + r}Z`), c); F(g, new Path2D(`M${x - r * .6} ${y - r * .7}L${x + r * .2} ${y - r}L${x + r * .3} ${y - r * .1}L${x - r * .5} ${y}Z`), mix(c, "#ffffff", .22)); };
+const FX = [
+  [/^fx_(fire|water|grass)_hit_(\d)$/, 24, 24, (g, m) => { g.translate(12, 12); hit(g, m[1], +m[2], 10.5); }, 6],
+  [/^fx_(fire|water|grass)_dash_(\d)$/, 40, 20, (g, m) => dash(g, m[1], +m[2]), 8],
+  [/^fx_(fire|water|grass)_ultimate_single_(\d)$/, 42, 42, (g, m) => { g.translate(21, 39); pillar(g, m[1], +m[2]); }, 14],
+  [/^fx_(fire|water|grass)_ultimate_area_(\d)$/, 96, 96, (g, m) => area(g, m[1], +m[2]), 15],
+  [/^fx_fire(\d)$/, 23, 27, (g, m) => { g.translate(11.5, 25); pillar(g, "fire", [0, 1, 2, 1, 3][m[1]], 22, 5); }, 6],
+  [/^fx_ice(\d)$/, 28, 27, (g, m) => { const k = [.4, .8, 1, .9, .5][m[1]]; g.translate(14, 25); halo(g, 0, -8, 16, "#8ff0ff", .5 * k); for (const [x, h, r] of [[-7, 12, -.35], [6, 14, .3], [0, 22, 0], [-11, 7, -.6], [11, 8, .6]]) at(g, x * .7, 0, k, r, () => { F(g, new Path2D(`M-2.6 0L-3 ${-h * .6}L0 ${-h}L3 ${-h * .6}L2.600 0Z`), "#8fd6ff"); F(g, new Path2D(`M0 ${-h}L3 ${-h * .6}L2.600 0H0Z`), "#4b9fe0"); S(g, new Path2D(`M-1.200 -1L-1.400 ${-h * .6}`), "#fff", .7); }); }, 6],
+  [/^fx_bolt(\d)$/, 28, 30, (g, m) => { if (m[1] > 3) return; halo(g, 14, 15, 17, "#ffe27a", .7); const p = "M16 0L8 14H13L9 29L21 11H15.500L20 0Z"; F(g, p, "#ffc24d"); F(g, "M16.500 2L10.500 13H15L12 23L18.500 12.500H13.800L17.500 2Z", "#fff6cc"); }, 6],
+  [/^fx_pop(\d)$/, 24, 23, (g, m) => { const n = +m[1], k = (n + 1) / 5; halo(g, 12, 11.5, 12, "#fff3c4", .6 * (1 - k)); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, d = 3 + 8 * k, l = 3.6 * (1 - k) + .8; S(g, new Path2D(`M${12 + Math.cos(a) * d} ${11.5 + Math.sin(a) * d}L${12 + Math.cos(a) * (d + l)} ${11.5 + Math.sin(a) * (d + l)}`), i % 2 ? "#fff6d8" : "#ffd98a", 1.9 * (1 - k) + .3); } }, 5],
+  [/^fx_splash(\d)$/, 26, 21, (g, m) => { const n = +m[1], k = (n + 1) / 5; for (let i = 0; i < 8; i++) { const a = -Math.PI * (i + .5) / 8, d = 4 + 9 * k; drop(g, 13 + Math.cos(a) * d, 18 + Math.sin(a) * d * 1.100 + k * k * 6, 1.900 * (1 - k * .6), a + 1.57, "#8fe07a", "#eaffd0"); } O(g, 13, 18.5, 6 + 6 * k, 2.2, "#5fbf5c"); }, 5],
+  [/^fx_spark(\d)$/, 26, 25, (g, m) => { const k = [.4, .9, 1, .7, .35][m[1]]; halo(g, 13, 12.5, 13, "#ffe9a0", .7 * k); star(g, 13, 12.5, 11 * k, "#ffd98a"); star(g, 13, 12.5, 7 * k, "#fffbe8"); star(g, 21, 5, 3 * k); star(g, 5, 19, 2.4 * k); }, 5],
+  [/^rq_meteor_(\d)$/, 32, 32, (g, m) => { halo(g, 11, 21, 17, "#ff8a2b", .7); at(g, 11, 21, 1, .78, () => flames(g, [[0, 5, 8.6, 30 + (m[1] % 2) * 2, 1.5], [-5, 3, 4, 19, -2 + m[1] % 2], [5, 3, 4, 20, 2]], ["#a52f35", "#e4512f", "#ffb03b", "#fff0a8"])); rock(g, 11, 21, 7, "#6b3a48"); S(g, "M7 19L11 21L10 25M11 21L16 19", "#ff9a3c", 1.2); }, 6],
+  [/^rq_meteor_hit_(\d)$/, 64, 48, (g, m) => { const n = +m[1], k = [.35, .7, 1, 1.100, 1.2][n]; g.translate(32, 26); halo(g, 0, 0, 34 * k, "#ffb03b", n < 4 ? .7 : .25); if (n < 4) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .3; F(g, blob(Math.cos(a) * 17 * k, Math.sin(a) * 9 * k, 8.500 * k, 7 * k, 9, i, .12), i % 2 ? "#4a2a3a" : "#5e3442"); } g.save(); g.scale(1.250, .95); hit(g, "fire", Math.min(2, n + 1), 19 * Math.min(1, k)); g.restore(); } const r = rnd(8); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + r(), d = (n + 1.500) * 6.200; rock(g, Math.cos(a) * d, Math.sin(a) * d * .7, 1.500 + r() * 1.300); } }, 15],
+  [/^rq_vent_(\d)$/, 40, 48, (g, m) => { const n = +m[1], k = [.12, .45, .85, 1, .7, .3][n]; g.translate(20, 38); halo(g, 0, -14 * k, 24, "#ff8a2b", .7); O(g, 0, 0, 14, 5, "#5d2036"); O(g, 0, -.5, 11.500, 3.800, "#e4512f"); O(g, 0, -.6, 8, 2.500, "#ffb03b"); flames(g, [[0, 0, 5.500, 36 * k, 1.500], [-4.500, .5, 3.600, 25 * k, -5], [4.500, .5, 3.600, 27 * k, 5]], ["#e4512f", "#ffb03b", "#fff0a8"]); const r = rnd(n + 2); for (let i = 0; i < 7; i++) O(g, (r() - .5) * 28, -8 - r() * 28 * k, 1.200, 1.200, i % 2 ? "#ffb03b" : "#ff7a3c"); }, 6],
+  [/^rq_root_(\d)$/, 16, 24, (g, m) => { const k = [.3, .75, 1, .8, .35][m[1]]; g.translate(8, 22); O(g, 0, 0, 5.500, 1.800, "rgba(30,20,20,.6)"); g.scale(1, k); F(g, "M-4 0C-4-8-2-14 3-21C3.600-13 4.600-6 4 0Z", "#8a5638"); F(g, "M1 0C1-7 1.600-14 3-21C3.600-13 4.600-6 4 0Z", "#5a3428"); leaf(g, -1, -9, 8, 2.200, -2.500, "#8fd06a", "#246a4c"); leaf(g, 2, -13, 7, 2, -.6, "#b9e35c", "#46a35a"); }, 4],
+  [/^rq_wave_ring_(\d)$/, 96, 72, (g, m) => { const n = +m[1], rx = [12, 21, 32, 40, 43][n]; g.globalAlpha = n > 3 ? .5 : 1; waterRing(g, 48, 37, rx, rx * .7, [6, 9, 11, 10, 5][n], n * 1.300); }, 5],
+  [/^rq_whirl_(\d)$/, 96, 72, (g, m) => { g.translate(48, 36); halo(g, 0, 0, 46, "#5fd6f5", .4); g.scale(1, .7); O(g, 0, 0, 43, 43, "#2454a0"); g.rotate(m[1] / 4 * TAU / 5); for (const [f, c] of [[1, "#3a86d8"], [.62, "#79c3ff"], [.26, "#eafcff"]]) for (let i = 0; i < 5; i++) at(g, 0, 0, 1, i / 5 * TAU + (1 - f) * .22, () => F(g, new Path2D(`M8 0C16 ${-14 * f - 3} 34 ${-13 * f - 6} 44 ${8 - f * 8}C34 ${-4 - 5 * f} 20 ${1 - 3 * f} 8 0Z`), c)); O(g, 0, 0, 9, 9, "#12305f"); O(g, 0, 0, 5, 5, "#0b1f44"); }, 5],
+  [/^rq_vine_(\d)$/, 40, 34, (g, m) => { const n = +m[1], k = [.45, .8, 1, .9][n], r = rnd(17); g.translate(20, 21); O(g, 0, 7 * k, 17 * k, 6 * k, "rgba(8,30,28,.55)"); if (n < 3) for (let i = 0; i < 4; i++) S(g, new Path2D(`M${-15 * k + i * 9 * k} ${8 * k}C${-10 * k + i * 6} ${-8 * k} ${4 + i * 2} ${-14 * k} ${(i - 1) * 9 * k} ${-9 * k + i * 3}`), i % 2 ? "#246a4c" : "#2f7d55", 2.600 * k); for (let i = 0; i < (n === 3 ? 14 : 30); i++) { const a = r() * TAU, d = Math.sqrt(r()) * (n === 3 ? 19 : 15) * k, y = Math.sin(a) * d * .62; leaf(g, Math.cos(a) * d, y, (6 + r() * 3) * k, 2.300 * k, a + (r() - .5), y < 0 ? "#2f8a55" : i % 3 ? "#46a35a" : "#8fd06a", "#1d5a48"); } if (n === 2) for (const [x, y] of [[-8, -3], [7, 2], [0, 6]]) { O(g, x, y, 2, 2, "#ffb3c4"); O(g, x, y, .8, .8, "#ffe27a"); } }, 5],
+  [/^rq_current_(\d)$/, 32, 12, (g, m) => { const s = m[1] * 2; for (const [y, w, c] of [[4, 2, "#3a86d8"], [6.500, 1.500, "#79c3ff"], [9, 1, "#c8efff"]]) S(g, new Path2D(`M1 ${y}C8 ${y - 4 + s * .3} 12 ${y + 3} 18 ${y}S28 ${y - 3} 31 ${y}`), c, w); }, 3],
+  [/^bp_(fire|water|grass)_impact$/, 32, 32, (g, m) => { g.translate(16, 16); hit(g, m[1], 2, 14); }, 7],
+  [/^bp_(fire|water|grass)_charge$/, 32, 32, (g, m) => { g.translate(16, 28); pillar(g, m[1], 1, 24, 6); }, 7],
+  [/^bp_(fire|water|grass)_slash$/, 32, 32, (g, m) => { const E = EL[m[1]]; halo(g, 18, 16, 16, E.a, .5); for (const [f, c] of [[1, E.b], [.7, E.a], [.34, E.y]]) F(g, new Path2D(`M4 ${16 - 13 * f}C18 ${16 - 14 * f} 30 ${16 - 6 * f} 30 16C30 ${16 + 6 * f} 18 ${16 + 14 * f} 4 ${16 + 13 * f}C${20 + (1 - f) * 7} ${16 + 6 * f} ${20 + (1 - f) * 7} ${16 - 6 * f} 4 ${16 - 13 * f}Z`), c); }, 6],
+  [/^bp_(fire|water|grass)_portrait$/, 32, 32, (g, m) => { const [id, x, y, k] = { fire: ["boss_fire_tortoise_move_0", 34, 26, .82], water: ["boss_water_angler_move_0", 28, 28, .62], grass: ["boss_grass_stag_move_0", 41, 15, .98] }[m[1]]; g.beginPath(); g.arc(16, 16, 15.500, 0, TAU); g.clip(); O(g, 16, 16, 16, 16, EL[m[1]].n); g.translate(16 - x * k, 16 - y * k); g.scale(k, k); boss(g, id); }],
+];
+// ── 기술 아이콘 32×32 ──
+const COL = { fire: [EL.fire.k, "#ff8b5a", "#e4512f"], water: [EL.water.k, "#79c3ff", "#3a86d8"], grass: [EL.grass.k, "#8fd06a", "#46a35a"] };
+const jelly = (g, x, y, s, c, dir = "") => at(g, x, y, s, 0, () => { g.translate(-8, -13.2); slime(g, dir, c); });
+const orb = (g, el, x, y, s) => { if (el === "grass") leaf(g, x - 2.6 * s, y + 4.5 * s, 10.500 * s, 2.700 * s, -1.05, "#b9e35c", "#46a35a"); else motif(g, el, x, y + (el === "fire" ? 3.400 : 1.600) * s, s * .86, 0); };
+const trail = (g, el, x, y, L, w) => at(g, x, y, 1, -Math.PI / 2, () => flames(g, [[-w * .8, 0, w * .55, L * .7, -1], [w * .8, 0, w * .55, L * .62, 1], [0, 0, w * .8, L, 0]], [EL[el].b, el === "grass" ? EL.grass.l : EL[el].a]));
+const SKILL = {
+  dash_base: (g, e) => { trail(g, e, 19, 17, 18, 5); jelly(g, 20.500, 24, 1.200, COL[e], "R"); star(g, 6, 7, 3.400); },
+  dash_a: (g, e) => { g.save(); g.translate(16, 20); if (e === "fire") ringFire(g, 0, 2, 12.500, 6, 7, 0); else if (e === "water") waterRing(g, 0, 2, 13, 6.500, 4.500, 0); else vineRing(g, 0, 2, 13, 6.500, 2.600, 0); g.restore(); jelly(g, 16, 21.500, 1.080, COL[e]); star(g, 5, 6, 2.800); star(g, 27, 6, 2.800); },
+  dash_b: (g, e) => { const E = EL[e]; F(g, blob(12, 24, 12, 5, 12, 4, .16), E.d); F(g, blob(12, 23.300, 9.500, 3.600, 12, 5, .16), E.b); if (e === "fire") flames(g, [[5, 24, 2.600, 9, 0], [11, 25, 3.200, 12, 1], [17, 24, 2.600, 8, 0]], [E.b, E.a, E.y]); else for (const [x, y] of [[5, 21], [11, 22.500], [17, 21]]) orb(g, e, x, y, .62); jelly(g, 23, 15, .98, COL[e], "R"); },
+  shot_base: (g, e) => { trail(g, e, 18, 16, 16, 4.600); at(g, 21, 16, 1, 0, () => e === "grass" ? leaf(g, -9, 0, 19, 6, 0, EL.grass.l, EL.grass.b) : (halo(g, 0, 0, 12, EL[e].a, .6), O(g, 0, 0, 7.400, 7.400, EL[e].b), O(g, .8, -.4, 5, 5, EL[e].a), O(g, 1.600, -1, 2.700, 2.600, EL[e].y))); },
+  shot_a: (g, e) => { trail(g, e, 11, 16, 9, 3); for (const [x, y, s] of [[12, 16, .95], [23, 6.500, .8], [26, 16, .8], [23, 25.500, .8]]) orb(g, e, x, y, s); S(g, "M16.500 12.500L19.500 9.500M18 16H21M16.500 19.500L19.500 22.500", "#fff0b0", 1.400); },
+  shot_b: (g, e) => { const E = EL[e]; trail(g, e, 15, 16, 14, 3.400); F(g, "M10 11L30 16L10 21L14 16Z", E.b); F(g, "M10 11L30 16H14Z", e === "grass" ? E.l : E.a); S(g, "M14.500 15.600L25 16", E.y, 1); star(g, 26, 6, 2.800); star(g, 24, 26, 2.200); },
+  burst_base: (g, e) => { jelly(g, 16, 28, 1.180, COL[e]); for (const [x, y] of [[6, 12.500], [16, 6.500], [26, 12.500]]) { halo(g, x, y, 7, EL[e].a, .5); orb(g, e, x, y, .86); } },
+  burst_a: (g, e) => { g.save(); g.translate(16, 17); if (e === "fire") ringFire(g, 0, 0, 12.500, 10.500, 7.500, 1); else if (e === "water") waterRing(g, 0, 0, 13, 11, 5, 1); else vineRing(g, 0, 0, 13, 11, 2.800, 1); g.restore(); jelly(g, 16, 21.500, .86, COL[e]); },
+  burst_b: (g, e) => { halo(g, 18, 14, 17, EL[e].a, .6); if (e === "grass") leaf(g, 9, 24, 24, 7.500, -.9, EL.grass.l, EL.grass.b); else at(g, 18.500, e === "fire" ? 22 : 15, 1.950, 0, () => motif(g, e, 0, 0, 1)); jelly(g, 9, 29, .92, COL[e]); }
+};
+const BIMG = { fire: ["boss_fire_tortoise_move_0", .56], water: ["boss_water_angler_move_0", .56], grass: ["boss_grass_stag_move_0", .56] };
+const bimg = (g, e, x, y, k = 1) => { const [id, s] = BIMG[e]; g.save(); g.translate(x, y); g.scale(s * k, s * k); g.translate(-29, -46); boss(g, id); g.restore(); };
+const speed = (g, c) => S(g, "M1 9H7M0 15H5M1.500 21H7", c, 1.500);
+const BSK = {
+  dash_base: (g, e) => { speed(g, EL[e].a); bimg(g, e, 17.500, 28); }, dash_a: (g, e) => { speed(g, EL[e].a); bimg(g, e, 17.500, 25, .9); for (let i = 0; i < 5; i++) { g.strokeStyle = i % 2 ? "#ffd98a" : "#c98228"; g.lineWidth = 1.500; g.beginPath(); g.ellipse(5.500 + i * 5.300, 28, 3.200, 2, 0, 0, TAU); g.stroke(); } }, dash_b: (g, e) => { F(g, blob(16, 27, 15, 4.200, 14, 3, .12), EL[e].d); F(g, blob(16, 26.500, 12, 2.800, 14, 4, .12), EL[e].a); speed(g, EL[e].a); bimg(g, e, 17.500, 26, .9); },
+  shot_base: (g, e) => { for (const a of [-.42, 0, .42]) at(g, 3, 16, 1, a, () => { trail(g, e, 17, 0, 15, 2.400); e === "grass" ? leaf(g, 13, 0, 12, 3, 0, EL.grass.a, EL.grass.b) : (O(g, 21, 0, 4, 4, EL[e].b), O(g, 21.600, -.4, 2.400, 2.300, EL[e].y)); }); }, shot_a: (g, e) => { g.translate(16, 16); hit(g, e, 2, 14); }, shot_b: (g, e) => at(g, 16, 16, 1, -.78, () => { trail(g, e, 6, 0, 20, 4); F(g, "M-4-5L16 0L-4 5L1 0Z", EL[e].b); F(g, "M-4-5L16 0H1Z", EL[e].a); }),
+  ult_base: (g, e) => { g.translate(16, 29); pillar(g, e, 2, 26, 7); }, ult_a: (g, e) => { if (e === "fire") for (const [x, y, s] of [[10, 10, .8], [22, 14, .72], [13, 25, .66]]) at(g, x, y, s, .78, () => { flames(g, [[0, 4, 5, 17, 0]], ["#e4512f", "#ffb03b", "#fff0a8"]); rock(g, 0, 0, 4.200, "#6b3a48"); }); else { g.translate(16, 16); e === "water" ? waterRing(g, 0, 0, 13, 11.500, 6, 2) : vineRing(g, 0, 0, 12.500, 11, 4, 2); } }, ult_b: (g, e) => { if (e === "fire") { at(g, 12, 21, 1, .78, () => flames(g, [[0, 5, 9, 25, 0], [-5, 3, 4, 16, -1], [5, 3, 4, 16, 1]], ["#a52f35", "#e4512f", "#ffb03b", "#fff0a8"])); rock(g, 12, 20, 7.500, "#6b3a48"); S(g, "M8 18L12 20L11 25M12 20L17 18", "#ff9a3c", 1.400); } else if (e === "water") { F(g, "M1 29C0 14 9 3 21 4C28 5 31 10 30 15C28 11 23 10 20 13C16 18 21 24 31 25V29Z", "#3a86d8"); F(g, "M4 29C4 16 11 7 20 6.500C14 9 10 16 12 29Z", "#79c3ff"); F(g, "M21 4C28 5 31 10 30 15C28 11 23 10 20 13C19 10 16 9 13 10C15 6 18 4 21 4Z", "#eafcff"); S(g, "M1 28.500H31", "#eafcff", 2); } else { for (const [c, w] of [["#5a3428", 5], ["#8a5638", 3]]) S(g, "M10 30C4 22 24 18 16 10C13 6 15 4 17 2M22 30C28 22 8 18 16 10", c, w); for (const [x, y, a] of [[8, 20, -2.600], [24, 21, -.5], [18, 9, -.4], [13, 7, -2.500]]) leaf(g, x, y, 9, 2.600, a, "#8fd06a", "#246a4c"); } }
+};
+// ── 카드 아이콘 24×24 ──
+const P = { or: ["#ffd9a6", "#ff9b4f", "#d25a30"], bl: ["#d4f2ff", "#5bb8f2", "#2b74c4"], gr: ["#def5ac", "#7fd05f", "#3a9152"], go: ["#ffeeb4", "#ffc24d", "#c98228"], st: ["#f2f8fb", "#b4c6d3", "#6f8799"], pu: ["#d4c2fb", "#8e68dc", "#553498"], pk: ["#ffc8cf", "#f47a8e", "#c2405f"], cr: ["#ffffff", "#fbeacb", "#d8b98c"] };
+const bead = (g, x, y, r, c) => { O(g, x, y, r, r, c[2]); O(g, x - r * .08, y - r * .1, r * .86, r * .86, c[1]); O(g, x - r * .3, y - r * .36, r * .32, r * .24, c[0], -.5); };
+const heart = (g, x, y, s, c) => at(g, x, y, s, 0, () => { F(g, "M0 8C-5.500 4.500-9 1-9-3C-9-6.500-6.500-8.500-4-8.500C-2-8.500-.7-7.300 0-5.600C.7-7.300 2-8.500 4-8.500C6.500-8.500 9-6.500 9-3C9 1 5.500 4.500 0 8Z", c[1]); F(g, "M0 8C5.500 4.500 9 1 9-3C9-4 8.800-5 8.500-5.700C7.500-1 4 2.500-2.200 6.500Z", c[2]); O(g, -4.600, -5, 2.400, 1.500, c[0], -.6); });
+const node = (g, pts, links, c) => { for (const [a, b] of links) S(g, new Path2D(`M${pts[a][0]} ${pts[a][1]}L${pts[b][0]} ${pts[b][1]}`), c[2], 2.200); for (const [x, y, r = 2.800] of pts) bead(g, x, y, r, c); };
+const shield = (g, x, y, s, c) => at(g, x, y, s, 0, () => { F(g, "M0-10C3-8 6-7.300 9-7.300C9.400 1 7 7 0 10.500C-7 7-9.400 1-9-7.300C-6-7.300-3-8 0-10Z", c[2]); F(g, "M0-8.200C2.500-6.600 5-6 7.300-5.800C7.300 1 5.400 5.500 0 8.500C-5.400 5.500-7.300 1-7.300-5.800C-5-6-2.500-6.600 0-8.200Z", c[1]); F(g, "M0-8.200C-2.500-6.600-5-6-7.300-5.800C-7.300 1-5.400 5.500 0 8.500Z", mix(c[1], "#ffffff", .22)); });
+const crown = (g, x, y, s, c) => at(g, x, y, s, 0, () => { F(g, "M-9 5L-9.500-5L-4.500-1L0-7.500L4.500-1L9.500-5L9 5Z", c[1]); F(g, "M-9 5L-9.100 1.800H9.100L9 5Z", c[2]); O(g, 0, 3.300, 1.300, 1.300, "#f2576b"); O(g, -5, 3.300, 1, 1, "#5bb8f2"); O(g, 5, 3.300, 1, 1, "#5bb8f2"); for (const X of [-9.500, 0, 9.500]) O(g, X, X ? -5.400 : -8, 1.300, 1.300, c[0]); });
+const clock = (g, c, ox = 12) => { B(g, ox - 2, 1.500, 4, 3, 1, c[2]); O(g, ox, 13, 9, 9, c[2]); O(g, ox, 13, 7.900, 7.900, c[1]); O(g, ox, 13, 6.200, 6.200, "#fffaf0"); S(g, new Path2D(`M${ox} 8.800V13H${ox + 3.200}`), "#3a3358", 1.700); };
+const lines = (g, x, y, c = "#ffc24d") => S(g, new Path2D(`M${x} ${y}H${x + 4}M${x - 1} ${y + 4}H${x + 3}M${x} ${y + 8}H${x + 4}`), c, 1.400);
+const fist = (g, c) => { F(g, "M7 21.500C5 17 4 14 5 11H19C20.500 14 19.500 18 17.500 21.500Z", c[1]); F(g, "M14 21.500C17 18 18 15 17.500 11H19C20.500 14 19.500 18 17.500 21.500Z", c[2]); for (let i = 0; i < 4; i++) { B(g, 4 + i * 4, 4 + (i === 0 || i === 3 ? 1.200 : 0), 4.400, 9, 2.100, c[1]); S(g, new Path2D(`M${8.300 + i * 4} 6V11.500`), c[2], i < 3 ? .9 : 0.01); O(g, 6 + i * 4, 6.300 + (i === 0 || i === 3 ? 1 : 0), 1.200, .8, c[0]); } F(g, "M4 13C4 11 7 11 9 11.800L13 13C14 14 13 16 11.500 15.900L6 16C4.500 15.500 4 14.500 4 13Z", c[1]); S(g, "M6 16L11.500 15.900C13 16 14 14 13 13", c[2], .9); };
+const mouth = (g, x, y, r, c) => { O(g, x, y, r, r, c[2]); O(g, x - .4, y - .5, r * .92, r * .92, c[1]); O(g, x - r * .4, y - r * .5, r * .3, r * .18, c[0], -.6); F(g, new Path2D(`M${x - r * .1} ${y}L${x + r * 1.050} ${y - r * .72}V${y + r * .72}Z`), "#3b1f33"); F(g, new Path2D(`M${x + r * .35} ${y - r * .32}l${r * .16} ${r * .36}l${r * .18} -${r * .5}l${r * .14} ${r * .36}l${r * .16} -${r * .56}zM${x + r * .35} ${y + r * .32}l${r * .16} -${r * .36}l${r * .18} ${r * .5}l${r * .14} -${r * .36}l${r * .16} ${r * .56}z`), "#fffaf0"); };
+const ell = (g, x, y, rx, ry, c, w, a0 = 0, a1 = TAU, r = 0) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.ellipse(x, y, rx, ry, r, a0, a1); g.stroke(); };
+const sun = (g, x, y, r, n = 10) => { halo(g, x, y, r * 1.700, "#ffc24d", .6); for (let i = 0; i < n; i++) at(g, x, y, r / 10, i / n * TAU, () => F(g, "M-2.300-5L0-10.500L2.300-5Z", "#ff9b3c")); O(g, x, y, r * .66, r * .66, "#ffc24d"); O(g, x - r * .08, y - r * .1, r * .42, r * .42, "#fff3bd"); };
+const gemI = (g, x, y, s, c = P.bl) => at(g, x, y, s, 0, () => { F(g, "M0-6L5-1.800L0 6L-5-1.800Z", c[1]); F(g, "M0-6L5-1.800L0 6Z", c[2]); F(g, "M0-4.500L2.600-1.800L0 .5L-2.600-1.800Z", c[0]); });
+const puff = (g, x, y, r, c, mean) => { O(g, x, y, r, r * .92, c[2]); O(g, x - .3, y - .5, r * .92, r * .82, c[1]); };
+const jl = (g, x, y, s, c, d) => jelly(g, x, y, s, c, d);
+const plates = (g, y, c) => { ell(g, 12, y, 10, 3.200, c[2], 2); ell(g, 12, y - .5, 10, 3.200, c[1], 1.200); };
+const CARD = {
+  ach_absorb100: g => { S(g, "M17 9L20.500 3.500", P.st[2], 1.800); O(g, 20.500, 3.600, 2.400, 1.800, P.st[1], -.8); jl(g, 11, 13.500, .98, P.gr); F(g, "M1.500 12H22.500C22.500 18 18 21.800 12 21.800C6 21.800 1.500 18 1.500 12Z", P.cr[1]); F(g, "M2.500 16.200C4 17.300 20 17.300 21.500 16.200C20 19.800 16.500 21.800 12 21.800C7.500 21.800 4 19.800 2.500 16.200Z", P.bl[1]); B(g, 1, 11, 22, 2, 1, "#fff"); },
+  ach_boss1: g => { O(g, 12, 12, 10.500, 10.500, P.go[2]); O(g, 12, 11.700, 9.600, 9.600, P.go[1]); O(g, 12, 12, 7.400, 7.400, "#fffaf0"); at(g, 12, 12, 1, .7, () => { F(g, "M0-6.500L2 0H-2Z", "#f2576b"); F(g, "M0 6.500L2 0H-2Z", "#5bb8f2"); }); O(g, 12, 12, 1.200, 1.200, "#3a3358"); },
+  ach_boss2: g => { S(g, "M12 15.500C9 10.500 3 10.500 3 15.500C3 20.500 9 20.500 12 15.500C15 10.500 21 10.500 21 15.500C21 20.500 15 20.500 12 15.500Z", P.go[2], 3.400); S(g, "M12 15.500C9 10.500 3 10.500 3 15.500C3 20.500 9 20.500 12 15.500C15 10.500 21 10.500 21 15.500C21 20.500 15 20.500 12 15.500Z", P.go[1], 2.200); S(g, "M12 14.500V2", "#8a5638", 1.500); F(g, "M12.600 2C15 1 17 3.200 20.500 2.200L19 5.200L20.500 8.200C17 9 15 7 12.600 8Z", P.pk[1]); },
+  ach_chain8: g => { S(g, "M3 21L15 9", P.go[2], 3.200); S(g, "M3 21L15 9", P.go[1], 1.800); S(g, "M15 9L12 5M15 9L19.500 4.500M15 9L19 12.500", P.go[2], 1.800); bead(g, 11.500, 4.500, 3, P.or); bead(g, 19.800, 4.200, 3, P.bl); bead(g, 19.500, 13, 3, P.gr); },
+  ach_clear: g => { O(g, 12, 12, 10.800, 10.800, "#24324e"); ["#ff7a45", "#4d9df2", "#6cc763"].forEach((c, i) => at(g, 12, 12, 1, i * TAU / 3, () => { F(g, "M0 0C1-6 6-9 9.500-4.200A10.300 10.300 0 0 1 4.500 9.300C7 4 4 1 0 0Z", c); })); O(g, 8, 5.500, 3, 1.400, "rgba(255,255,255,.5)", -.5); },
+  ach_combo100: g => { lines(g, 1.500, 7); at(g, 14, 12, .92, 1.57, () => { g.translate(-12, -12); fist(g, P.or); }); },
+  ach_first: g => { F(g, "M1 21L9 8L13 14L15.500 11L23 21Z", P.bl[2]); F(g, "M9 8L13 14L11 15.500L8.500 13.500L5.800 13.200Z", "#fff"); F(g, "M1 21C6 18 18 18 23 21Z", P.gr[1]); S(g, "M15.500 12V3", "#8a5638", 1.400); F(g, "M16 3C18 2 19.500 4 22.500 3L21.500 6L22.500 8.500C19.500 9 18 7.500 16 8.500Z", P.pk[1]); },
+  ach_hard1: g => { shield(g, 12, 12, 1.100, P.st); S(g, "M13.500 2.500L10.500 8L14 11L11 15L13 20.500", "#4b5a70", 1.500); },
+  ach_kill300: g => { S(g, "M20.500 3L12 12", "#a86c42", 2); F(g, "M13.500 10.500L15 13C14 18 9 22 3 21.500C2.500 16 6 11 11 9Z", P.go[1]); S(g, "M11.500 13L5 19.500M13.500 14L9 20M9 12L4 17", P.go[2], 1); B(g, 10.500, 8.800, 5.600, 3, 1.300, P.pk[1]); star(g, 19, 17, 3); star(g, 5, 6, 2.400); },
+  atk: g => fist(g, P.or),
+  cdr: g => { lines(g, .8, 9, "#8fd6ff"); clock(g, P.bl, 13); },
+  cleave95: g => node(g, [[4.500, 12, 3.400], [19, 5, 3], [19, 19, 3]], [[0, 1], [0, 2]], P.bl),
+  crown: g => { jl(g, 12, 22, 1.250, P.gr); crown(g, 12, 7, .82, P.go); },
+  dashMuscle: g => { lines(g, .8, 5); F(g, "M8 3C11 1.500 14 3 13.500 6L11.500 10C16 7 21.500 9.500 21.500 15C21.500 20 16 22.500 10 21.500C6.500 21 5.500 18.500 6.500 16C7.500 12.500 6 8 6.500 5.500Z", P.or[1]); F(g, "M6.500 16C10 19 17 19 21.300 13.500C22 19 17 22.700 10 21.500C6.500 21 5.500 18.500 6.500 16Z", P.or[2]); O(g, 15.500, 11.500, 3, 1.500, P.or[0], -.2); S(g, "M8.800 6H12.500", P.or[2], .9); },
+  fan95: g => node(g, [[3.500, 12, 2.800], [19, 4, 2.700], [20.500, 12, 2.700], [19, 20, 2.700]], [[0, 1], [0, 2], [0, 3]], P.go),
+  feast95: g => { at(g, 9, 13, 1, -1.300, () => flames(g, [[-5, 0, 4, 11, 0], [4, 0, 4, 11, 0]], [P.or[2], P.or[1]])); mouth(g, 13, 12.500, 9.200, P.or); O(g, 11, 7.300, 1, 1.400, INK); },
+  fireHigh: g => { flames(g, [[4.500, 21, 3, 9, 0], [11, 21.500, 3.800, 14, .5], [18.500, 21.500, 4.300, 20, 0]], ["#d25a30", "#ff9b4f", "#ffe9a0"]); },
+  fireLow: g => { g.save(); g.translate(12, 13); ringFire(g, 0, 0, 8, 7.600, 6.500, 0); g.restore(); heart(g, 12, 13.300, .5, P.pk); },
+  golden: g => { halo(g, 12, 12, 13, "#ffc24d", .5); heart(g, 11.500, 12, 1.120, P.go); star(g, 20, 19, 3.600, "#fff"); star(g, 3.500, 4, 2.400, "#fff"); },
+  gooShield: g => { shield(g, 12, 12, 1.120, P.bl); for (const x of [9, 15]) { O(g, x, 10.500, 1.100, 1.700, INK); O(g, x - .3, 9.900, .4, .5, "#fff"); } S(g, "M10.500 14C11.500 15 12.500 15 13.500 14", INK, .9); },
+  grassHigh: g => { S(g, "M11 22C10.500 17 11 14 11 10", P.gr[2], 1.800); leaf(g, 11, 20, 10, 2.800, -.5, P.gr[1], P.gr[2]); leaf(g, 10.500, 20.500, 8, 2.400, -2.700, P.gr[1], P.gr[2]); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; O(g, 11 + Math.cos(a) * 4.400, 7.500 + Math.sin(a) * 4.400, 3, 3, i % 2 ? P.pk[1] : "#ff9fb0"); } bead(g, 11, 7.500, 2.700, P.go); },
+  grassLow: g => { sun(g, 8, 8, 8, 9); leaf(g, 4, 21.500, 23, 5.600, -.65, P.gr[1], P.gr[2]); },
+  gulp: g => { jl(g, 12, 22, 1.400, P.bl, "U"); O(g, 8, 10, 1.200, 1.700, INK); O(g, 16, 10, 1.200, 1.700, INK); O(g, 12, 16, 6, 3.900, "#2a1838"); O(g, 12, 18.300, 3.800, 1.600, "#ff8f9c"); F(g, "M8 13L9.300 15.300L10.600 12.500ZM16 13L14.700 15.300L13.400 12.500Z", "#fff"); },
+  hp: g => heart(g, 12, 12.500, 1.200, P.pk),
+  jellyStorm: g => { S(g, "M4 6C9 1 19 2 21 8", P.bl[1], 2); S(g, "M21 14C20 20 11 23 5 19", P.bl[2], 2); jl(g, 7, 13, .56, P.or); jl(g, 18, 14, .56, P.gr); jl(g, 11.500, 21, .6, P.bl); },
+  magnet: g => { F(g, "M3 3H9V12C9 16 15 16 15 12V3H21V12C21 24 3 24 3 12Z", P.pk[1]); F(g, "M12 21C18 21 21 17 21 12V3H18V12C18 17 15 19.500 9 20.500C10 21 11 21 12 21Z", P.pk[2]); B(g, 3, 2, 6, 5, .8, P.st[1]); B(g, 15, 2, 6, 5, .8, P.st[1]); S(g, "M4.800 9V13", P.pk[0], 1.200); O(g, 12, 7.500, 2, 2.600, P.gr[1]); O(g, 8.500, 21, 2, 1.400, P.gr[1]); },
+  mirror95: g => { plates(g, 16.500, P.bl); jl(g, 12, 16.500, .98, P.bl); ell(g, 12, 16, 10, 3.200, P.bl[0], 1.600, .1, 3.040); star(g, 4, 5, 2.200); star(g, 20, 5, 2.200); },
+  nova95: g => sun(g, 12, 12, 11.500, 12),
+  overclock: g => { S(g, "M4 6L7 3.500M20 6L17 3.500", P.st[1], 3); clock(g, P.or); S(g, "M1 12H2M22 12H23", P.go[1], 1.400); },
+  reflux95: g => { S(g, "M3 20L11 6L18.500 17", P.or[2], 2.800); S(g, "M3 20L11 6L18.500 17", P.or[1], 1.500); S(g, "M8.500 2.500L11 5L14 3", P.go[1], 1.300); bead(g, 18.800, 17.800, 4, P.or); },
+  rubber: g => { at(g, 12, 12, 1, -.72, () => { F(g, "M-10-3.500C-7-6-4-1.800 0-1.800C4-1.800 7-6 10-3.500C12-1 12 1 10 3.500C7 6 4 1.800 0 1.800C-4 1.800-7 6-10 3.500C-12 1-12-1-10-3.500Z", P.pk[1]); F(g, "M-11 1C-8 4-5 .5 0 .6C5 .5 8 4 11 1C11 2 10.700 2.900 10 3.500C7 6 4 1.800 0 1.800C-4 1.800-7 6-10 3.500C-10.700 2.900-11 2-11 1Z", P.pk[2]); O(g, -7.500, -2.200, 1.700, .9, P.pk[0]); }); S(g, "M5 4L6.500 6M9 2.500L9.500 5M17.500 19L18.500 21.500M14 20L14 22", P.go[1], 1.200); },
+  spd: g => { lines(g, .8, 9, "#8fd6ff"); at(g, 14, 13, 1, .3, () => { F(g, "M-3.500-2C-3-5 4-5 4.500-1C5 3 3 4 3 7C3 10-3 10-3.500 7C-4 4-4 1-3.500-2Z", P.bl[1]); F(g, "M4.500-1C5 3 3 4 3 7C3 9 .5 9.700-1.300 9C2 7 0 3 2 0C2.800-1.500 3.800-2 4.500-1Z", P.bl[2]); for (const [x, y, r] of [[-3.500, -7, 1.700], [-.3, -8, 1.600], [2.700, -7.400, 1.500], [5, -5.500, 1.300]]) bead(g, x, y, r, P.bl); }); },
+  splash: g => { F(g, blob(12, 19, 11, 3.600, 14, 6, .12), P.bl[2]); F(g, blob(12, 18.400, 9.500, 2.700, 14, 7, .12), P.bl[1]); jl(g, 14, 18.600, .98, P.bl); drop(g, 4, 10, 2.200, -.4, P.bl[1], P.bl[0]); drop(g, 8, 5, 1.900, -.1, P.bl[1], P.bl[0]); },
+  stickyStep: g => { F(g, "M2 21C2 18 7 18.500 8 15C6 12 6.500 4 12.500 3C18 2.500 20 8 17 12C16 14 17 17.500 22 19C23 21 21 22 19 22H4C2.500 22 2 21.800 2 21Z", P.gr[1]); F(g, "M2 21C6 20 16 21 22.300 19.500C23 21 21 22 19 22H4C2.500 22 2 21.800 2 21Z", P.gr[2]); O(g, 10.500, 6, 2.200, 1.300, P.gr[0], -.6); S(g, "M9 19V16.500M13 19.500V16", P.gr[2], 1.400); },
+  swift: g => { halo(g, 12, 12, 12, "#ffc24d", .5); F(g, "M15 1L4 14H11L8 23L20.500 9.500H13.500Z", P.go[2]); F(g, "M14.500 1.500L5.500 13H12L9.500 20.500L18.500 10H12.500Z", P.go[1]); F(g, "M13.500 3L7.500 11.500H10L14 3Z", P.go[0]); },
+  tough: g => { shield(g, 12, 12, 1.120, P.st); heart(g, 12, 12, .62, P.pk); },
+  undying: g => { F(g, "M7 14C3 14 .5 11 1 6C3.500 7.500 5 7.500 8 10.500ZM17 14C21 14 23.500 11 23 6C20.500 7.500 19 7.500 16 10.500Z", "#fffaf0"); S(g, "M2.500 9.500L7 12M21.500 9.500L17 12", P.cr[2], .8); jl(g, 12, 21.500, 1, P.or); ell(g, 12, 4, 5, 1.700, P.go[2], 2.200); ell(g, 12, 3.700, 5, 1.700, P.go[1], 1.300); },
+  waterHigh: g => { B(g, 17.500, 2, 5, 20, 1.200, P.st[2]); B(g, 17.500, 2, 3.200, 20, 1, P.st[1]); S(g, "M5 6L15.500 12L5 18.500", "#a6e4ff", 1.500); drop(g, 4.500, 6, 3, .9, P.bl[1], P.bl[0]); drop(g, 5, 18.500, 3.200, 2.200, P.bl[1], P.bl[0]); O(g, 15.800, 12, 1.600, 2.600, "#fff"); },
+  waterLow: g => { jl(g, 12, 20, .92, P.bl); g.globalAlpha = .4; F(g, "M2 20C1 9 5 2.500 12 2.500C19 2.500 23 9 22 20Z", "#8fd6ff"); g.globalAlpha = 1; S(g, "M2 20C1 9 5 2.500 12 2.500C19 2.500 23 9 22 20Z", P.bl[1], 1.600); S(g, "M6 11C6.500 8 8 6.300 10 5.500", "#fff", 1.600); B(g, 1, 19, 22, 3, 1.400, P.bl[2]); },
+  curse_boom: g => { S(g, "M15 5C16 2 18 2.500 19 3.500", "#8a5638", 1.500); flames(g, [[20, 5, 1.900, 5, 0]], ["#ff9b4f", "#ffe9a0"]); F(g, "M8 13H16L17 21.500H7Z", P.cr[1]); F(g, "M1.500 14C1.500 7 6 4 12 4C18 4 22.500 7 22.500 14C16 16 8 16 1.500 14Z", P.pu[1]); F(g, "M1.500 14C8 16 16 16 22.500 14C22.500 12.800 22.300 11.800 22 11C15 13.500 9 13.500 2 11C1.700 11.800 1.500 12.800 1.500 14Z", P.pu[2]); O(g, 12, 8.500, 3.200, 2.900, "#fffaf0"); B(g, 10.300, 10, 3.400, 2.200, .7, "#fffaf0"); O(g, 10.800, 8.600, .8, .9, P.pu[2]); O(g, 13.200, 8.600, .8, .9, P.pu[2]); },
+  curse_dry: g => { drop(g, 12, 6, 3.300, 0, P.bl[1], P.bl[0]); for (const [x, y, r] of [[5, 16, 4], [12, 14.500, 4.200], [19, 16, 4], [8.500, 19.500, 3.800], [15.500, 19.500, 3.900]]) { O(g, x, y + .8, r, r * .7, P.pu[2]); O(g, x, y, r * .92, r * .6, P.pu[1]); O(g, x - r * .3, y - r * .2, r * .3, r * .14, P.pu[0]); } },
+  curse_frail: g => { heart(g, 12, 12.500, 1.200, P.pu); S(g, "M12.500 4.500L9.500 9L14.500 12L10.500 15.500L12 21", "#2a1c4a", 1.900); },
+  curse_greed: g => { B(g, 4, 1.500, 16, 21, 2, P.pu[2]); B(g, 5.500, 3, 13, 18, 1.300, P.pu[1]); star(g, 12, 8, 4, P.go[1]); for (let i = 0; i < 5; i++) { ell(g, 2.500 + i * 4.800, 17 - i * .8 + (i % 2), 2.700, 1.700, P.st[2], 1.900, 0, TAU, -.2); ell(g, 2.500 + i * 4.800, 16.700 - i * .8 + (i % 2), 2.700, 1.700, P.st[1], 1, 0, TAU, -.2); } },
+  curse_king: g => { flames(g, [[6, 13, 2.800, 10, -1], [12, 13, 3.400, 13, 0], [18, 13, 2.800, 10, 1]], ["#d25a30", "#ff9b4f", "#ffe9a0"]); crown(g, 12, 15.500, 1.080, P.pu); },
+  curse_swarm: g => { F(g, "M10 9L2 1.500C1 6 3 9 8 12ZM14 9L22 1.500C23 6 21 9 16 12Z", P.pu[1]); O(g, 12, 14.500, 8.300, 7.800, P.pu[2]); O(g, 12, 13.500, 7.400, 6.400, P.pu[1]); for (const s of [-1, 1]) { O(g, 12 + s * 3.200, 13.500, 2.300, 2, "#ff5f6e", s * .3); O(g, 12 + s * 3, 13.300, .8, 1, "#fff"); } S(g, "M9.500 18.500L11 17.300L12.500 18.500L14 17.300", "#fff", .9); },
+  curse_tough: g => { S(g, "M6 18V21.500M11 19V22M16 18.500V22", "#2a1c4a", 2.200); F(g, "M2 18C1 10 6 6 12 6C18 6 21 11 20 18Z", P.pu[1]); F(g, "M2 18C1.800 16 2 14.500 2.500 13C9 16 15 16 20.300 13.500C20.500 15 20.400 16.500 20 18Z", P.pu[2]); for (const [x, y, a] of [[5, 8.500, -.5], [10, 6, -.1], [15.500, 7, .4]]) at(g, x, y, 1, a, () => F(g, "M-1.800 1.500L0-5L1.800 1.500Z", P.st[1])); O(g, 20, 16, 3, 2.800, P.pu[2]); O(g, 20.800, 15.300, .9, .9, "#ff5f6e"); },
+  evo_cleave95_a: g => node(g, [[12, 12, 3.200], ...[0, 1, 2, 3, 4].map(i => [12 + Math.cos(i * 1.257 - 1.57) * 8.600, 12 + Math.sin(i * 1.257 - 1.57) * 8.600, 2.500])], [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5]], P.bl),
+  evo_cleave95_b: g => node(g, [[3.500, 12, 2.800], [11, 6.500, 2.500], [11, 17.500, 2.500], [20, 3.500, 2.300], [20.500, 9.500, 2.300], [20.500, 14.500, 2.300], [20, 20.500, 2.300]], [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]], P.bl),
+  evo_fan95_a: g => node(g, [[12, 21, 2.500], [3, 11, 2.300], [6.500, 5, 2.300], [12, 2.800, 2.300], [17.500, 5, 2.300], [21, 11, 2.300]], [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5]], P.go),
+  evo_fan95_b: g => { S(g, "M1.500 12H7", P.go[1], 2); node(g, [[5, 12, 2.200], [11, 12, 3], [18.800, 12, 4.200]], [[0, 1], [1, 2]], P.go); star(g, 17, 3.500, 2.400); star(g, 17, 20.500, 2.400); },
+  evo_feast95_a: g => { mouth(g, 11.500, 12.500, 10, P.or); O(g, 9.500, 7, 1, 1.400, INK); sun(g, 6.500, 14, 4.500, 8); star(g, 21, 4, 2.800); },
+  evo_feast95_b: g => { at(g, 12, 12, 1, -1.57, () => flames(g, [[0, 2, 8, 14, 0], [-6, 2, 4.500, 12, -1], [6, 2, 4.500, 12, 1]], [P.or[2], P.or[1], P.go[1]])); mouth(g, 12.500, 12, 7.500, P.or); F(g, "M9 10.500L23.500 12L9 13.500Z", P.go[0]); },
+  evo_mirror95_a: g => { ell(g, 12, 15.500, 10.300, 5, P.bl[2], 3); jl(g, 12, 16.500, 1.050, P.bl); ell(g, 12, 15.500, 10.300, 5, P.bl[0], 2.400, .05, 3.090); star(g, 4, 4.500, 2.500); },
+  evo_mirror95_b: g => { ell(g, 12, 12, 9.500, 3.600, P.bl[2], 2.400); ell(g, 12, 18, 10.300, 3.900, P.bl[2], 2.400); jl(g, 12, 17, 1, P.bl); ell(g, 12, 12.500, 9.500, 3.600, P.bl[0], 1.800, .05, 3.090); ell(g, 12, 18, 10.300, 3.900, P.bl[1], 2.200, .05, 3.090); star(g, 4, 4.500, 2.500); star(g, 20, 5, 2.200); },
+  evo_nova95_a: g => { for (const [x, y] of [[19, 5], [20, 12.500], [17.500, 20]]) { at(g, x, y, 1, -1.850, () => flames(g, [[0, 0, 2.200, 15, 1.500]], [P.or[2], P.or[1]])); star(g, x, y, 4, "#ffe08a"); star(g, x, y, 2.400, "#fff"); } },
+  evo_nova95_b: g => { at(g, 15, 9, 1, -2.360, () => flames(g, [[0, 0, 4, 17, 0]], [P.or[1], P.go[1], P.go[0]])); sun(g, 15.500, 8.500, 8, 10); },
+  evo_reflux95_a: g => { S(g, "M2.500 20L9.500 7L16 16", P.or[2], 2.600); S(g, "M2.500 20L9.500 7L16 16", P.or[1], 1.400); S(g, "M7.500 3L9.500 5.500L12 3.500", P.go[1], 1.300); sun(g, 17.500, 16.500, 6.300, 9); },
+  evo_reflux95_b: g => { S(g, "M2.500 20L9.500 7L15 14", P.or[2], 2.600); S(g, "M2.500 20L9.500 7L15 14", P.or[1], 1.400); S(g, "M7.500 3L9.500 5.500L12 3.500", P.go[1], 1.300); heart(g, 16.800, 17, .62, P.pk); },
+  honor_adventurer: g => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) leaf(g, 12 + s * (6 + i * .9), 20 - i * 3.600, 6, 1.800, s > 0 ? -.8 - i * .15 : -2.340 + i * .15, P.gr[1], P.gr[2]); trophy(g, 12, 11.500, .92, P.or); },
+  honor_hero: g => { F(g, "M3 22C1 14 6 8 13 8C18 9 20 14 19 21C14 18 8 18 3 22Z", "#d0402f"); F(g, "M3 22C6 16 12 13 19 14C20 17 19.500 19 19 21C14 18 8 18 3 22Z", "#962c30"); at(g, 13, 11, 1, .15, () => { F(g, "M-1.900 2V-8L0-11L1.900-8V2Z", P.st[1]); F(g, "M0-11L1.900-8V2H0Z", P.st[2]); B(g, -5, 2, 10, 2.200, 1, P.go[1]); B(g, -1.100, 4, 2.200, 5, .8, "#8a5638"); O(g, 0, 9.600, 1.500, 1.500, P.go[1]); }); },
+  honor_knight: g => { F(g, "M8 5C8 1.500 14 .5 19 4C16 4 14 5 13 7Z", P.bl[1]); F(g, "M4 11C4 6 8 4 12.500 4C18 4 21 7.500 21 12.500V17L16 21.500H8C5 20 4 16 4 11Z", P.st[1]); F(g, "M13 21.500H16L21 17V12.500C21 10 20 7.500 18.500 6C19 12 17 18 13 21.500Z", P.st[2]); F(g, "M10 10.500L22 9.500V12L11 13Z", "#2b3448"); S(g, "M12 15.500L20 14.800M12.500 18L18.500 17.300", "#4b5a70", 1.200); O(g, 7.500, 8, 1.900, 1.200, "#fff", -.7); },
+  mana_magnet: g => { F(g, "M14 3H10C4 3 1.500 7 1.500 12C1.500 17 4 21 10 21H14V15.500H10C8 15.500 7 14 7 12C7 10 8 8.500 10 8.500H14Z", P.bl[1]); F(g, "M1.500 12C1.500 17 4 21 10 21H14V18.500H10C5 18.500 2.500 16 1.500 12Z", P.bl[2]); B(g, 12, 3, 3.500, 5.500, .7, P.st[0]); B(g, 12, 15.500, 3.500, 5.500, .7, P.st[1]); gemI(g, 19, 12, .92); S(g, "M18 3.500L19.500 5.500M18 20.500L19.500 18.500", P.go[1], 1.200); },
+  mana_pick2: g => { gemI(g, 18.500, 16.500, 1); gemI(g, 14, 19, .6); S(g, "M4 21L15 7", "#6b4030", 3); S(g, "M4 21L15 7", "#a86c42", 1.700); F(g, "M5 4.500C11 1.500 19 4 21.500 11C17 8 12 6 5 7.500Z", P.st[1]); F(g, "M21.500 11C17 8 12 6 5 7.500V6C12 4.500 18 6.500 21.500 11Z", P.st[2]); },
+  perk_atk: g => { S(g, "M12 1V4M4.500 4L6.500 6.500M19.500 4L17.500 6.500M1.500 11H4M22.500 11H20", P.go[1], 1.700); jl(g, 12, 22, 1.250, P.or); },
+  perk_boss: g => { crown(g, 10.500, 9, 1, P.go); ell(g, 16.500, 16.500, 5.500, 5.500, P.pk[2], 2.200); ell(g, 16.500, 16.500, 5.500, 5.500, P.pk[1], 1.300); S(g, "M16.500 9.500V13M16.500 20V23.500M9.500 16.500H13M20 16.500H23.500", P.pk[1], 1.500); O(g, 16.500, 16.500, 1.500, 1.500, "#fff"); },
+  perk_chainUp: g => [["#ff7a45", "#c94a2c", 2, 12], ["#6cc763", "#3a9152", 9, 7], ["#4d9df2", "#2b68c0", 16, 2]].forEach(([c, d, x, y]) => { F(g, new Path2D(`M${x} ${y + 3}L${x + 3} ${y}L${x + 6} ${y + 3}V20L${x + 3} 22.500L${x} 20Z`), c); F(g, new Path2D(`M${x + 3} ${y}L${x + 6} ${y + 3}V20L${x + 3} 22.500Z`), d); }),
+  perk_dash2: g => { for (const x of [2, 10.500]) { F(g, new Path2D(`M${x} 3H${x + 5}L${x + 11} 12L${x + 5} 21H${x}L${x + 6} 12Z`), P.bl[1]); F(g, new Path2D(`M${x + 6} 12H${x + 11}L${x + 5} 21H${x}Z`), P.bl[2]); } },
+  perk_dashLong: g => { for (const s of [-1, 1]) { ell(g, 12, 8, 7.500, 7, P.bl[1], 1.500, s > 0 ? -.7 : Math.PI - .7, s > 0 ? .7 : Math.PI + .7); ell(g, 12, 8, 10.500, 9.500, P.bl[2], 1.300, s > 0 ? -.6 : Math.PI - .6, s > 0 ? .6 : Math.PI + .6); } S(g, "M8.700 2V9C8.700 13.500 15.300 13.500 15.300 9V2M12 13V22", P.st[2], 3); S(g, "M8.700 2V9C8.700 13.500 15.300 13.500 15.300 9V2M12 13V22", P.st[1], 1.700); O(g, 12, 22, 1.900, 1.500, P.st[1]); },
+  perk_dashPool: g => { for (const [y, r, c] of [[20.500, 7, P.bl[2]], [16.500, 3.800, P.bl[1]], [12.500, 5.500, P.bl[2]], [8.500, 8, P.bl[1]], [4.500, 10.300, P.bl[2]]]) { O(g, 12 + (y % 3) - 1, y, r, 2.600, c); O(g, 12 + (y % 3) - 1, y - .7, r * .78, 1.300, P.bl[0]); } },
+  perk_goo: g => { jl(g, 10, 22, 1.200, P.gr); drop(g, 18.500, 9, 4, 0, P.bl[1], P.bl[0]); },
+  perk_heartFind: g => { S(g, "M16 16L21.500 21.500", P.or[2], 4); S(g, "M16 16L21.500 21.500", P.or[1], 2.400); O(g, 10.500, 10.500, 9, 9, P.go[2]); O(g, 10.500, 10.500, 7.900, 7.900, P.go[1]); O(g, 10.500, 10.500, 6.500, 6.500, "#dff4ff"); heart(g, 10.500, 10.800, .5, P.pk); },
+  perk_hp: g => { heart(g, 11, 11.500, 1.100, P.pk); B(g, 13, 14.500, 10, 4, 1.300, "#3a9152"); B(g, 16, 11.500, 4, 10, 1.300, "#3a9152"); B(g, 14, 15.300, 8, 2.400, .8, "#8fe07a"); B(g, 16.800, 12.500, 2.400, 8, .8, "#8fe07a"); },
+  perk_inv: g => { O(g, 12, 12, 10.800, 10.800, P.bl[2]); O(g, 12, 11.700, 9.900, 9.900, P.bl[1]); O(g, 12, 12, 8, 8, "#dff4ff"); heart(g, 12, 12.300, .66, P.pk); S(g, "M5.500 8C6.500 5.800 8 4.500 10 4", "#fff", 1.500); },
+  perk_jelly: g => { g.globalAlpha = .5; B(g, 3.500, 6, 17, 16, 5, "#bfe8ff"); g.globalAlpha = 1; for (const [x, y, c] of [[8, 18, P.gr], [14.500, 18, P.pk], [11.500, 13, P.or], [17, 13.500, P.bl], [7, 12.500, P.bl]]) bead(g, x, y, 3.200, c); S(g, "M6 10V17", "#fff", 1.400); B(g, 5, 2, 14, 4.600, 1.500, P.go[2]); B(g, 5, 2, 14, 3.300, 1.300, P.go[1]); },
+  perk_luck: g => { S(g, "M12 12C13 17 15 20 19 22", P.gr[2], 2); for (let i = 0; i < 4; i++) at(g, 12, 11, 1, i * 1.571 + .785, () => { F(g, "M0-.5C-6-3-6-10-2.500-10C-1-10 0-9 0-8C0-9 1-10 2.500-10C6-10 6-3 0-.5Z", P.gr[1]); S(g, "M0-2V-6.500", P.gr[2], .9); }); star(g, 20.500, 4, 2.600); },
+  perk_magnet: g => { S(g, "M9 16C13 12 15 12 19 6.500", P.pk[2], 5.400); S(g, "M9 16C13 12 15 12 19 6.500", P.pk[1], 3.800); O(g, 19.300, 6, 3, 2.800, P.pk[1]); jl(g, 7.500, 21.500, .92, P.bl, "R"); S(g, "M14.500 2L15.500 4M20.500 1V2.500", P.go[1], 1.200); },
+  perk_magnetX: g => { S(g, "M3 20C5 14 9 19 13 17C17 15 14 11 18.500 12.500", P.pk[2], 6); S(g, "M3 20C5 14 9 19 13 17C17 15 14 11 18.500 12.500", P.pk[1], 4.300); gemI(g, 12.500, 6.500, 1, P.pu); S(g, "M5 5L7 6.500M20 4L18.500 6", P.go[1], 1.300); },
+  perk_revive: g => { O(g, 12, 13, 8.600, 9.800, P.cr[2]); O(g, 11.700, 12.500, 8, 9.200, P.cr[1]); O(g, 12, 12.500, 6.200, 5.200, "#4a3550"); g.save(); g.beginPath(); g.ellipse(12, 12.500, 6.200, 5.200, 0, 0, TAU); g.clip(); jl(g, 12, 18, .82, P.gr); g.restore(); S(g, "M1.500 6L4 7.500M22.500 6L20 7.500", P.go[1], 1.400); F(g, "M5.500 11L7.500 8.500L9.500 10L12 7L14.500 10L16.500 8.500L18.500 11C17.500 7.500 15 6.500 12 6.500C9 6.500 6.500 7.500 5.500 11Z", P.cr[1]); },
+  perk_stone: g => { for (const [x, y, s] of [[7.500, 6.500, .72], [16.500, 6.500, .72], [12, 5, .92]]) gemI(g, x, y, s); F(g, "M5 9H19C18 11 23 14 22 19C21.500 22 18 22.500 12 22.500C6 22.500 2.500 22 2 19C1 14 6 11 5 9Z", P.go[1]); F(g, "M2 18C8 20.500 16 20.500 22.200 17C22.500 21.500 19 22.500 12 22.500C6 22.500 2 22 2 18Z", P.go[2]); B(g, 4.500, 8.200, 15, 2.600, 1.200, "#8a5638"); O(g, 7, 14, 1.500, 2.200, P.go[0], .5); },
+  perk_tmpLong: g => { heart(g, 10.500, 11.500, 1.080, P.go); heart(g, 10.500, 11.500, .72, P.pk); B(g, 13.500, 11, 9, 2, .8, "#8a5638"); B(g, 13.500, 21, 9, 2, .8, "#8a5638"); F(g, "M14.500 13H21.500C21.500 16 19 16.500 19 17C19 17.500 21.500 18 21.500 21H14.500C14.500 18 17 17.500 17 17C17 16.500 14.500 16 14.500 13Z", "#e9f6ff"); F(g, "M15.500 21C16 19 20 19 20.500 21ZM16 14.500H20L18 16.500Z", P.go[1]); }
+};
+function trophy(g, x, y, s, c) { at(g, x, y, s, 0, () => { S(g, "M-6-7C-11-8-10-1-5 0M6-7C11-8 10-1 5 0", c[2], 1.800); F(g, "M-7-9H7C7 0 4.500 3 1.500 3.500L2.500 7H4.500V9.500H-4.500V7H-2.500L-1.500 3.500C-4.500 3-7 0-7-9Z", c[1]); F(g, "M2-9H7C7 0 4.500 3 1.500 3.500Z", c[2]); O(g, 0, -9, 7, 1.500, c[0]); }); }
+extend(id => {
+  for (const [re, w, h, fn, pad] of FX) { const m = re.exec(id); if (m) return [w, h, g => fn(g, m), pad || 0, /portrait/.test(id) ? 1 : 0]; }
+  let m = /^ab_skill_(fire|water|grass)_(\w+)$/.exec(id); if (m && SKILL[m[2]]) return [32, 32, g => SKILL[m[2]](g, m[1]), 0, 1];
+  m = /^bskill_(fire|water|grass)_(\w+)$/.exec(id); if (m && BSK[m[2]]) return [32, 32, g => BSK[m[2]](g, m[1]), 0, 1];
+  if (id.startsWith("card:") && CARD[id.slice(5)]) return [24, 24, CARD[id.slice(5)], 0, 1];
+  if (id === "ab_ui_trophy") return [24, 24, g => trophy(g, 12, 12, 1, P.go), 0, 1];
+  return null;
+});
+const cardIds = Object.keys(CARD);
+
+return { get cardIds() { return cardIds; } };
 })();
 __M.render = (() => {
 const { FOREST_LOBBY_ART, FOREST_LOBBY_MAPS, MEADOW_BG } = __M.lobbyArt;
@@ -7524,7 +7884,7 @@ function createRenderer(ctx, atlas, hooks = {}) {
   function liveBoss(id,fx,fy,sx,sy,dx,dy,ph,amp,tilt=0){
     if(!visible(fx,fy,60,70))return;
     if(/W$/.test(id))return squish(id,fx,fy,sx,sy,dx,dy);
-    ctx.save();ctx.setTransform(sx,0,0,sy,fx-ox,fy-oy);if(tilt)ctx.rotate(tilt*.7);ctx.translate(dx,dy);V.boss(ctx,id,ph,amp,clock);ctx.restore();ctx.setTransform(1,0,0,1,0,0);
+    ctx.save();ctx.setTransform(sx,0,0,sy,fx-ox,fy-oy);if(tilt)ctx.rotate(tilt*.7);ctx.translate(dx,dy);V.bossLive(ctx,id,ph,amp,clock);ctx.restore();ctx.setTransform(1,0,0,1,0,0);
   }
   function swimDraw(id,fx,fy,sx,sy,dx,dy,ph,amp,tilt){liveBoss(id,fx,fy,sx,sy,dx,dy,ph,.3+.7*amp,tilt);}
   function rigDraw(id,fx,fy,sx,sy,dx,dy,ph,amp){liveBoss(id,fx,fy,sx,sy,dx,dy,ph,amp);}
@@ -7825,39 +8185,8 @@ function createRenderer(ctx, atlas, hooks = {}) {
   const foot = (id, x, y) => { const r = R[id]; spr(id, Math.round(x) - (r.w >> 1), Math.round(y) - r.h + 2); };
   const RAR_GLOW = { common: 6, rare: 3, legend: 7 };
   function siteArt(s,o,frame){
-    if(!s.explore||o.site==="cache")return;
-    const id=s.explore.element,[edge,light,body,dark]=ELEMENTS[id].pal;
-    if(!visible(o.x,o.y-10,24,30))return;
-    const x=Math.round(o.x),y=Math.round(o.y),t=Math.floor(s.t*6);
-    const k=[edge,light,body,dark,7,3];
-    disc(x,y+1,9,34,34,.33);
-    if(o.site==="pool"){
-      disc(x,y,12,7,edge,.46);
-      disc(x,y,10,body,dark,.43);
-      px(x-6+t%3,y-2,light,5,1);
-      px(x+3,y+1,light,3,1);
-      for(let i=0;i<3;i++){
-        const dy=(t+i*5)%12;
-        px(x-8+i*7,y-dy-2,7,1,3);px(x-9+i*7,y-dy-1,12,3,1);
-      }
-      return;
-    }
-    const rows=SITE_ART[o.site];
-    if(!rows)return;
-    const top=y-rows.length-(o.site==="hunt"?6:0),n=rows.length,w=Math.max(...rows.map(r=>r.length));
-    const f=o.site==="hunt"?t%9:o.site==="altar"?t%2:0;                  // 움직이는 모양은 몇 장뿐(깃발 9장 · 제단 2장)
-    put(stamp("site"+o.site+id+f,w,n+6,g=>{
-      for(let j=0;j<n;j++)for(let i=0;i<rows[j].length;i++){
-        const c=rows[j][i];if(c===".")continue;
-        const wave=o.site==="hunt"&&i>5?Math.round(Math.sin(f*Math.PI*2/9+i*.6)):0,lift=o.site==="altar"&&j<3?1+f:0;
-        g.fillStyle=PALETTE[k[+c]];g.fillRect(i,3+j+wave-lift,1,1);
-      }
-    }),x-7-ox,top-3-oy);
-    if(o.site==="hunt")px(x-5,y-7,dark,2,7);
-    if(o.site==="crystal"){
-      if(o.n===1){px(x-2,y-8,edge,3,1);px(x,y-7,edge,2,1);}
-      mote(id,x,top-3-t%3,t,true);
-    }
+    if(!s.explore||o.site==="cache"||!visible(o.x,o.y-10,24,30))return;
+    V.site(ctx,o.site,s.explore.element,o.x-ox,o.y-oy,s.t,o.n);
   }
   function drawForage(s, frame) {
     const F = s.forage; if (!F) return; const p = s.p, reach = FORAGE.chest.reach;
@@ -7934,40 +8263,20 @@ function createRenderer(ctx, atlas, hooks = {}) {
   function bossFloor(q,time,warning=false){
     if(q.arc)return bossWedge(q,time,warning);
     const [edge,light,base,dark]=ELEMENTS[q.affinity].pal;
-    const x=Math.round(q.x-ox),y=Math.round(q.y-oy),r=Math.round(q.r),inner=Math.round(q.inner||0);
-    const h=q.round?r:Math.round(r*.6),t=Math.floor(time*10),H=q.round?r:h,W=2*r+2;
-    const shape=(tag,paint)=>stamp("bf"+tag+q.affinity+r+","+H+","+inner,W,2*H+2,g=>{   // 바닥 모양(타원·고리)으로 오려 낸 채색
-      g.beginPath();
-      if(q.round){g.arc(r+1,H+1,r,0,Math.PI*2);if(inner){g.moveTo(r+1+inner,H+1);g.arc(r+1,H+1,inner,0,Math.PI*2);}}
-      else g.ellipse(r+1,H+1,r,H,0,0,Math.PI*2);
-      g.clip("evenodd");paint(g);
-    }),X=x-r-1,Y=y-H-1;
-    ctx.globalAlpha=warning?.12+.2*q.k:.42;
-    put(shape("d",g=>{g.fillStyle=PALETTE[dark];g.fillRect(0,0,W,2*H+2);}),X,Y);
-    ctx.globalAlpha=warning?.45:.65;
-    if(warning)put(shape("w",g=>{g.fillStyle=stripePat();g.fillRect(0,0,W,2*H+2);}),X,Y);
-    else put(shape("a"+t%3,g=>{g.fillStyle=PALETTE[base];for(let j=-H;j<H;j+=3)g.fillRect(1,H+1+j+t%3,r*2,1);}),X,Y);
-    ctx.globalAlpha=1;
-    ctx.fillStyle=PALETTE[edge];dotRing(x,y,r,h,1);
-    ctx.fillStyle=PALETTE[warning&&q.k>.76&&t%2?light:base];dotRing(x,y,r-1,h-1,1);
-    if(inner){
-      ctx.fillStyle=PALETTE[edge];dotRing(x,y,inner+1,inner+1,1);
-      ctx.fillStyle=PALETTE[light];dotRing(x,y,inner,inner,1);
-    }
+    const x=q.x-ox,y=q.y-oy,r=q.r,inner=q.inner||0,h=q.round?r:r*.6,C=V.EL[q.affinity],t=Math.floor(time*10);
+    const shape=(R,H)=>{ctx.beginPath();ctx.ellipse(x,y,R,H,0,0,Math.PI*2);if(inner){ctx.moveTo(x+inner,y);ctx.ellipse(x,y,inner,inner*h/r,0,0,Math.PI*2);}},rim=(R,H,c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.ellipse(x,y,R,H,0,0,Math.PI*2);ctx.stroke();};
+    ctx.save();
     if(warning){
-      const count=inner?32:r>25?16:8;
-      for(let i=0;i<Math.ceil(count*q.k);i++){
-        const a=i*Math.PI*2/count-Math.PI/2;
-        px(q.x+Math.cos(a)*(r-3)-1,q.y+Math.sin(a)*(h-3)-1,12,2,2);
-      }
-    }else{
-      ctx.fillStyle=PALETTE[edge];dotRing(x,y,r-2,h-2,1);
-    }
-    const n=inner?12:r>30?7:2;
-    for(let i=0;i<n;i++){
-      const a=i*Math.PI*2/n,reach=inner?inner+14+((i*13+t)%36):r*.56;
-      elementSpark(q.affinity,q.x+Math.cos(a)*reach,q.y+Math.sin(a)*reach*h/r,time,i*2);
-    }
+      const hot=q.k>.76&&t%2;ctx.globalAlpha=.3;ctx.fillStyle=C.d;shape(r,h);ctx.fill("evenodd");
+      ctx.globalAlpha=.42;ctx.fillStyle=C.b;if(inner){const g=ctx.globalAlpha;ctx.globalAlpha=g*q.k*1.5;shape(r,h);ctx.fill("evenodd");}else{ctx.beginPath();ctx.ellipse(x,y,r*q.k,h*q.k,0,0,Math.PI*2);ctx.fill();}
+      ctx.globalAlpha=1;rim(r,h,hot?"#fff6dc":C.a,1.7);if(inner)rim(inner,inner*h/r,hot?"#fff6dc":C.a,1.7);
+      ctx.lineCap="round";ctx.strokeStyle="#fff6dc";ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(x,y,r-3,h-3*h/r,0,-Math.PI/2,-Math.PI/2+Math.PI*2*q.k);ctx.stroke();
+    }else if(inner){
+      const m=(r+inner)/2,w=(r-inner)*.5;ctx.globalAlpha=.5;ctx.fillStyle=C.d;shape(r,h);ctx.fill("evenodd");ctx.globalAlpha=1;
+      if(q.affinity==="fire")V.ringFire(ctx,x,y+4,m,m*h/r,w*.95,time*4);else if(q.affinity==="water")V.waterRing(ctx,x,y,m,m*h/r,w*.95,time*2);else V.vineRing(ctx,x,y,m,m*h/r,w*.42,time);
+      rim(r,h,C.y,1.4);rim(inner,inner*h/r,C.y,1.4);
+    }else{V.pool(ctx,[{x,y,r,k:1,v:h/r,s:hash(q.x|0,q.y|0)}],q.affinity,time,1.25);ctx.globalAlpha=.9;rim(r,h,C.a,1.3);}
+    ctx.restore();
   }
   // (1.25) 필드 규칙 그림: 협곡 물살 줄기(화면 고정 격자에서 흐름 방향으로 흘러감) · 우림 덩굴
   function drawRule(s,frame){
@@ -8012,12 +8321,8 @@ ctx.strokeStyle="#a6e4ff";ctx.lineWidth=.7;ctx.beginPath();ctx.arc(x-cy*wob,y+cx
     if(CFG.styles96&&CFG.playerElements&&s.p.surfUntil>s.t&&s.p.dashT<=0)mote("water",s.p.x-11,s.p.y-8,frame>>3,true);
     if(CFG.styles96&&CFG.playerElements&&s.p.heat96===2)mote("fire",s.p.x+11,s.p.y-8,frame>>3,true);
     for(const el of ["fire","water","grass"]){
-      const Z=s.el.zones.filter(z=>z.element===el&&visible(z.x,z.y,z.r+8)); if(!Z.length)continue;
-      const C=V.EL[el],lay=(k,c,a,dy)=>{ctx.globalAlpha=a;ctx.fillStyle=c;ctx.beginPath();for(const z of Z){const r=z.r*k*Math.min(1,z.time/.35);ctx.moveTo(z.x-ox+r,z.y-oy+dy);ctx.ellipse(z.x-ox,z.y-oy+dy,r,r*.62,0,0,Math.PI*2);}ctx.fill();ctx.globalAlpha=1;};
-      lay(1.02,C.d,.42,0);lay(.78,C.b,.5,-.4);lay(.48,C.a,.38,-.8);
-      for(const z of Z){const k=Math.min(1,z.time/.35);light(z.x,z.y,z.r*1.7,C.a,.2*k);
-        for(let q=0;q<3;q++){const h=hash(z.x*3+q|0,z.y|0),u=(s.t*(.7+h*.5)+h*7)%1,x=z.x+Math.cos(q*2.1+h*6)*z.r*.62,y=z.y+Math.sin(q*2.1+h*6)*z.r*.36;
-          V.motif(ctx,el,x-ox+Math.sin(s.t*3+q)*.8,y-oy-(el==="fire"?0:u*7),(el==="fire"?.55+.35*Math.sin(u*Math.PI):.42*Math.sin(u*Math.PI))*k,el==="grass"?h*3:0);}}
+      const Z=[];for(const z of s.el.zones)if(z.element===el&&visible(z.x,z.y,z.r+8))Z.push({x:z.x-ox,y:z.y-oy,r:z.r,k:Math.min(1,z.time/.35),s:hash(z.x|0,z.y|0)});
+      if(Z.length)V.pool(ctx,Z,el,s.t);
     }
     for(const f of s.el.fx) {
       if(f.kind==="dash")continue;
@@ -8182,8 +8487,7 @@ ctx.strokeStyle="#a6e4ff";ctx.lineWidth=.7;ctx.beginPath();ctx.arc(x-cy*wob,y+cx
     for (const q of s.splats) {
       const age = s.t - q.t; if (age > 40 || !visible(q.x,q.y,20)) continue;
       const bug = q.kind !== "beetle", r = (bug ? 4 : 7) + (q.seed % 3) - 1 + Math.min(4, (q.n || 0)), [fill, rim] = poolPal(s,q);   // 도둑이 떨군 웅덩이는 큼
-      { const f = age > 25 ? .45 : .92; if (age < 25) light(q.x, q.y + 2, r * 2.2, PALETTE[fill], .3); ell(q.x - ox, q.y + 2.6 - oy, r + .6, r * .52, PALETTE[rim], f); ell(q.x - ox, q.y + 1.9 - oy, r, r * .46, PALETTE[fill], f); }
-      if (age < 25) { px(q.x - r * 0.4, q.y + 1, 12); if (q.seed % 2) disc(q.x + r + 1, q.y + 3, 1, fill, rim, 1); }
+      { if (age < 25) light(q.x, q.y + 2, r * 2.2, PALETTE[fill], .28); V.puddle(ctx, q.x - ox, q.y + 2 - oy, r, PALETTE[fill], PALETTE[rim], (q.seed || 0) % 97, age > 25 ? .5 : .96); }
     }
     for (const m of st.globMarks) if (m.life > 1.5 || (frame >> 2) % 2) disc(m.x, m.y + 1, m.r, 9, 10, 0.5, m.life < 3);   // 폭탄 자국
     for (const g of st.goo) if (g.life > 0.4 || (frame >> 1) % 2) px(g.x - 1, g.y, g.c, 2, 1);
@@ -8238,14 +8542,7 @@ ctx.strokeStyle="#a6e4ff";ctx.lineWidth=.7;ctx.beginPath();ctx.arc(x-cy*wob,y+cx
       if(!visible(o.x,o.y,26,32))continue;
       if(o.site){siteArt(s,o,frame);continue;}
       const f = st.oreFx.get(o.id), sh = f && f.shake > 0 ? Math.round(Math.sin(f.shake * 90) * 2 * (f.shake / 0.2)) : 0, wh = f && f.flash > 0;
-      const x = o.x + sh, y = o.y, S0 = wh ? 12 : 15, S1 = wh ? 12 : 14, S2 = wh ? 12 : 13;
-      glow(o.x, y - 8, 14, 5, 0.1 + 0.04 * Math.sin(s.t * 2 + o.id));                               // 결정이 내는 은은한 빛
-      disc(o.x + 1, y + 2, 11, 34, 34, 0.3);
-      disc(x - 7, y - 1, 5, 34, 34, 0.75); disc(x - 7, y - 1, 4, S0, S0, 0.75); disc(x - 8, y - 2, 2, S1, S1, 0.75);
-      disc(x + 7, y, 5, 34, 34, 0.7); disc(x + 7, y, 4, S0, S0, 0.7); disc(x + 6, y - 1, 2, S1, S1, 0.7);
-      disc(x, y - 4, 8, 15, 15, 0.75); disc(x, y - 4, 7, S0, S0, 0.75); disc(x - 1, y - 5, 5, S1, S1, 0.75); disc(x - 3, y - 7, 2, S2, S2, 0.7);
-      const CP = [[-4, -15], [2, -14], [-1, -19], [-8, -10], [5, -11]];
-      for (let i = 0; i < Math.min(5, o.n); i++) spr(i === 2 ? (wh ? "manaW" : "mana") : (wh ? "manaSW" : "manaS"), x + CP[i][0] - (i === 2 ? 1 : 0), y + CP[i][1]);
+      const x = o.x + sh, y = o.y; ell(o.x + 2 - ox, y + 2 - oy, 15, 4, SHC, .42); V.ore(ctx, x - ox, y + 2 - oy, Math.min(5, o.n), wh);
       if (o.n > 0 && (frame + o.id * 7) % 50 < 3) px(x - 5, y - 20, 12, 2, 1);                                   // 반짝
     }
     drawForage(s, frame);
@@ -8269,7 +8566,7 @@ ctx.strokeStyle="#a6e4ff";ctx.lineWidth=.7;ctx.beginPath();ctx.arc(x-cy*wob,y+cx
       let id = base + (R[`${base}@${e.col}`] ? "@" + e.col : "");
       if ((K.tier!=="boss" && e.st === "tele" && (frame >> 2) % 2) || jv.flash(e.id)) id = base + "W";   // 예고 깜빡임 · 흰 번쩍임(팔레트 크림색 단색 덮기)
       const winding=CFG.combat109&&s.el&&e.st==="tele"&&e.tm>0&&!e.air;
-      const q = CFG.combat109&&s.el?Math.min(o.q.x,K.tier==="boss"?.08:.22)+(winding&&K.tier!=="boss"?.065:0):o.q.x, bob = e.st === "walk" && !(s.el && rigOf(base)) ? (f ? 0 : -0.5) : 0, jx = e.st === "tele" ? (frame % 2) - 0.5 : 0, z = (e.size || 1) * (K.scale || 1), r0 = R[base];
+      const q = CFG.combat109&&s.el?Math.min(K.tier==="boss"?Math.max(-.09,o.q.x):o.q.x,K.tier==="boss"?.08:.22)+(winding&&K.tier!=="boss"?.065:0):o.q.x, bob = e.st === "walk" && !(s.el && rigOf(base)) ? (f ? 0 : -0.5) : 0, jx = e.st === "tele" ? (frame % 2) - 0.5 : 0, z = (e.size || 1) * (K.scale || 1), r0 = R[base];
       if (e.st === "tele") teleMark(e, K, frame);
       if(winding&&e.tm<=FEEL.counterWindow){
         const gap=K.r*z+2+Math.ceil(e.tm*16);
@@ -9519,6 +9816,7 @@ const D = {
  "역류 → 튕김탄: 탄이 근처 적에게 튕겨 감 · 대시 효과 위치 조정": ["Backflow → Ricochet: shots bounce to nearby foes · Dash effect repositioned", "逆流→跳弾：近くの敵へ跳ねる・ダッシュ演出の位置を調整"],
  "하트 모두 회복": ["Full heal", "ハート全回復"],
  "구매 완료": ["Bought", "購入済み"], "스킵": ["Skip", "スキップ"],
+ "들판과 로비 숲, 보스, 효과, 아이콘을 모두 새로 그렸어요": ["Fields, lobby forest, bosses, effects and icons are all redrawn", "フィールド、ロビーの森、ボス、エフェクト、アイコンをすべて描き直しました"],
  "프로토슬라임": ["ProtoSlime", "プロトスライム"],
  "달밤 외전. 숲에 달이 뜨면 몬스터가 깨어난다. 원소를 삼키고 고대 보스 셋을 물리쳐라.": ["Moonlit side story. When the moon rises, monsters wake. Swallow the elements and defeat three ancient bosses.", "月夜の外伝。森に月が昇ると魔物が目を覚ます。元素を飲み込み、三体の古代ボスを倒せ。"],
  "프로토슬라임 1.39를 달밤 그림으로 다시 그린 외전이에요": ["ProtoSlime 1.39, redrawn as a moonlit side story", "プロトスライム1.39を月夜の絵で描き直した外伝です"],
@@ -10670,6 +10968,7 @@ const {guardOf} = __M.bossmode;
 const {EXPLORE: X111,EVOLUTION99,BUILD_CARDS} = __M.data;
 // 조립: 고정 틱 루프 · 화면 적응 · 픽셀 아트 DOM UI(고정 px) · 말캉 버튼(+효과음) · 팝업 · 기술 선택창 · 프리셋 저장
 const V = __M.vec;
+const VA = __M.vecart;
 const {CARD_ICONS} = __M.cardIcons;
 const El = __M.elements;
 const { mobName, branchName, FIELD_DEFS, BOSS_FORM, BOSS_PRIZES, BOSS_INTRO, RULE_TEXT, COMBOS125, CODEX, CODEX_REWARDS, STAMPS112, CLEAR_PRIZES, BOSS_DEFS, REACTION_LABELS, ELEMENTS, SKILL_DEFS, SKILL_BRANCHES, ULTIMATE_CONFIG: UC, CFG, SKILLS, SKINS, DIFFS, GOO, JUICE, STAGES, ENEMIES, META, CARDS, HATS, UPDATE, SHOP, MANA, FORAGE, SPECIES, FORK, MODES, PALETTE: PAL } = __M.data;
@@ -10720,6 +11019,7 @@ const coarse = matchMedia("(pointer:coarse)").matches;
 let scale = 2, VW = 320, VH = 180;
 function drawTitle(){const c=$("tscene");if(!c||scene!=="title")return;const k=Math.min(2,devicePixelRatio||1),W=Math.round(stage.clientWidth*k),H=Math.round(stage.clientHeight*k);if(!W||!H)return;if(c.width!==W||c.height!==H){c.width=W;c.height=H;}V.titleScene(c,performance.now()/1000);}
 setInterval(()=>{if(!document.hidden)drawTitle();},50);
+setTimeout(()=>{if(scene==="title")V.lobby(lobbyRoom(stage.clientHeight>stage.clientWidth,lobbyHide()),230,3);},900);
 function fit() {
   const W = stage.clientWidth, H = stage.clientHeight;
   scale = Math.max(2, Math.floor(Math.min(W, H) / CFG.view.minDots));
@@ -10792,7 +11092,9 @@ input.ui.onSkillKey = i => {
 // ---- 아틀라스 → UI 픽셀 이미지 ----
 const UI_ALIASES={heart:"heart_full",heartE:"heart_empty",heartT:"heart_temp",stone:"upgrade_stone",mana:"mana_stone",jelly:"jelly",uiGear:"settings",uiClose:"close",uiSound:"sound",uiMute:"mute",uiKey:"keyboard",uiPhone:"mobile",uiGlobe:"language",icoSpd:"speed",icoAtk:"atk",uiArrow:"target_arrow",slimeUp:"charge",uiPause:"pause",icoCd:"cooldown",forkShop:"shop",forkEvent:"luck",forkHunt:"atk"};
 const uiInk = id => { const ui = /^(ui|ico|phone|slimeUp)/.test(id); return (x, y) => { const c = atlas.colorAt(id, x, y); return c && ui && c[0] + c[1] + c[2] < 230 ? [246, 236, 210] : c; }; };
+const ART = { icoAtk: "card:atk", icoSpd: "card:spd", icoCd: "card:cdr", jelly: "slime@base", slimeUp: "slime@base", icoDash: "ab_skill_grass_dash_base", icoShot: "ab_skill_grass_shot_base", icoGlob: "ab_skill_grass_burst_base", icoSplit: "card:splash", icoDevour: "card:gulp", icoSlam: "card:stickyStep", icoAcid: "card:waterHigh", forkEvent: "card:perk_luck", forkHunt: "card:honor_hero", forkShop: "card:perk_stone" };
 function icon(id, k = 4) {
+  if (ART[id]) return V.vecURL(ART[id], 24, 24);
   if(CFG.rebootUi&&UI_ALIASES[id]&&atlas.rects["ab_ui_"+UI_ALIASES[id]])id="ab_ui_"+UI_ALIASES[id];                                           // (0.902) CFG.pngUi: PNG 아이콘(ui_*)이 있으면 그것을, 원래 크기와 같게 보이도록 배율 조정
   const u = !CFG.rebootUi && CFG.pngUi && !id.startsWith("heart") && !["icoShot", "icoDevour", "icoAcid", "icoSlam", "stone"].includes(id) && atlas.rects["ui_" + id],   /* (1.13) 강화석 = 바닥에 떨어지는 푸른 강화석 그림으로 통일 */   /* (0.904) 하트 · (0.911) 물방울탄·포식·산성·내려찍기 아이콘은 옛 도트 유지(돌진·분열·점액 폭탄만 새 그림) */ o = atlas.rects[id], r = u || o, key = u ? "ui_" + id : id;
   if (u) k = o ? Math.max(1, Math.round(k * o.w / u.w)) : 2;
@@ -10809,7 +11111,7 @@ const OUTLINED = new Map();
 function outlined(id, k = 2) {
   if (OUTLINED.has(id)) return OUTLINED.get(id);
   const r = atlas.rects[id]; if (!r) return "";
-  const u = V.vecURL(null, r.w, r.h, (x, y) => atlas.colorAt(id, x, y), 5);
+  const u = V.vecURL(id, r.w, r.h, (x, y) => atlas.colorAt(id, x, y), 5);
   OUTLINED.set(id, u); return u;
 }
 const formIcon = (skill, element, branch) => {                         // (1.32) 고대진화: 보스 기술 그림
@@ -10830,6 +11132,7 @@ const actionIcon=(skill,element,branch)=>{
 
 };
 const trophyIco = (a, b, got) => {
+  if (got) return V.vecURL("ab_ui_trophy", 24, 24);
   if(CFG.rebootUi&&got&&AB.trophy)return AB.trophy;                                     // 슬라임 모양 트로피(픽셀, 팔레트 색)
   const G = ["..1111..", ".1aabb1.", "1abbbbb1", "1b1bb1b1", "1bbbbbb1", ".111111.", "..1771..", "...77...", "..1771..", ".111111."];
   return pngURL(8, 10, (x, y) => { const ch = G[y]?.[x]; return !ch || ch === "." ? 0 : PAL[ch === "a" ? (got ? a : 13) : ch === "b" ? (got ? b : 15) : ch === "7" ? (got ? 7 : 15) : 1]; }, 4);
@@ -11769,7 +12072,7 @@ const cardPic = {};   // (1.29) 카드 전용 그림(24×24를 2배로)
 function cardIcon(id) {
   const f = CARD_ICONS[id]; if (!f) return null;
   const P = f._p ||= f.pal.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
-  return cardPic[id] ??= V.vecURL(null, 24, 24, (x, y) => { const n = parseInt(f.px[y * 24 + x], 16); return n ? P[n - 1] : null; }, 6);
+  return cardPic[id] ??= V.vecURL("card:" + id, 24, 24, (x, y) => { const n = parseInt(f.px[y * 24 + x], 16); return n ? P[n - 1] : null; }, 6);
 }
 const evoIcon = (id, p) => (p ? cardIcon("evo_" + id + "_" + p.toLowerCase()) : "");   // (1.33) 진화한 카드 그림
 function cardIco113(c) {
